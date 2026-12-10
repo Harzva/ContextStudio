@@ -17,12 +17,12 @@ const run=(command,args,options={})=>execFileSync(command,args,{cwd:dirs.app,env
 let server;
 try{
  await fs.writeFile(path.join(dirs.app,'package.json'),'{"name":"clean-room-consumer","version":"1.0.0","private":true}\n');
- const packs=['contextstudio-0.2.0-alpha.1.tgz','contextstudio-kernel-0.1.0.tgz','contextstudio-kernel-'+process.platform+'-'+process.arch+'-0.1.0.tgz'].map(n=>path.join(release,n));
+ const packs=['contextstudio-0.2.0-alpha.2.tgz','contextstudio-kernel-0.1.0.tgz','contextstudio-kernel-'+process.platform+'-'+process.arch+'-0.1.0.tgz'].map(n=>path.join(release,n));
  const npmArgs=['install','--offline','--ignore-scripts','--no-audit','--no-fund',...packs];
  if(process.platform==='win32'){const cli=path.join(path.dirname(node),'node_modules','npm','bin','npm-cli.js');run(node,[cli,...npmArgs]);}else run(npm,npmArgs);
  const bin=path.join(dirs.app,'node_modules','contextstudio','bin','contextstudio.mjs');
  const c=(...args)=>JSON.parse(run(node,[bin,'--home',dirs.state,...args]));
- assert.equal(run(node,[bin,'--version']).trim(),'0.2.0-alpha.1');
+ assert.equal(run(node,[bin,'--version']).trim(),'0.2.0-alpha.2');
  assert.deepEqual(c('sources'),[]);assert.deepEqual(c('status').sources,[]);
  const kernel=JSON.parse(run(node,['--input-type=module','-e','import {version} from "contextstudio-kernel";console.log(JSON.stringify(await version()))']));
  assert.equal(kernel.version,'0.1.0');
@@ -30,6 +30,14 @@ try{
  const search=c('search','authentication','--content');assert.equal(search.inputs.length,2);assert.equal(c('search','中文检索','--content').inputs.length,1);
  assert.equal(c('report').projects.length,2);
  const pack=c('pack','authentication','--content','--max-bytes','4000');assert.ok(!JSON.stringify(pack).includes('synthetic@example.invalid'));assert.ok(Buffer.byteLength(JSON.stringify(pack))<=4000);
+ const hits=c('context','search','authentication','--content');assert.ok(hits.hits.some(h=>h.node.kind==='Evidence'));
+ const source=hits.hits.find(h=>h.node.kind==='Evidence').node;
+ const graph=c('context','graph',source.id,'--depth','2','--content');assert.ok(graph.edges.some(e=>e.relation==='session_has_evidence'));
+ const proposal=c('evolution','suggest',source.id);assert.equal(proposal.state,'pending');
+ const reviewed=c('evolution','review',proposal.id,String(proposal.revision),'approve','Synthetic package smoke review');assert.equal(reviewed.state,'approved');
+ assert.equal(c('context','read',reviewed.nodeId,'--content').origin,'derived');
+ const external=path.join(base,'synthetic-provider.json');await fs.writeFile(external,JSON.stringify({schema:'context.batch/1',provider:'botstudio',scope:'smoke',scopeRevision:1,sequence:1,mode:'snapshot',nodes:[{kind:'Project',id:'p',title:'Synthetic external project'}],edges:[]}));
+ c('provider','grant','botstudio','smoke','1');assert.equal(c('provider','import',external).nodes,1);assert.equal(c('context','search','external','--provider','botstudio','--scope','smoke').hits.length,1);c('provider','revoke','botstudio','smoke');
  const warm=c('scan');assert.equal(warm.stats.reduce((n,x)=>n+x.bytesRead,0),0);
  const memory=c('memory','add',search.inputs[0].id,'Synthetic reviewed memory');assert.equal(c('memory','list').length,1);c('memory','remove',memory.id);
  server=spawn(node,[bin,'--home',dirs.state,'serve'],{cwd:dirs.app,env,stdio:['ignore','pipe','pipe']});
@@ -42,5 +50,5 @@ try{
  c('source','remove',dirs.logs);
  assert.throws(()=>c('search','authentication','--content'),/No index/);
  assert.match(await fs.readFile(path.join(dirs.logs,'synthetic-codex.jsonl'),'utf8'),/Refactor authentication/);
- console.log(JSON.stringify({status:'PASS',platform:process.platform,arch:process.arch,node:process.version,kernel:kernel.version,cli:'0.2.0-alpha.1',emptyHome:true,sourcesBefore:0,coldSessions:cold.sessions,searchMatches:search.inputs.length,distinctProjects:2,warmBytesRead:0,memory:true,packRedaction:true,httpAuthentication:true,revocation:true,sourcePreserved:true}));
+ console.log(JSON.stringify({status:'PASS',platform:process.platform,arch:process.arch,node:process.version,kernel:kernel.version,cli:'0.2.0-alpha.2',emptyHome:true,sourcesBefore:0,coldSessions:cold.sessions,searchMatches:search.inputs.length,distinctProjects:2,warmBytesRead:0,memory:true,packRedaction:true,httpAuthentication:true,contextGraph:true,evolutionReview:true,externalProvider:true,revocation:true,sourcePreserved:true}));
 }finally{if(server){server.kill();await once(server,'exit').catch(()=>{});}await fs.rm(base,{recursive:true,force:true});}

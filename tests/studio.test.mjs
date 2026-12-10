@@ -63,6 +63,6 @@ test('MCP read-only and opt-in',async()=>{
   const input=reqs.map(x=>JSON.stringify(x)).join('\n')+'\n';
   const bin=new URL('../packages/cli/bin/contextstudio.mjs',import.meta.url);
   const run=allow=>execFileSync(process.execPath,[bin.pathname,'--home',f.studio.home,'mcp',...(allow?['--allow-text']:[])],{input,encoding:'utf8'}).trim().split('\n').map(JSON.parse);
-  assert.equal(run(false)[1].result.tools.length,3);assert.match(run(false)[2].error.message,/without --allow-text/);assert.match(run(true)[2].result.content[0].text,/authentication/);
+  assert.equal(run(false)[1].result.tools.length,7);assert.match(run(false)[2].error.message,/without --allow-text/);assert.match(run(true)[2].result.content[0].text,/authentication/);
  }finally{await f.close();}
 });

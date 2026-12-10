@@ -1,12 +1,29 @@
 {
-  "name":"contextstudio",
-  "version":"0.2.0-alpha.1",
-  "description":"Local-first AI session explorer, search, evidence and context packs",
-  "license":"MIT",
-  "type":"module",
-  "bin":{"contextstudio":"bin/contextstudio.mjs"},
-  "exports":{".":"./lib/studio.mjs"},
-  "engines":{"node":">=22.13.0"},
-  "files":["bin/","lib/","web/","README.md","LICENSE"],
-  "dependencies":{"contextstudio-kernel":"0.1.0"}
+  "name": "contextstudio",
+  "version": "0.2.0-alpha.2",
+  "description": "Local-first AI session explorer, search, evidence and context packs",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "contextstudio": "bin/contextstudio.mjs"
+  },
+  "exports": {
+    ".": "./lib/studio.mjs",
+    "./botstudio": "./lib/botstudio.mjs",
+    "./protocol": "./lib/context-protocol.mjs",
+    "./embeddings": "./lib/embeddings.mjs"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "web/",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "contextstudio-kernel": "0.1.0"
+  }
 }

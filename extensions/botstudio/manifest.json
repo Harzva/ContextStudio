@@ -1,11 +1,152 @@
 {
- "schema":"openbot.desktop-plugin/1","id":"contextstudio","name":"ContextStudio","version":"0.1.0","hostApi":"^1.0.0",
- "platforms":["darwin","linux","win32"],"architectures":["arm64","x64"],"minimumOS":{},
- "runtime":{"kind":"node-process","node":">=22.13 <26","nativeAddons":false},"entry":"index.js","dataVersion":1,
- "capabilities":["contextstudio.read"],
- "contributions":{"tools":[
-   {"id":"contextstudio.report","title":"Read local context summary","method":"report","description":"Read metadata of an authorized local context index. No source scanning.","visibility":["app"],"input":{"type":"object","properties":{},"additionalProperties":false},"capabilities":["contextstudio.read"]},
-   {"id":"contextstudio.search","title":"Search authorized project metadata","method":"search","description":"Search existing project/source metadata without returning original prompts.","visibility":["app"],"input":{"type":"object","properties":{"query":{"type":"string","maxLength":1000}},"required":["query"],"additionalProperties":false},"capabilities":["contextstudio.read"]},
-   {"id":"contextstudio.pack","title":"Preview metadata context pack","method":"pack","description":"Return a bounded context metadata pack for manual review.","visibility":["app"],"input":{"type":"object","properties":{"query":{"type":"string","maxLength":1000}},"required":["query"],"additionalProperties":false},"capabilities":["contextstudio.read"]}
- ],"actions":[],"settings":[],"panels":[]},"nativeHelpers":[]
+  "schema": "openbot.desktop-plugin/1",
+  "id": "contextstudio",
+  "name": "ContextStudio",
+  "version": "0.2.0",
+  "hostApi": "^1.0.0",
+  "platforms": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "architectures": [
+    "arm64",
+    "x64"
+  ],
+  "minimumOS": {},
+  "runtime": {
+    "kind": "node-process",
+    "node": ">=22.13 <26",
+    "nativeAddons": false
+  },
+  "entry": "index.js",
+  "dataVersion": 1,
+  "capabilities": [
+    "contextstudio.read"
+  ],
+  "contributions": {
+    "tools": [
+      {
+        "id": "contextstudio.report",
+        "title": "Read local context summary",
+        "method": "report",
+        "description": "Read an explicitly authorized Bot Studio context scope. Requires trusted host binding.",
+        "visibility": [
+          "app"
+        ],
+        "input": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "capabilities": [
+          "contextstudio.read"
+        ]
+      },
+      {
+        "id": "contextstudio.search",
+        "title": "Search authorized project metadata",
+        "method": "search",
+        "description": "Search authorized Bot Studio context metadata. No raw prompts.",
+        "visibility": [
+          "app"
+        ],
+        "input": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        "capabilities": [
+          "contextstudio.read"
+        ]
+      },
+      {
+        "id": "contextstudio.pack",
+        "title": "Preview metadata context pack",
+        "method": "pack",
+        "description": "Return a bounded context metadata pack for manual review.",
+        "visibility": [
+          "app"
+        ],
+        "input": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        "capabilities": [
+          "contextstudio.read"
+        ]
+      },
+      {
+        "id": "contextstudio.graph",
+        "title": "Read context relations",
+        "method": "graph",
+        "description": "Read metadata within the host-authorized scope.",
+        "visibility": [
+          "app"
+        ],
+        "input": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "capabilities": [
+          "contextstudio.read"
+        ]
+      },
+      {
+        "id": "contextstudio.read",
+        "title": "Read context evidence",
+        "method": "read",
+        "description": "Read metadata within the host-authorized scope.",
+        "visibility": [
+          "app"
+        ],
+        "input": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "capabilities": [
+          "contextstudio.read"
+        ]
+      }
+    ],
+    "actions": [],
+    "settings": [],
+    "panels": []
+  },
+  "nativeHelpers": []
 }

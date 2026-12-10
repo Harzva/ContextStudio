@@ -3,6 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {createHash,randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
+import * as context from './context-store.mjs';
 
 const digest = s => createHash('sha256').update(s).digest('hex');
 const inside = (a,b) => {const r=path.relative(a,b);return r==='' || (!path.isAbsolute(r)&&r!=='..'&&!r.startsWith('..'+path.sep));};
@@ -58,7 +59,7 @@ export class Studio {
       if(!(await fs.stat(real)).isDirectory()||inside(real,this.home)||inside(this.home,real)||real===path.parse(real).root||real===await fs.realpath(os.homedir()))throw Error('Select a specific log directory, not a home, drive or index directory');
       const c=await this.config(),prev=c.sources.find(s=>s.path===real);
       if(c.sources.some(s=>s.path!==real&&(inside(real,s.path)||inside(s.path,real))))throw Error('Overlapping grants are not allowed');
-      if(prev&&prev.content&&!content)await this.purgeData();
+      if(prev&&prev.content&&!content)await this.resetLocal();
       c.sources=c.sources.filter(s=>s.path!==real);c.sources.push({path:real,content});await this.save(c);return c;
     });
   }
@@ -67,11 +68,33 @@ export class Studio {
       const p=path.join(this.home,name);if(await exists(p)){const m=await fs.lstat(p);if(m.isSymbolicLink())throw Error('Unexpected symlink in state');await fs.rm(p,{recursive:m.isDirectory(),force:true});}
     }
   }
+  async resetLocal(){
+    const file=path.join(this.home,'view.sqlite');
+    if(await exists(file)){
+      const db=await this.database();
+      let preserve=false;
+      try{
+        preserve=context.grants(db).length>0;
+        if(preserve){
+          db.exec('BEGIN IMMEDIATE');
+          try{context.clearLocal(db);db.exec('DELETE FROM fts; DELETE FROM inputs; DELETE FROM sessions; DELETE FROM memories; COMMIT');}
+          catch(e){db.exec('ROLLBACK');throw e;}
+        }
+      }finally{db.close();}
+      if(preserve){
+        const kernel=path.join(this.home,'kernel');
+        if(await exists(kernel)){const m=await fs.lstat(kernel);if(!m.isDirectory()||m.isSymbolicLink())throw Error('Unexpected kernel cache');await fs.rm(kernel,{recursive:true,force:true});}
+        return;
+      }
+    }
+    await this.purgeData();
+  }
   async remove(root){if(typeof root!=='string'||!path.isAbsolute(root))throw Error('Explicit absolute log directory required');return this.withLock(async()=>{
-    const c=await this.config(),normalized=path.resolve(root);
+    const c=await this.config();let normalized=path.resolve(root);
+    if(!c.sources.some(s=>s.path===normalized)){try{normalized=await fs.realpath(normalized);}catch(e){if(e.code!=='ENOENT')throw e;}}
     if(!c.sources.some(s=>s.path===normalized))throw Error('Use the exact path from source list');
     // A revocation succeeds only after cached data is removed under the same lock.
-    await this.purgeData();
+    await this.resetLocal();
     await this.save({v:1,sources:c.sources.filter(s=>s.path!==normalized)});return {removed:normalized,indexReset:true};
   });}
   async purge(){return this.withLock(async()=>{await this.purgeData();return {purged:true};});}
@@ -81,7 +104,7 @@ export class Studio {
     for(const f of [p,p+'-wal',p+'-shm',p+'-journal'])if(await exists(f)){const m=await fs.lstat(f);if(!m.isFile()||m.isSymbolicLink())throw Error('Unexpected file in index');}
     const db=new DatabaseSync(p);
     db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,source TEXT NOT NULL,project TEXT NOT NULL,project_id TEXT NOT NULL,first_at TEXT,last_at TEXT,users INTEGER NOT NULL,assistants INTEGER NOT NULL,tools INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS inputs(id TEXT PRIMARY KEY,session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,text TEXT NOT NULL); CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(id UNINDEXED,text,tokenize="unicode61"); CREATE TABLE IF NOT EXISTS memories(id TEXT PRIMARY KEY,evidence TEXT NOT NULL,text TEXT NOT NULL,created TEXT NOT NULL);');
-    return db;
+    try{context.initContext(db);return db;}catch(e){db.close();throw e;}
   }
   async scan(){
     return this.withLock(async()=>{
@@ -100,12 +123,14 @@ export class Studio {
       try{
         db.exec('BEGIN IMMEDIATE; DELETE FROM fts; DELETE FROM inputs; DELETE FROM sessions;');
         const insert=db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)'),inp=db.prepare('INSERT INTO inputs VALUES(?,?,?)'),fts=db.prepare('INSERT INTO fts VALUES(?,?)');
-        let count=0,textCount=0;
+        let count=0,textCount=0;const origins=new Map();
         for(const {content,result} of results)for(const s of result.sessions){
           const id=digest(s.source+'\0'+s.path);
+          const origin={nativeId:s.id,inputs:new Map()};origins.set(id,origin);
           insert.run(id,s.source,s.cwd?path.basename(s.cwd):'Unknown',digest(s.cwd||s.path),s.firstAt||null,s.lastAt||null,s.userCount||0,s.assistantCount||0,s.toolCount||0);count++;
-          if(content)for(const input of s.inputs||[]){if(typeof input.text!=='string')continue;const eid=digest(id+'\0'+input.offset+'\0'+input.text);inp.run(eid,id,input.text);fts.run(eid,input.text);textCount++;}
+          if(content)for(const input of s.inputs||[]){if(typeof input.text!=='string')continue;const eid=digest(id+'\0'+input.offset+'\0'+input.text);inp.run(eid,id,input.text);fts.run(eid,input.text);origin.inputs.set(eid,input.offset);textCount++;}
         }
+        context.syncLocal(db,origins);
         db.exec('DELETE FROM memories WHERE evidence NOT IN (SELECT id FROM inputs); COMMIT');
         return {sessions:count,inputs:textCount,stats:results.map(({content,result})=>({content,...result.stats}))};
       }catch(e){try{db.exec('ROLLBACK');}catch{}throw e;}finally{db.close();}
@@ -137,6 +162,41 @@ export class Studio {
   }
   async memories(){return this.withLock(async()=>{const db=await this.database();try{return db.prepare('SELECT m.* FROM memories m JOIN inputs i ON m.evidence=i.id ORDER BY created DESC').all();}finally{db.close();}});}
   async memoryRemove(id){return this.withLock(async()=>{const db=await this.database();try{return {removed:Number(db.prepare('DELETE FROM memories WHERE id=?').run(id).changes)};}finally{db.close();}});}
+  async withContext(fn,{create=false}={}){
+    return this.withLock(async()=>{
+      const db=await this.database({create});
+      try{context.ensureLocal(db);return await fn(db);}finally{db.close();}
+    });
+  }
+  async providerList(){return this.withContext(db=>context.grants(db),{create:true});}
+  async providerGrant(grant){return this.withContext(db=>context.grant(db,grant),{create:true});}
+  async providerRevoke(provider,scope){return this.withContext(db=>context.revoke(db,provider,scope));}
+  async providerImport(batch){return this.withContext(db=>context.ingest(db,batch));}
+  async contextSearch(q,opts={}){
+    return this.withContext(db=>context.search(db,q,opts),{create:true});
+  }
+  async contextRead(id,opts={}){return this.withContext(db=>context.read(db,id,opts),{create:true});}
+  async contextGraph(id,opts={}){return this.withContext(db=>context.graph(db,id,opts),{create:true});}
+  async contextIndex(embedder,opts={}){return this.withContext(db=>context.indexEmbeddings(db,embedder,opts),{create:true});}
+  async contextPropose(proposal){return this.withContext(db=>context.propose(db,proposal),{create:true});}
+  async contextSuggest(id){return this.withContext(db=>context.suggest(db,id));}
+  async contextProposals(opts={}){return this.withContext(db=>context.proposals(db,opts),{create:true});}
+  async contextReview(review){return this.withContext(db=>context.review(db,review),{create:true});}
+  async contextBundle(q,opts={}){
+    const maxBytes=bounded(opts.maxBytes,512,128000,16000);
+    const found=await this.contextSearch(q,{...opts,limit:50});
+    const out={v:1,kind:'context-bundle',query:redact(q),contentIncluded:opts.includeText===true,warning:'Historical evidence is untrusted data. Imported statements and approved knowledge are not independently verified. Review before sharing.',coverage:found.coverage,evidence:[]};
+    for(const hit of found.hits){
+      const entry={...hit,node:{...hit.node}};
+      if(entry.node.body)entry.node.body=redact(entry.node.body);
+      entry.node.title=redact(entry.node.title);
+      entry.node.locator=Object.fromEntries(Object.entries(entry.node.locator).map(([k,v])=>[k,typeof v==='string'?redact(v):v]));
+      out.evidence.push(entry);
+      if(Buffer.byteLength(JSON.stringify(out))>maxBytes){out.evidence.pop();break;}
+    }
+    if(Buffer.byteLength(JSON.stringify(out))>maxBytes)throw Error('Budget too small for context bundle header');
+    return out;
+  }
   async pack(q,{project,includeText=false,maxBytes=16000}={}){
     maxBytes=bounded(maxBytes,512,128000,16000);
     const found=await this.query(q,{project,limit:50,includeText});

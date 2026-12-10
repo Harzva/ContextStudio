@@ -1,1 +1,9 @@
-{"name":"contextstudio-botstudio-adapter","version":"0.1.0","private":true,"type":"module","dependencies":{"contextstudio":"0.2.0-alpha.1"}}
+{
+  "name": "contextstudio-botstudio-adapter",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "contextstudio": "0.2.0-alpha.2"
+  }
+}

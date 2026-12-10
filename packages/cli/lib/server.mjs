@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 import fs from 'node:fs/promises';
 import {candidateSources} from './studio.mjs';
 const files={'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
-export async function serve(studio,{port=0}={}){
+export async function serve(studio,{port=0,embedder}={}){
   if(!Number.isSafeInteger(port)||port<0||port>65535)throw Error('Invalid port');
   const token=randomBytes(32).toString('hex');
   const server=http.createServer(async(req,res)=>{
@@ -25,7 +25,7 @@ export async function serve(studio,{port=0}={}){
       if(req.method==='POST'){
         if(!String(req.headers['content-type']).startsWith('application/json')){send(415,{error:'JSON required'});return;}
         const chunks=[];let n=0;
-        for await(const c of req){n+=c.length;if(n>65536){send(413,{error:'Request too large'});return;}chunks.push(c);}
+        for await(const c of req){n+=c.length;if(n>(url.pathname==='/api/provider/import'?8*1024*1024:65536)){send(413,{error:'Request too large'});return;}chunks.push(c);}
         data=JSON.parse(Buffer.concat(chunks).toString('utf8'));
         if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Expected JSON object');
       }
@@ -35,6 +35,19 @@ export async function serve(studio,{port=0}={}){
         case 'GET /api/candidates':result=await candidateSources();break;
         case 'GET /api/report':result=await studio.report();break;
         case 'GET /api/memories':result=await studio.memories();break;
+        case 'GET /api/providers':result=await studio.providerList();break;
+        case 'POST /api/provider/grant':result=await studio.providerGrant(data);break;
+        case 'POST /api/provider/import':result=await studio.providerImport(data);break;
+        case 'POST /api/provider/revoke':result=await studio.providerRevoke(data.provider,data.scope);break;
+        case 'POST /api/context/search':result=await studio.contextSearch(data.q,{...data,includeText:data.includeText===true,embedder:data.semantic===true?embedder:undefined});break;
+        case 'POST /api/context/read':result=await studio.contextRead(data.id,{...data,includeText:data.includeText===true});break;
+        case 'POST /api/context/graph':result=await studio.contextGraph(data.id,{...data,includeText:data.includeText===true});break;
+        case 'POST /api/context/bundle':result=await studio.contextBundle(data.q,{...data,includeText:data.includeText===true,embedder:data.semantic===true?embedder:undefined});break;
+        case 'POST /api/context/index':result=await studio.contextIndex(embedder,{...data,includeText:data.includeText===true});break;
+        case 'POST /api/evolution/list':result=await studio.contextProposals(data);break;
+        case 'POST /api/evolution/suggest':result=await studio.contextSuggest(data.id);break;
+        case 'POST /api/evolution/propose':result=await studio.contextPropose(data);break;
+        case 'POST /api/evolution/review':result=await studio.contextReview(data);break;
         case 'POST /api/source/add':result=await studio.add(data.root,{content:data.content===true});break;
         case 'POST /api/source/remove':result=await studio.remove(data.root);break;
         case 'POST /api/scan':result=await studio.scan();break;
