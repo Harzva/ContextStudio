@@ -1,0 +1,14 @@
+node_modules/
+target/
+dist/
+.release/
+*.tgz
+*.sqlite*
+*.db
+reports/
+*.jsonl
+!fixtures/*.jsonl
+.env*
+.DS_Store
+# Local-only legacy staging until source/privacy and report-parity review.
+packages/user-input-archive/

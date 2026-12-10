@@ -1,0 +1,2 @@
+{"type":"user","sessionId":"synthetic-claude","cwd":"/other/project-alpha","timestamp":"2026-02-01T00:00:00Z","message":{"role":"user","content":"Review authentication and deployment. Test synthetic@example.invalid."}}
+{"type":"assistant","sessionId":"synthetic-claude","timestamp":"2026-02-01T00:00:01Z","message":{"role":"assistant","content":[{"type":"text","text":"Synthetic reply."}]}}

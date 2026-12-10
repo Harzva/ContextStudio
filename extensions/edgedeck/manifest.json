@@ -1,0 +1,9 @@
+{
+  "schemaVersion":2,"id":"contextstudio","name":"ContextStudio","subtitle":"本地会话检索与上下文包","version":"0.1.0","icon":"books.vertical","order":16,
+  "entry":"workbench/index.html","pinTo":["drawer"],"hasWorkbench":true,"statusAction":"status",
+  "actions":[
+    {"id":"status","title":"刷新上下文统计","path":"actions/contextstudio.py","args":["status"],"readOnly":true,"allowURLTrigger":false,"timeoutSeconds":10},
+    {"id":"search","title":"检索已授权工程","path":"actions/contextstudio.py","args":["search"],"readOnly":true,"allowURLTrigger":false,"timeoutSeconds":15},
+    {"id":"pack","title":"预览元数据上下文包","path":"actions/contextstudio.py","args":["pack"],"readOnly":true,"allowURLTrigger":false,"timeoutSeconds":15}
+  ]
+}
