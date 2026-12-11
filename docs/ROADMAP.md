@@ -6,6 +6,9 @@ Portable CLI, explicit grants, local web, text opt-in, project/source/month repo
 ## 0.2.0-alpha.2 — implemented candidate
 Scoped context.batch/1, typed graph, lexical/optional local vector fusion, evidence-backed review with stale/revoke handling, UI/CLI/SDK/MCP and isolated Bot Studio bridge. No live host installation.
 
+## 0.2.0-alpha.3 — candidate
+Cursor-driven local projections, review audit trail, monotonic revoke guard, CJK lexical improvement, cross-platform repair and reproducible retrieval/delta evaluation.
+
 ## 0.2 beta
 Five native platform CI, real user account and browser/desktop QA. Cursor-driven view update, cancellation, recovery, accessibility and onboarding polish. Report parity tests.
 

@@ -4,6 +4,7 @@ import os from 'node:os';
 import {createHash,randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import * as context from './context-store.mjs';
+import * as local from './local-projection.mjs';
 
 const digest = s => createHash('sha256').update(s).digest('hex');
 const inside = (a,b) => {const r=path.relative(a,b);return r==='' || (!path.isAbsolute(r)&&r!=='..'&&!r.startsWith('..'+path.sep));};
@@ -74,10 +75,10 @@ export class Studio {
       const db=await this.database();
       let preserve=false;
       try{
-        preserve=context.grants(db).length>0;
+        preserve=context.hasExternalHistory(db);
         if(preserve){
           db.exec('BEGIN IMMEDIATE');
-          try{context.clearLocal(db);db.exec('DELETE FROM fts; DELETE FROM inputs; DELETE FROM sessions; DELETE FROM memories; COMMIT');}
+          try{context.clearLocal(db);local.clearLocalProjection(db);db.exec('DELETE FROM fts; DELETE FROM inputs; DELETE FROM sessions; DELETE FROM memories; COMMIT');}
           catch(e){db.exec('ROLLBACK');throw e;}
         }
       }finally{db.close();}
@@ -104,36 +105,26 @@ export class Studio {
     for(const f of [p,p+'-wal',p+'-shm',p+'-journal'])if(await exists(f)){const m=await fs.lstat(f);if(!m.isFile()||m.isSymbolicLink())throw Error('Unexpected file in index');}
     const db=new DatabaseSync(p);
     db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,source TEXT NOT NULL,project TEXT NOT NULL,project_id TEXT NOT NULL,first_at TEXT,last_at TEXT,users INTEGER NOT NULL,assistants INTEGER NOT NULL,tools INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS inputs(id TEXT PRIMARY KEY,session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,text TEXT NOT NULL); CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(id UNINDEXED,text,tokenize="unicode61"); CREATE TABLE IF NOT EXISTS memories(id TEXT PRIMARY KEY,evidence TEXT NOT NULL,text TEXT NOT NULL,created TEXT NOT NULL);');
-    try{context.initContext(db);return db;}catch(e){db.close();throw e;}
+    try{context.initContext(db);local.initLocalProjection(db);return db;}catch(e){db.close();throw e;}
   }
-  async scan(){
+  async scan({verify='stat',full=false}={}){
+    if(!['stat','digest'].includes(verify)||typeof full!=='boolean')throw Error('Invalid scan options');
     return this.withLock(async()=>{
-      const c=await this.config();if(!c.sources.length)throw Error('No authorized sources. Add a log directory first.');
+      const c=await this.config();if(!c.sources.length)throw Error('No authorized sources. Add a source first.');
       const kernel=this.kernel||await import('contextstudio-kernel');
       const cacheDir=path.join(this.home,'kernel');
-      const results=[];
-      for(const content of [false,true]){
-        const roots=c.sources.filter(s=>s.content===content).map(s=>s.path);if(!roots.length)continue;
-        // Revalidate canonical grants rather than follow a changed symlink.
-        for(const r of roots)if(await fs.realpath(r)!==r)throw Error('Source path changed; revoke and reauthorize');
-        const result=await kernel.scan({roots,cacheDir,reports:content?['personal']:['discovery']});
-        results.push({content,result});
-      }
       const db=await this.database({create:true});
       try{
-        db.exec('BEGIN IMMEDIATE; DELETE FROM fts; DELETE FROM inputs; DELETE FROM sessions;');
-        const insert=db.prepare('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?)'),inp=db.prepare('INSERT INTO inputs VALUES(?,?,?)'),fts=db.prepare('INSERT INTO fts VALUES(?,?)');
-        let count=0,textCount=0;const origins=new Map();
-        for(const {content,result} of results)for(const s of result.sessions){
-          const id=digest(s.source+'\0'+s.path);
-          const origin={nativeId:s.id,inputs:new Map()};origins.set(id,origin);
-          insert.run(id,s.source,s.cwd?path.basename(s.cwd):'Unknown',digest(s.cwd||s.path),s.firstAt||null,s.lastAt||null,s.userCount||0,s.assistantCount||0,s.toolCount||0);count++;
-          if(content)for(const input of s.inputs||[]){if(typeof input.text!=='string')continue;const eid=digest(id+'\0'+input.offset+'\0'+input.text);inp.run(eid,id,input.text);fts.run(eid,input.text);origin.inputs.set(eid,input.offset);textCount++;}
+        const plans=local.scanPlan(db,c.sources,{full}),batches=[];
+        for(const plan of plans){
+          for(const r of plan.roots)if(await fs.realpath(r)!==r)throw Error('Source path changed; revoke and reauthorize');
+          const result=await kernel.scan({roots:plan.roots,cacheDir,reports:plan.content?['personal']:['discovery'],verify,delta:plan.since?{since:plan.since}:{}});
+          batches.push({plan,result});
         }
-        context.syncLocal(db,origins);
-        db.exec('DELETE FROM memories WHERE evidence NOT IN (SELECT id FROM inputs); COMMIT');
-        return {sessions:count,inputs:textCount,stats:results.map(({content,result})=>({content,...result.stats}))};
-      }catch(e){try{db.exec('ROLLBACK');}catch{}throw e;}finally{db.close();}
+        db.exec('BEGIN IMMEDIATE');
+        try{const result=local.applyScan(db,batches);db.exec('COMMIT');return result;}
+        catch(e){db.exec('ROLLBACK');throw e;}
+      }finally{db.close();}
     });
   }
   async query(q,{limit=20,project,includeText=false}={}){
@@ -181,6 +172,8 @@ export class Studio {
   async contextPropose(proposal){return this.withContext(db=>context.propose(db,proposal),{create:true});}
   async contextSuggest(id){return this.withContext(db=>context.suggest(db,id));}
   async contextProposals(opts={}){return this.withContext(db=>context.proposals(db,opts),{create:true});}
+  async contextProposalHistory(id){return this.withContext(db=>context.proposalHistory(db,id));}
+  async contextEditProposal(edit){return this.withContext(db=>context.editProposal(db,edit));}
   async contextReview(review){return this.withContext(db=>context.review(db,review),{create:true});}
   async contextBundle(q,opts={}){
     const maxBytes=bounded(opts.maxBytes,512,128000,16000);

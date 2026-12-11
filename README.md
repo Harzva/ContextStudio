@@ -4,12 +4,13 @@
 
 Recover, search and reuse authorized AI session context without uploading raw logs.
 
-ContextStudio 0.2.0-alpha.2 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.0, not yet a stable release. The old personal HTML portal and user data are excluded.
+ContextStudio 0.2.0-alpha.3 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.0, not yet a stable release. The old personal HTML portal and user data are excluded.
 
 ## Features
 
 - Explicit Codex/Claude Code JSONL grants; metadata-only by default.
-- Opt-in human-prompt text, SQLite FTS5 and CJK substring search.
+- Opt-in human-prompt text, SQLite FTS5, CJK lexical search and compound identifiers.
+- Durable incremental scan projection, cache cursor recovery and review history.
 - Source/project/month statistics; stable IDs distinguish same-name projects.
 - Evidence-backed manually approved memories and bounded Context Packs.
 - Scoped provider snapshots/deltas, typed Context Graph, opt-in local semantic retrieval and evidence-backed evolution review.
@@ -21,7 +22,7 @@ ContextStudio 0.2.0-alpha.2 is a portable CLI and loopback web workbench built o
 
 Requires Node.js 22.13+. Install the CLI, SDK and matching native tarball together from a verified release directory:
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.2.tgz ./contextstudio-kernel-0.1.0.tgz ./contextstudio-kernel-darwin-arm64-0.1.0.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.3.tgz ./contextstudio-kernel-0.1.0.tgz ./contextstudio-kernel-darwin-arm64-0.1.0.tgz
     npx --offline --no-install contextstudio --help
     npx --offline --no-install contextstudio serve
 

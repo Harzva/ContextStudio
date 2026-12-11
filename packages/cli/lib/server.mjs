@@ -45,12 +45,14 @@ export async function serve(studio,{port=0,embedder}={}){
         case 'POST /api/context/bundle':result=await studio.contextBundle(data.q,{...data,includeText:data.includeText===true,embedder:data.semantic===true?embedder:undefined});break;
         case 'POST /api/context/index':result=await studio.contextIndex(embedder,{...data,includeText:data.includeText===true});break;
         case 'POST /api/evolution/list':result=await studio.contextProposals(data);break;
+        case 'POST /api/evolution/history':result=await studio.contextProposalHistory(data.id);break;
+        case 'POST /api/evolution/edit':result=await studio.contextEditProposal(data);break;
         case 'POST /api/evolution/suggest':result=await studio.contextSuggest(data.id);break;
         case 'POST /api/evolution/propose':result=await studio.contextPropose(data);break;
         case 'POST /api/evolution/review':result=await studio.contextReview(data);break;
         case 'POST /api/source/add':result=await studio.add(data.root,{content:data.content===true});break;
         case 'POST /api/source/remove':result=await studio.remove(data.root);break;
-        case 'POST /api/scan':result=await studio.scan();break;
+        case 'POST /api/scan':result=await studio.scan({verify:data.verify,full:data.full===true});break;
         case 'POST /api/search':result=await studio.query(data.q,{project:data.project,includeText:data.includeText===true});break;
         case 'POST /api/pack':result=await studio.pack(data.q,{project:data.project,includeText:data.includeText===true,maxBytes:data.maxBytes});break;
         case 'POST /api/memory/add':result=await studio.memoryAdd(data);break;

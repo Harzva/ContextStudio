@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "contextstudio": "0.2.0-alpha.2"
+    "contextstudio": "0.2.0-alpha.3"
   }
 }

@@ -57,3 +57,12 @@ Scope revision and sequence are host-owned. Never import an unapproved export. C
     contextstudio context search authentication --embed-url http://127.0.0.1:8080/v1/embeddings --embed-model YOUR_MODEL
 
 Use --content only for already-authorized bodies. No embedding model is bundled, and local service trust remains the operator's responsibility. Knowledge drafts do not enter retrieval until approval; evidence changes invalidate them. Skill nodes are not executable or published. Bot Studio SDK bridge is an isolated candidate, not a live installed plugin.
+
+## Alpha.3
+
+    contextstudio scan --verify digest
+    contextstudio scan --full
+    contextstudio evolution history PROPOSAL_ID
+    contextstudio evolution edit ./pending-draft-edit.json
+
+Incremental refresh commits a cursor and its local derived view atomically. Back up the private workspace before first upgrading; do not let earlier versions write the same state database after migration. Reauthorization after revoke requires a strictly higher scope revision. Audit events store revision, state, reason and digests, not all previous draft bodies. The new retrieval evaluation scripts are available in the source repository.

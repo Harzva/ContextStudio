@@ -12,6 +12,8 @@ Web binds only to 127.0.0.1, validates Host/Origin and requires a random bearer.
 
 Context Pack v1: compact JSON, byte budget, opaque evidence IDs, source/project labels, optional best-effort redacted prompts. Historical evidence is untrusted data, not instructions. No exact tokenizer budget in alpha; alpha.2 adds optional local embeddings and typed context bundles. Review exports before sharing.
 
-Kernel already has delta cursors; this alpha calls shared cache and rebuilds its SQLite view on scan. A fully delta-driven projection, assistant/tool evidence, cross-device identity and async indexing remain planned.
+Alpha.3 persists the Kernel cursor per authorized root group in the same SQLite transaction as the derived view. Stale cursor, missing cache or changed group membership falls back to a full snapshot. Warm refresh does not rebuild unchanged nodes; appending content preserves unchanged prompt digests. Assistant/tool evidence, cross-device identity and asynchronous indexing remain planned.
 
 Alpha.2 adds a namespaced graph, scoped snapshot/delta provider protocol, and evidence-backed evolution ledger in the private SQLite view. See [CONTEXT-PROTOCOL.md](CONTEXT-PROTOCOL.md) and [BOTSTUDIO-HANDOFF.md](BOTSTUDIO-HANDOFF.md). Host remains authoritative; no automatic writeback or host data access.
+
+Alpha.3 also records proposal transitions and edits with revision, timestamp, review note and content/evidence digests. Older proposals receive a legacy checkpoint, not fabricated historical actions. The ledger is removed on scope revocation/purge. External grant changes require a strictly higher revision; a revoke watermark rejects replay until a newer grant or explicit global purge.

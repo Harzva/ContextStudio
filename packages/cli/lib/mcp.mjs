@@ -23,7 +23,7 @@ export async function runMcp(studio,{allowText=false,provider,scope,embedder}={}
   if(Buffer.byteLength(line)>65536)throw Error('MCP request too large');r=JSON.parse(line);
   if(!r||r.jsonrpc!=='2.0'||typeof r.method!=='string')throw Error('Invalid request');if(r.id===undefined)continue;
   let result;
-  if(r.method==='initialize')result={protocolVersion:protocols.includes(r.params?.protocolVersion)?r.params.protocolVersion:protocols[0],capabilities:{tools:{}},serverInfo:{name:'contextstudio',version:'0.2.0-alpha.2'}};
+  if(r.method==='initialize')result={protocolVersion:protocols.includes(r.params?.protocolVersion)?r.params.protocolVersion:protocols[0],capabilities:{tools:{}},serverInfo:{name:'contextstudio',version:'0.2.0-alpha.3'}};
   else if(r.method==='ping')result={};
   else if(r.method==='tools/list')result={tools};
   else if(r.method==='tools/call'){

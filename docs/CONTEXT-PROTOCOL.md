@@ -26,7 +26,7 @@ Use a separate private Studio home for each trust domain. Operator UI/CLI can in
 }
 ```
 
-Grant provider/scope/revision explicitly before import. Metadata-only grants reject bodies and content-only nodes. `scopeRevision` changes on any host authorization change. Changing grant revision or visibility clears that scope's old derived state; explicit revoke clears nodes, FTS rows, vectors, edges and proposals for that scope. Removing a local log root clears the local derived view, not external grants; global purge clears all derived state and external grants. Logical deletion is not forensic erasure.
+Grant provider/scope/revision explicitly before import. Metadata-only grants reject bodies and content-only nodes. `scopeRevision` changes on any host authorization change. Changing grant revision clears that scope's old derived state; alpha.3 requires a strictly newer revision for visibility changes and reauthorization after revocation; explicit revoke clears nodes, FTS rows, vectors, edges and proposals for that scope. Removing a local log root clears the local derived view, not external grants; global purge clears all derived state and external grants. Logical deletion is not forensic erasure.
 
 A snapshot is authoritative for source nodes/edges in one scope only. Delta must have the next sequence after an accepted snapshot; duplicate last sequence must have identical normalized digest; conflicts and gaps fail closed. Delta `removeNodes` uses `{kind,id}`; `removeEdges` uses the same typed relationship shape as edges. References must resolve within the provider/scope, and entity IDs are namespace-hashed. No inferred cross-provider identity joins. Batch <= 8 MiB, up to 20,000 entries per array. New node kinds and predicates require protocol coordination rather than arbitrary strings.
 
@@ -56,3 +56,9 @@ contextstudio provider revoke botstudio synthetic-space
 ```
 
 Semantic indexing requires `--embed-url http://127.0.0.1:PORT/v1/embeddings --embed-model MODEL` on `context index`, `context search`, `context bundle`, `serve` or `mcp` as appropriate. Explicit `--content` is required to index bodies. The default search is lexical + graph; vector indexing is bounded per call, and semantic results include coverage. Existing `search`, `report`, `pack`, `memory` and Kernel 0.1.0 APIs remain compatible.
+
+## Alpha.3 audit and incremental projection
+
+Local scan: use scan --verify digest to verify source bytes, or scan --full to request an authoritative full snapshot. The default stat mode is faster but does not detect all same-metadata changes. The index and cursors commit together; if the native cache is ahead of the view, the next scan recovers from a full snapshot. First migration from older builds rebuilds local projection once; evidence digests whose locators/timestamps change can conservatively become stale.
+
+Use evolution history PROPOSAL_ID to see review transitions and digests. Use evolution edit JSON_FILE for pending-only edits with id, expectedRevision, title, body and note. Full prior draft text is not stored by the audit ledger. Existing alpha.2 proposals are represented by a checkpoint at their last known revision. Scope revoke clears the history along with its private data.

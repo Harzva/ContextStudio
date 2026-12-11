@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {Studio} from '../packages/cli/lib/studio.mjs';
 import {serve} from '../packages/cli/lib/server.mjs';
 import {createRequire} from 'node:module';
@@ -62,7 +63,7 @@ test('MCP read-only and opt-in',async()=>{
   const reqs=[{jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18'}},{jsonrpc:'2.0',id:2,method:'tools/list'},{jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'context_search',arguments:{q:'authentication',includeText:true}}}];
   const input=reqs.map(x=>JSON.stringify(x)).join('\n')+'\n';
   const bin=new URL('../packages/cli/bin/contextstudio.mjs',import.meta.url);
-  const run=allow=>execFileSync(process.execPath,[bin.pathname,'--home',f.studio.home,'mcp',...(allow?['--allow-text']:[])],{input,encoding:'utf8'}).trim().split('\n').map(JSON.parse);
+  const run=allow=>execFileSync(process.execPath,[fileURLToPath(bin),'--home',f.studio.home,'mcp',...(allow?['--allow-text']:[])],{input,encoding:'utf8'}).trim().split('\n').map(JSON.parse);
   assert.equal(run(false)[1].result.tools.length,7);assert.match(run(false)[2].error.message,/without --allow-text/);assert.match(run(true)[2].result.content[0].text,/authentication/);
  }finally{await f.close();}
 });
