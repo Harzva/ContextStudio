@@ -7,46 +7,159 @@ on:
     tags: ['v*']
 permissions:
   contents: read
+env:
+  NODE_VERSION: '24.16.0'
+  RUSTUP_TOOLCHAIN: '1.99.1'
+  PYTHONDONTWRITEBYTECODE: '1'
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  packages:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { runner: macos-15, target: aarch64-apple-darwin, id: darwin-arm64 }
-          - { runner: macos-15-intel, target: x86_64-apple-darwin, id: darwin-x64 }
-          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-musl, id: linux-x64 }
-          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, id: linux-arm64 }
-          - { runner: windows-2022, target: x86_64-pc-windows-msvc, id: win32-x64, ext: .exe }
-    runs-on: ${{ matrix.runner }}
-    env:
-      RUSTFLAGS: ${{ matrix.id == 'win32-x64' && '-C target-feature=+crt-static' || '' }}
-    defaults:
-      run:
-        shell: bash
+  shared:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-      - run: rustup target add "${{ matrix.target }}"
+          node-version: ${{ env.NODE_VERSION }}
+      - id: targets
+        run: echo "matrix=$(python3 scripts/release.py matrix)" >> "$GITHUB_OUTPUT"
+      - name: Pack portable files once from the LF checkout
+        run: |
+          npm run pack:check
+          mkdir raw
+          npm pack ./packages/cli ./crates/kernel --offline --ignore-scripts --pack-destination raw
+          python3 scripts/release.py stage shared raw portable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared
+          path: portable/
+          include-hidden-files: false
+          if-no-files-found: error
+
+  packages:
+    needs: shared
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.shared.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: shared
+          path: shared
+      - run: python scripts/release.py verify shared shared
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - name: Rust tests and release binary
-        working-directory: crates/kernel
+      - name: Rust tests, locked release build and native pack
         run: |
-          cargo test --locked --target "${{ matrix.target }}"
-          cargo build --release --locked --target "${{ matrix.target }}"
-          node scripts/pack.mjs --binary "target/${{ matrix.target }}/release/contextstudio-kernel${{ matrix.ext }}" --out ../../.release
-          node scripts/smoke-pack.mjs ../../.release
-      - name: CLI tests and clean install
+          python scripts/release.py build "${{ matrix.id }}" raw
+          python scripts/release.py stage "${{ matrix.id }}" raw platform
+      - name: Test the three staged tarballs
         run: |
-          npm install --no-save --offline --ignore-scripts --no-audit --no-fund ./.release/contextstudio-kernel-0.1.0.tgz ./.release/contextstudio-kernel-${{ matrix.id }}-0.1.0.tgz
+          node crates/kernel/scripts/smoke-pack.mjs platform
+          npm install --no-save --offline --ignore-scripts --no-audit --no-fund ./platform/contextstudio-kernel-0.1.0.tgz ./platform/contextstudio-kernel-${{ matrix.id }}-0.1.0.tgz
           npm test
-          npm run pack:check
-          npm run pack:cli
-          node scripts/smoke-install.mjs .release fixtures
+          node scripts/smoke-install.mjs platform fixtures
+          python scripts/release.py verify platform "${{ matrix.id }}"
       - uses: actions/upload-artifact@v4
         with:
           name: npm-${{ matrix.id }}
-          path: .release/*.tgz
+          path: platform/
+          include-hidden-files: false
+          if-no-files-found: error
+
+  combine:
+    needs: packages
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: shared
+          path: shared
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: npm-*
+          path: downloads
+          merge-multiple: false
+      - name: Require all five downloads, common bytes and seven publish dry-runs
+        run: |
+          python3 scripts/release.py combine downloads candidate
+          python3 scripts/release.py dry-run candidate
+          python3 scripts/release.py verify candidate
+          cat candidate/SHA256SUMS.alpha.3 | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contextstudio-0.2.0-alpha.3
+          path: candidate/
+          include-hidden-files: false
+          if-no-files-found: error
+
+  retest:
+    needs: [shared, combine]
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.shared.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: contextstudio-0.2.0-alpha.3
+          path: candidate
+      - name: Verify the downloaded set and test offline and CLI-only loopback installs
+        run: |
+          python scripts/release.py verify candidate
+          node scripts/smoke-install.mjs candidate fixtures
+          python scripts/registry-smoke.py candidate
+      - name: Inspect macOS signature on the packaged executable
+        if: runner.os == 'macOS'
+        run: |
+          tar -xzf candidate/contextstudio-kernel-${{ matrix.id }}-0.1.0.tgz package/bin/contextstudio-kernel
+          shasum -a 256 package/bin/contextstudio-kernel
+          codesign -dv --verbose=4 package/bin/contextstudio-kernel || echo '::warning::No macOS signature'
+          codesign --verify --strict -R='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' package/bin/contextstudio-kernel || echo '::warning::Developer ID gate open. Do not publish.'
+
+  windows-acl:
+    needs: combine
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: contextstudio-0.2.0-alpha.3
+          path: candidate
+      - run: python scripts/release.py verify candidate
+      - name: Inspect Authenticode and test two real local accounts
+        shell: pwsh
+        run: ./scripts/verify-windows.ps1 -ReleaseDir ./candidate -Report ./windows-evidence.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-evidence
+          path: windows-evidence.json
+          if-no-files-found: error

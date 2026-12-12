@@ -12,3 +12,6 @@ reports/
 .DS_Store
 # Local-only legacy staging until source/privacy and report-parity review.
 packages/user-input-archive/
+
+# Python release tooling and local staging
+__pycache__/
