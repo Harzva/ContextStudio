@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "iteration": "contextstudio-0.2.0-alpha.8",
-  "scope": "年度视频的工程短名预览、智能体与模型排行、自选图片和离线导出",
+  "iteration": "contextstudio-0.2.0-alpha.9",
+  "scope": "智能体和模型的排行图标、按名称批量匹配、在本机记住图标及离线视频导出",
   "problem_evidence": [
-    "工程编号无法辨识，少量输入的占比也很容易显示成零。",
-    "需要可离线识别的图标，且不得把未确认再分发许可的图标打进软件和样片。"
+    "用户把彩色缩写误认为错误的产品标志。",
+    "需要一次选好多个本机图片，以后自动沿用，避免把不明来历的图形写入软件。"
   ],
   "components": [
     {
       "library": "Project",
-      "component": "作品编辑器、排行图标和工程名称开关",
+      "component": "作品编辑器与批量图标匹配",
       "source": "packages/cli/web/movie-editor.js",
-      "version": "0.2.0-alpha.8",
+      "version": "0.2.0-alpha.9",
       "mode": "adapted",
-      "mechanism": "在原生对话框内按需展开当前排名项，本机解码后再编码，支持替换、还原和取消。",
+      "mechanism": "对照当前产品名精确匹配。重名和无关项跳过，显示可核对的缩略图。记住图标需要勾选并应用。",
       "implementation": [
         "packages/cli/web/app.js",
         "packages/cli/web/annual-movie.js",
@@ -26,11 +26,11 @@
     },
     {
       "library": "Project",
-      "component": "离线短片的字母标识、精度及长名称布局",
+      "component": "离线短片的图标、名称及计数",
       "source": "packages/cli/lib/motion/chapters.js",
-      "version": "0.2.0-alpha.8",
+      "version": "0.2.0-alpha.9",
       "mode": "adapted",
-      "mechanism": "用原生 Canvas 绘制字母标识。随同一时钟入场，小榜提供逐项占比，大榜分列。",
+      "mechanism": "Canvas 按同一时钟绘制选中的图片、产品名和计数。无法读取图片时仍显示名称和数据。",
       "implementation": [
         "packages/cli/lib/annual-movie.mjs",
         "packages/cli/lib/motion/player.js",
@@ -47,7 +47,7 @@
       "dimension": "任务效率",
       "before": null,
       "after": 2,
-      "evidence": "无需选图即可从工作台直接下载。还原图标、取消更改和隐藏工程短名均已验证。"
+      "evidence": "按文件名批量匹配 14 项，跳过无关文件。取消后未保存，勾选并应用后重启可复用。"
     },
     {
       "dimension": "视觉层级",
@@ -65,13 +65,13 @@
       "dimension": "视觉系统",
       "before": null,
       "after": 2,
-      "evidence": "复用本项目工作台浅深色、原生对话框和白色纸面。排名用项目自己的字母图形。"
+      "evidence": "复用现有浅深色和原生对话框。未选图片的排行只显示名称和数据。"
     },
     {
       "dimension": "交互反馈",
       "before": null,
       "after": 2,
-      "evidence": "SVG 被拒绝后可直接选择 PNG。还原或切换精简版会移除不再使用的图标。"
+      "evidence": "拒绝 SVG 和重名冲突。移除 Claude Code 后保留 Claude。切换精简版后不再绘制图标。"
     },
     {
       "dimension": "动态与性能",
@@ -84,7 +84,7 @@
     {
       "check": "npm test + browser smoke",
       "status": "PASS",
-      "evidence": "91 个自动化测试。Chrome 生成 48 秒有声年度精选，再用导出文件离线替换、还原图标。Chrome 和 Edge 检查 1、2、3、7、8、13、18 项的智能体布局。"
+      "evidence": "95 项自动化测试通过。浏览器实测离线批量匹配、图片清除和重启复用。Chrome 和 Edge 核对 1、2、3、7、8、13、18 项布局。"
     },
     {
       "check": "ui-kb audit --style-advisory --strict",

@@ -4,7 +4,7 @@
 
 Recover, search and reuse authorized AI session context without uploading raw logs.
 
-ContextStudio 0.2.0-alpha.8 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. This is a private prerelease. The old personal HTML portal and user data are excluded.
+ContextStudio 0.2.0-alpha.9 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. This is a private prerelease. The old personal HTML portal and user data are excluded.
 
 ## Features
 
@@ -25,11 +25,11 @@ ContextStudio 0.2.0-alpha.8 is a portable CLI and loopback web workbench built o
 
 Requires Node.js 22.13+. [Back up existing state before upgrading](docs/RELEASE.md#upgrade-and-rollback). Install the CLI, SDK and matching native tarball together from a verified release directory. This example uses Apple Silicon.
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.8.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.9.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
     npx --offline --no-install contextstudio --help
     npx --offline --no-install contextstudio serve
 
-Rankings use original letter tabs. The [artwork inventory](docs/MOVIE-ARTWORK.md) explains why third-party product logos are excluded and how to use your own images.
+Match your own authorized images by exact product name or select one row at a time. Unmatched rows keep the product name and data. The workbench can remember chosen artwork on this device when you opt in. The [artwork inventory](docs/MOVIE-ARTWORK.md) explains why third-party product logos are excluded and how to use your own images.
 
 Open the private localhost URL. Grant a specific log directory and select whether human prompts may be indexed. Nothing is scanned automatically.
 
@@ -43,7 +43,7 @@ ContextStudio 是本地优先的 AI 上下文工作区，将授权会话组织�
 
 打开「统计与工程」，选择年份，点「一键生成视频」。默认的年度精选会把智能体搭档、代表工程、活跃时段和会响的日历剪成带配乐的竖屏短片。可以不选图片和场景。
 
-打开「自定义短片」可切换完整或精简版。选择「自选」才会展开场景列表。可选 1–6 张作品图、改标题和顺序，也可单独允许短语榜或主题分析。智能体和模型排行默认用本机绘制的字母标识。要换成有权使用和分享的图片，展开「自定义短片」中的「排行图标」，在对应名称旁点「替换」。工作台预先显示最多六个工程短名。关闭「显示工程短名」后只显示工程分布，生成的 HTML 和视频都不含工程名。互动 HTML 也能离线调整剪辑。详见[生成指南](packages/cli/README.md#一键生成年度短片)。
+打开「自定义短片」可切换完整或精简版。选择「自选」才会展开场景列表。可选 1–6 张作品图、改标题和顺序，也可单独允许短语榜或主题分析。展开「排行图标」，点「批量匹配」并选择有权使用的图片，如 Codex.png 和 Claude-Code.png。可勾选在本机记住，之后一键生成会自动沿用。没有图标的产品只显示名称和数据。工作台预先显示最多六个工程短名。关闭「显示工程短名」后只显示工程分布，生成的 HTML 和视频都不含工程名。互动 HTML 也能离线调整剪辑。详见[生成指南](packages/cli/README.md#一键生成年度短片)。
 
 [图标使用与分发说明](docs/MOVIE-ARTWORK.md)列出了本次核对的 24 枚图形。发行包和演示不含这些图形。
 

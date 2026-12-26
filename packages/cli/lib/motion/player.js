@@ -35,7 +35,7 @@
     image.src = src;
     return image.decode().then(() => image);
   }
-  // A failed local override falls back to the same index tab as a fresh export.
+  // A missing or unreadable local image leaves just the product name.
   // Never apply incomplete async loads to a newer cut.
   let generation = 0;
   async function prepareMarks(settings) {
@@ -44,7 +44,7 @@
       D.agents.map((x) => x.name),
       (D.usage?.families ?? []).map((x) => x.name),
     );
-    for (const name of names) movieMarks.set(name, movieTab(name));
+    movieMarks.clear();
     await Promise.all(
       names.map(async (name) => {
         const url = settings.icons?.[name];
@@ -53,7 +53,7 @@
           const image = await getPicture(url);
           if (generation === version) movieMarks.set(name, image);
         } catch {
-          // Leave the default tab and the text intact.
+          // Keep the product name visible without substituting an unrelated mark.
         }
       }),
     );

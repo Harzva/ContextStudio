@@ -131,29 +131,13 @@ try {
     if (/^https?:/i.test(r.url())) errors.push('network');
   });
   await offline.goto(pathToFileURL(file).href);
-  await offline.waitForFunction(
-    () => D.agents.length && D.agents.every((a) => movieMarks.has(a.name)),
-    null,
-    { timeout: 5000 },
-  );
-  const renderedMarks = await offline.evaluate(() => {
-    const icons = D.agents.map((row) => movieMarks.get(row.name));
-    const seen = new Set();
-    const draw = c.drawImage;
-    try {
-      c.drawImage = function (image, ...rest) {
-        if (icons.includes(image) && image instanceof HTMLCanvasElement && image.width === 160)
-          seen.add(image);
-        return draw.call(this, image, ...rest);
-      };
+  await offline.waitForFunction(() => D.agents.length && montage.chapters.length > 0);
+  assert.ok(
+    await offline.evaluate(() => {
       filmFrame(montage.chapters.find((ch) => ch.id === 'agents').end - 0.6);
-    } finally {
-      c.drawImage = draw;
-      filmFrame(3.42);
-    }
-    return icons.every((img) => seen.has(img));
-  });
-  assert.ok(renderedMarks);
+      return movieMarks.size === 0 && !Object.keys(cut.icons).length;
+    }),
+  );
 
   assert.deepEqual(
     await offline.evaluate(() => [0, 1, 30, 25000, 99970, 99999, 100000].map((n) => pct(n, 100000))),
@@ -217,6 +201,21 @@ try {
   };
   // Replacement uses the same user gesture as the workbench. File names are never labels.
   await offline.click('.fe-icons summary');
+  assert.equal(await offline.locator('.fe-icon-list canvas, .fe-remember').count(), 0);
+  await offline.setInputFiles('.fe-batch-files', [
+    { ...picture, name: 'CLAUDE-code.png' },
+    { ...picture, name: 'Claude.png' },
+  ]);
+  await offline.waitForSelector('.fe-icon-list img');
+  assert.match(await offline.locator('.fe-batch-note').innerText(), /匹配 1 项，跳过 1 个文件/);
+  await offline.locator('.fe-icon-list button').nth(1).click();
+  await offline.setInputFiles('.fe-batch-files', [
+    { ...picture, name: 'CLAUDE-code.png' },
+    { ...picture, name: 'Claude_Code.jpg' },
+  ]);
+  await offline.waitForSelector('.fe-error:not(:empty)');
+  assert.match(await offline.locator('.fe-error').innerText(), /重名/);
+  assert.equal(await offline.locator('.fe-icon-list img').count(), 0);
   const choose = async (file) => {
     const picker = offline.waitForEvent('filechooser');
     await offline.locator('.fe-icon-list button').first().click();

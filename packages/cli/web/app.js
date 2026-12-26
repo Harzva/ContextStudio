@@ -264,6 +264,7 @@ async function loadAnnualReport() {
   wrappedState('正在读取年份…', '只查询本机索引。');
   try {
     const meta = await api('wrapped/meta');
+    const icons = await api('wrapped/movie-icons').catch(() => null);
     let data;
     try {
       data = await api('report?annual=1'+(requested ? '&year='+requested : ''));
@@ -275,6 +276,7 @@ async function loadAnnualReport() {
     }
     if (revision !== reportRevision) return;
     engine = meta;
+    movie.libraryForReport(icons);
     annualData = data;
     const theme = $('wrappedTheme');
     const prev = theme.value;
@@ -469,7 +471,7 @@ $('scan').onclick = () => action(async () => {
 });
 
 $('purge').onclick = () => action(async () => {
-  if (confirm('清除本应用全部索引、外部范围授权及派生知识？源日志不会被修改。')) {
+  if (confirm('清除本应用全部索引、已记图标、外部范围授权及派生知识？源日志不会被修改。')) {
     await api('purge', {});
     clearEvidence();
     await refresh();

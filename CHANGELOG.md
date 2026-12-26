@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.9
+
+- Remove generated initials from movie rankings and the editor. Only user-selected artwork appears beside a product name. Empty or unreadable artwork leaves the name and data intact.
+- Match multiple authorized local files by exact product name in one action. Skip duplicate matches and unknown files. Keep model names separate from tools such as Gemini CLI.
+- Let workbench users explicitly remember the icons for the current ranking on this device. Save changes only on Apply and include only the active rows in each film. Offline HTML continues to work without a server.
+- Keep the native SDK and kernel at 0.1.1. The update needs no new data source permission or rescan.
+
 ## 0.2.0-alpha.8
 
 - Identify 18 tools and 10 model families with animated letter tabs. Generate them offline with the film's clock. No third-party product logo files or remote image requests are included.

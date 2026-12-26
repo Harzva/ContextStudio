@@ -110,7 +110,7 @@ export class Studio {
     await this.resetLocal();
     await this.save({v:1,sources:c.sources.filter(s=>s.path!==normalized)});return {removed:normalized,indexReset:true};
   });}
-  async purge(){return this.withLock(async()=>{await this.purgeData();return {purged:true};});}
+  async purge(){return this.withLock(async()=>{await this.purgeData();await fs.rm(path.join(this.home,'movie-icons.json'),{force:true});return {purged:true};});}
   async database({create=false}={}){
     const p=path.join(this.home,'view.sqlite');
     if(!await exists(p)&&!create)throw Error('No index yet. Add a source and scan first.');

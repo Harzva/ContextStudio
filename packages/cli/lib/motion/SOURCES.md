@@ -15,6 +15,6 @@ To verify, run npm pack with --ignore-scripts and each exact package version, co
 
 ## Ranking artwork
 
-ContextStudio draws its own letter tabs on a canvas with system fonts. They are simple labels for recorded tools and model families. This package contains no third-party product logo files, trademark artwork packs, icon CDN links or icon downloads. The product names are used to describe reported activity. No sponsorship or endorsement is implied.
+A row without an explicitly selected local image shows its product name and statistics. Artwork is never guessed from initials, a vendor, or another model in the same family. This package contains no third-party product logo files, trademark artwork packs, icon CDN links or icon downloads. The product names are used to describe reported activity. No sponsorship or endorsement is implied.
 
 Images can be chosen explicitly in the editor. Only select images you have permission to use and share. Neither a report nor a URL supplies icons. Selected images are decoded and rasterized locally, then embedded only for rankings included in the export. Images in a downloaded HTML file stay in that original file even if hidden in a subsequent video.

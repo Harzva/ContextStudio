@@ -99,61 +99,61 @@ export function movieModelRows(rows, sessions, coverage) {
     .slice(0, 7);
 }
 
-// These are ContextStudio's index tabs, not third-party artwork. Use the
-// same abbreviations in the editor and the film. Each one stays legible
-// in monochrome as well as at phone size in the two-column ranking.
-const movieTabs = new Map([
-  ['Codex', ['CX', 0]],
-  ['Claude Code', ['CC', 1]],
-  ['Kimi Code', ['KC', 2]],
-  ['ChatGPT', ['CH', 3]],
-  ['WorkBuddy', ['WB', 4]],
-  ['Bot Studio', ['BS', 5]],
-  ['ZCode', ['ZC', 1]],
-  ['Pi', ['PI', 2]],
-  ['CodeBuddy', ['CB', 3]],
-  ['OpenCode', ['OC', 5]],
-  ['Antigravity CLI', ['AC', 1]],
-  ['Antigravity IDE', ['AI', 4]],
-  ['Hermes', ['HE', 4]],
-  ['Grok', ['GR', 5]],
-  ['Cursor', ['CU', 2]],
-  ['Gemini CLI', ['GC', 0]],
-  ['Windsurf', ['WS', 3]],
-  ['Copilot', ['CP', 4]],
-  ['GPT', ['GP', 0]],
-  ['Claude', ['CL', 1]],
-  ['Kimi', ['KM', 2]],
-  ['Gemini', ['GM', 4]],
-  ['DeepSeek', ['DS', 3]],
-  ['Qwen', ['QW', 2]],
-  ['GLM', ['GL', 4]],
-  ['Llama', ['LL', 3]],
-  ['Hunyuan', ['HY', 1]],
+// A name selects a row. Only an explicit local image can supply its artwork.
+const movieProducts = new Set([
+  'Codex',
+  'Claude Code',
+  'Kimi Code',
+  'ChatGPT',
+  'WorkBuddy',
+  'Bot Studio',
+  'ZCode',
+  'Pi',
+  'CodeBuddy',
+  'OpenCode',
+  'Antigravity CLI',
+  'Antigravity IDE',
+  'Hermes',
+  'Grok',
+  'Cursor',
+  'Gemini CLI',
+  'Windsurf',
+  'Copilot',
+  'GPT',
+  'Claude',
+  'Kimi',
+  'Gemini',
+  'DeepSeek',
+  'Qwen',
+  'GLM',
+  'Llama',
+  'Hunyuan',
 ]);
 
 export function movieIconNames(agents, families) {
-  return [...new Set([...agents, ...families].filter((name) => movieTabs.has(name)))];
+  return [...new Set([...agents, ...families].filter((name) => movieProducts.has(name)))];
 }
 
-// Generated in memory with the local system font, without network or disk.
-export function movieTab(name) {
-  const [text, tint] = movieTabs.get(name);
-  const tile = document.createElement('canvas');
-  tile.width = tile.height = 160;
-  const pen = tile.getContext('2d');
-  pen.fillStyle = ['#5541a1', '#b3331e', '#25272e', '#7f3865', '#24617b', '#88501e'][tint];
-  pen.beginPath();
-  pen.roundRect(5, 8, 150, 144, 26);
-  pen.fill();
-  pen.fillStyle = '#fff';
-  for (let x = 40; x <= 120; x += 40) {
-    pen.beginPath();
-    pen.roundRect(x - 7, 24, 14, 10, 5);
-    pen.fill();
+// Never infer a product from its vendor, initials, extension, or selection order.
+// Resolve all conflicts before opening the first file. Unmatched files stay unread.
+export function matchMovieIcons(files, names) {
+  const key = (s) =>
+    s
+      .normalize('NFKC')
+      .trim()
+      .replace(/[ _-]+/g, '')
+      .toLowerCase();
+  const terms = new Map(movieIconNames(names, []).map((name) => [key(name), name]));
+  const matches = new Map();
+  const conflicts = new Set();
+  for (const file of files) {
+    const stem = /^([^./\\]+)\.(?:png|jpe?g|webp)$/i.exec(file.name)?.[1];
+    const name = stem && terms.get(key(stem));
+    if (!name || conflicts.has(name)) continue;
+    if (matches.has(name)) {
+      conflicts.add(name);
+      matches.delete(name);
+    } else matches.set(name, file);
   }
-  pen.textAlign = 'center';
-  pen.font = '900 78px Arial, sans-serif';
-  pen.fillText(text, 80, 121, 131);
-  return tile;
+  return { matches, conflicts: [...conflicts], skipped: files.length - matches.size };
 }

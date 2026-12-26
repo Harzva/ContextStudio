@@ -1,4 +1,4 @@
-import { moviePlan, pictureLabel, movieModelRows, movieIconNames, movieTab } from './movie-plan.js';
+import { moviePlan, pictureLabel, movieModelRows, movieIconNames, matchMovieIcons } from './movie-plan.js';
 // Shared by Studio and the standalone player. Imported HTML is treated as
 // inert text. Never open a user file in a frame or execute its scripts.
 export function movieSummary(text) {
@@ -131,7 +131,7 @@ async function prepareMoviePicture(file, icon = false) {
   throw Error('图片读取失败，请换一张试试。');
 }
 
-export function editMovie(data, current, { studio = false } = {}) {
+export function editMovie(data, current, { studio = false, savedIcons = {}, saveIcons } = {}) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'film-editor';
@@ -146,7 +146,14 @@ export function editMovie(data, current, { studio = false } = {}) {
       '<input type="file" class="fe-picker" multiple accept="image/png,image/jpeg,image/webp" hidden></div>' +
       '<div class="fe-strip"></div><p class="fe-photos"></p>' +
       '<details class="fe-icons" hidden><summary>排行图标<span class="fe-icon-count"></span></summary>' +
-      '<p class="fe-icon-note"></p><div class="fe-icon-list"></div>' +
+      '<p class="fe-icon-note"></p>' +
+      '<div class="fe-icon-upload"><button type="button" class="fe-batch">批量匹配</button>' +
+      '<span>按产品名选图，如 Codex.png、Claude-Code.png</span></div>' +
+      '<input type="file" class="fe-batch-files" multiple accept="image/png,image/jpeg,image/webp" hidden>' +
+      '<p class="fe-batch-note" role="status"></p>' +
+      '<div class="fe-icon-list"></div>' +
+      '<div class="fe-studio fe-storage"><label><input type="checkbox" class="fe-remember">在本机记住本次排行图标</label>' +
+      '<p>点「应用」后保存，之后自动使用。移除并再次勾选可忘记对应图标。</p></div>' +
       '<input type="file" class="fe-icon-file" accept="image/png,image/jpeg,image/webp" hidden></details>' +
       '<div class="fe-studio"><div class="fe-upload"><strong>其他智能体</strong><button type="button" class="fe-import">导入年报</button>' +
       '<input type="file" class="fe-stats" accept=".json,.html,application/json,text/html" hidden></div>' +
@@ -154,8 +161,9 @@ export function editMovie(data, current, { studio = false } = {}) {
       '</div><p class="fe-error" role="alert"></p>' +
       '<footer><button type="button" class="fe-reset">恢复默认</button><button type="button" class="fe-apply">应用</button></footer>';
     const q = (name) => dialog.querySelector('.fe-' + name);
+    let saving = false;
     const finish = (value) => {
-      if (!dialog.isConnected) return;
+      if (!dialog.isConnected || saving) return;
       dialog.close();
       dialog.remove();
       resolve(value);
@@ -169,11 +177,12 @@ export function editMovie(data, current, { studio = false } = {}) {
       if (data?.portfolio?.named) q('flags').parentNode.classList.remove('fe-studio');
       for (const x of dialog.querySelectorAll('.fe-studio')) x.remove();
     }
+    if (studio && !saveIcons) q('storage').remove();
     const fresh = () => ({
       preset: 'highlights',
       scenes: [],
       images: [],
-      icons: {},
+      icons: { ...savedIcons },
       labels: [],
       includeProjects: studio || Boolean(data?.portfolio?.named),
       includeInsights: false,
@@ -183,7 +192,7 @@ export function editMovie(data, current, { studio = false } = {}) {
         ...fresh(),
         ...current,
         images: [...(current.images || [])],
-        icons: { ...current.icons },
+        icons: { ...(current.icons ?? savedIcons) },
         labels: [...(current.labels || [])],
       },
       loading = false,
@@ -212,12 +221,16 @@ export function editMovie(data, current, { studio = false } = {}) {
       const names = (list) => (list ?? []).filter((x) => x?.count > 0).map((x) => x.name);
       const agents = r ? names(r.tools) : studio ? (data?.movieAgents ?? []) : names(data.agents);
       const models = r ? names(r.insights.modelFamilies) : names(data?.usage?.families);
-      visibleIcons = movieIconNames(selected('agents') ? agents : [], selected('models') ? models : []);
+      const next = movieIconNames(selected('agents') ? agents : [], selected('models') ? models : []);
+      if (visibleIcons.join('|') !== next.join('|')) q('batch-note').textContent = '';
+      visibleIcons = next;
+      q('batch').disabled = loading;
+      if (q('remember')) q('remember').disabled = loading;
       q('icons').hidden = !visibleIcons.length;
       const n = visibleIcons.filter((name) => state.icons[name]).length;
-      q('icon-count').textContent = n ? '已替换 ' + n + ' 项' : '默认字母标识';
+      q('icon-count').textContent = n ? '已选 ' + n + ' / ' + visibleIcons.length : '可选本机图片';
       q('icon-note').textContent =
-        '仅选择你有权使用和分享的图片。支持 PNG、JPG、WebP，单张最多 5 MB。' +
+        '请选择有权使用和分享的 PNG、JPG 或 WebP，单张最多 5 MB。缺图只显示名称。' +
         (studio ? '选中的图标会写入本次视频和离线 HTML。' : '更改仅用于本次预览和视频，原 HTML 保持不变。');
       // Keep focus on existing controls while markers or other settings change.
       for (const [name, row] of iconButtons) {
@@ -235,15 +248,14 @@ export function editMovie(data, current, { studio = false } = {}) {
           preview.setAttribute('aria-hidden', 'true');
           label.textContent = name;
           pick.type = clear.type = 'button';
-          pick.textContent = '替换';
-          pick.setAttribute('aria-label', '替换 ' + name + ' 图标');
           pick.onclick = () => {
             iconName = name;
             q('icon-file').click();
           };
-          clear.textContent = '还原';
-          clear.setAttribute('aria-label', '还原 ' + name + ' 图标');
+          clear.textContent = '移除';
+          clear.setAttribute('aria-label', '移除 ' + name + ' 图标');
           clear.onclick = () => {
+            q('batch-note').textContent = '';
             delete state.icons[name];
             q('error').textContent = '';
             syncIcons();
@@ -260,7 +272,9 @@ export function editMovie(data, current, { studio = false } = {}) {
           image.alt = '';
           image.src = src;
           preview.replaceChildren(image);
-        } else preview.replaceChildren(movieTab(name));
+        } else preview.replaceChildren();
+        pick.textContent = src ? '替换' : '选图';
+        pick.setAttribute('aria-label', pick.textContent + ' ' + name + ' 图标');
         pick.disabled = clear.disabled = loading;
         clear.hidden = !src;
       }
@@ -315,6 +329,7 @@ export function editMovie(data, current, { studio = false } = {}) {
           : '应用选择';
       q('apply').disabled = !plan || loading || !total;
       q('reset').disabled = loading;
+      if (saving) q('apply').textContent = '正在保存图标…';
       syncIcons();
       q('description').textContent = modes[state.preset][1];
       for (const b of q('presets').children) b.setAttribute('aria-pressed', String(b.value === state.preset));
@@ -435,12 +450,37 @@ export function editMovie(data, current, { studio = false } = {}) {
         if (dialog.isConnected) sync();
       }
     };
+    q('batch').onclick = () => q('batch-files').click();
+    q('batch-files').onchange = (e) => {
+      const files = [...e.target.files];
+      e.target.value = '';
+      if (!files.length || loading) return;
+      q('batch-note').textContent = '';
+      load(async () => {
+        const { matches, conflicts, skipped } = matchMovieIcons(files, visibleIcons);
+        const info = conflicts.length ? '重名项已跳过，请单独选择 ' + conflicts.join('、') + '。' : '';
+        if (!matches.size) throw Error(info || '没有匹配当前排行的文件。请按产品全名命名，或逐项选图。');
+        const selected = {};
+        for (const [name, file] of matches) {
+          if (!dialog.isConnected) return;
+          try {
+            selected[name] = await prepareMoviePicture(file, true);
+          } catch (e) {
+            throw Error(name + ' 图标读取失败，本批未应用。' + e.message);
+          }
+        }
+        Object.assign(state.icons, selected);
+        q('batch-note').textContent =
+          '匹配 ' + matches.size + ' 项' + (skipped ? '，跳过 ' + skipped + ' 个文件' : '') + '。' + info;
+      });
+    };
     q('icon-file').onchange = (e) => {
       const file = e.target.files[0],
         name = iconName;
       e.target.value = '';
       if (!file || !visibleIcons.includes(name) || loading) return;
       load(async () => {
+        q('batch-note').textContent = '';
         state.icons[name] = await prepareMoviePicture(file, true);
       });
     };
@@ -459,6 +499,7 @@ export function editMovie(data, current, { studio = false } = {}) {
     if (studio) {
       q('import').onclick = () => {
         if (state.wrapped) {
+          if (q('remember')) q('remember').checked = false;
           state = {
             ...fresh(),
             images: state.images,
@@ -481,16 +522,19 @@ export function editMovie(data, current, { studio = false } = {}) {
             includeProjects: state.includeProjects,
             wrapped: movieSummary(await file.text()),
           };
+          if (q('remember')) q('remember').checked = false;
           q('scroll').scrollTop = 0;
         });
       };
     }
     q('reset').onclick = () => {
+      if (q('remember')) q('remember').checked = false;
+      q('batch-note').textContent = '';
       state = { ...fresh(), wrapped: state.wrapped, includeProjects: state.includeProjects };
       q('error').textContent = '';
       sync();
     };
-    q('apply').onclick = () => {
+    q('apply').onclick = async () => {
       const invalid = state.labels.findIndex((x) => x.trim() && !pictureLabel(x));
       if (invalid >= 0) {
         q('error').textContent = '请检查作品标题。限 22 个字，不要使用链接、路径或账号。';
@@ -501,6 +545,21 @@ export function editMovie(data, current, { studio = false } = {}) {
       state.icons = Object.fromEntries(
         visibleIcons.filter((name) => state.icons[name]).map((name) => [name, state.icons[name]]),
       );
+      if (visibleIcons.length && saveIcons && q('remember')?.checked) {
+        saving = true;
+        dialog.inert = true;
+        let saved = false;
+        await load(async () => {
+          await saveIcons(visibleIcons, state.icons);
+          saved = true;
+        });
+        dialog.inert = false;
+        saving = false;
+        if (!saved) {
+          sync();
+          return;
+        }
+      }
       finish(state);
     };
     document.body.append(dialog);

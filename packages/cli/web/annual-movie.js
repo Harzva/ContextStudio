@@ -7,6 +7,20 @@ export function moviePanel(api, options, report, setCommands) {
   const frame = $('Frame'),
     progress = $('Progress'),
     message = $('Message');
+  let library = { icons: {}, revision: '' };
+  function libraryForReport(saved) {
+    library = saved;
+  }
+  function activeIcons() {
+    if (settings.icons) return settings.icons;
+    const agents = report()?.movieAgents ?? [];
+    return Object.fromEntries(
+      agents.filter((name) => library?.icons[name]).map((name) => [name, library.icons[name]]),
+    );
+  }
+  async function saveIcons(names, icons) {
+    library = await api('wrapped/movie-icons', { names, icons, revision: library.revision });
+  }
   let useNames = true;
   let settings = { includeProjects: useNames },
     current,
@@ -62,7 +76,7 @@ export function moviePanel(api, options, report, setCommands) {
       prefix +
       mode +
       images +
-      (Object.keys(settings.icons ?? {}).length ? ' · 含自选图标' : '') +
+      (!library ? ' · 本机图标未载入' : Object.keys(activeIcons()).length ? ' · 含自选图标' : '') +
       ' · 竖屏配乐与日历音效' +
       (names ? ' · 请在分享前核对工程名' : '') +
       (showRank ? ' · 含固定短语统计' : '') +
@@ -166,7 +180,7 @@ export function moviePanel(api, options, report, setCommands) {
     const next = await editMovie(
       initial,
       { ...settings, ...(!settings.wrapped ? { includeCommands: options().includeCommands } : {}) },
-      { studio: true },
+      { studio: true, savedIcons: library?.icons, saveIcons: library ? saveIcons : undefined },
     );
     if (!next || initial !== report()) return;
     settings = next;
@@ -181,6 +195,7 @@ export function moviePanel(api, options, report, setCommands) {
     const params = {
       ...settings,
       ...options(),
+      icons: activeIcons(),
       includeProjects: settings.includeProjects && showsMovieProjects(settings),
     };
     if (settings.wrapped) {
@@ -246,5 +261,5 @@ export function moviePanel(api, options, report, setCommands) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && current?.url) check(current);
   });
-  return { reset };
+  return { reset, libraryForReport };
 }

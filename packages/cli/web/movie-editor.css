@@ -265,7 +265,7 @@ dialog.film-editor {
   flex: 1;
   overflow-wrap: anywhere;
 }
-.film-editor .fe-icon-list :is(canvas, img) {
+.film-editor .fe-icon-list img {
   display: block;
   width: 32px;
   height: 32px;
@@ -279,4 +279,36 @@ dialog.film-editor {
 .film-editor .fe-icons :focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;
+}
+
+.film-editor .fe-icon-upload,
+.film-editor .fe-storage label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 6px 0;
+  font-size: 14px;
+}
+.film-editor .fe-icon-upload span {
+  font-size: 13px;
+  color: var(--fe-low);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.film-editor .fe-icon-upload button {
+  flex-shrink: 0;
+}
+.film-editor .fe-batch-note:empty,
+.film-editor .fe-icon-list span:empty {
+  display: none;
+}
+.film-editor .fe-storage {
+  border-top: 1px solid var(--fe-line);
+}
+.film-editor .fe-storage input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--fe-accent);
 }

@@ -166,7 +166,13 @@ test('movie endpoint uses the authenticated annual projection and rechecks grant
 });
 
 import { wrappedMovieSource } from '../packages/cli/lib/annual-movie.mjs';
-import { moviePlan, pictureLabel, movieModelRows, movieIconNames } from '../packages/cli/web/movie-plan.js';
+import {
+  moviePlan,
+  pictureLabel,
+  movieModelRows,
+  movieIconNames,
+  matchMovieIcons,
+} from '../packages/cli/web/movie-plan.js';
 import { movieSummary } from '../packages/cli/web/movie-editor.js';
 
 function multiAgentFixture() {
@@ -480,7 +486,7 @@ function squareIcon(width = 160) {
 }
 const readIcons = (html) => JSON.parse(html.match(/let cut=(.*);/)[1]).icons;
 
-test('original letter tabs cover every agent and model without bundling any logo pack', () => {
+test('product names cover every agent and model with no invented marks or bundled artwork', () => {
   const families = models.map(([name]) => name);
   assert.equal(tools.length, 18);
   assert.equal(families.length, 10);
@@ -491,7 +497,10 @@ test('original letter tabs cover every agent and model without bundling any logo
   r.insights.modelFamilies[0].icon = '<svg>DoNotShare</svg>';
   const { html } = renderMovieHtml(wrappedMovieSource(r), { preset: 'full', includeInsights: true });
   assert.deepEqual(readIcons(html), {});
-  assert.doesNotMatch(html, /DoNotShare|example\.invalid|brand-marks\.json|icon-codex-light|brandFiles=/);
+  assert.doesNotMatch(
+    html,
+    /DoNotShare|example\.invalid|brand-marks\.json|icon-codex-light|brandFiles=|movieTab\(|movieTabs\b/,
+  );
   assert.ok(!html.includes(r.icons.Codex));
 });
 
@@ -543,4 +552,117 @@ test('icon choices match the exported model ranking including ties and missing c
   const video = buildMovieData(wrappedMovieSource(src), { includeInsights: true });
   assert.deepEqual(src.insights.modelFamilies, video.usage.families);
   assert.equal(video.usage.families.length, 7);
+});
+
+test('exact product filenames never assign a different model or an arbitrary duplicate', () => {
+  const files = [
+    'Codex.png',
+    'Claude_Code.JPEG',
+    'Claude.jpg',
+    ' KIMI - CODE.webp',
+    'Gemini CLI.png',
+    'Gemini-CLI.JPG',
+    'GPT.svg',
+    'unrelated.png',
+    'Codex-other.png',
+    '../GPT.png',
+    'OpenAI.png',
+    'Kimi.png',
+    'ChatGPT.png',
+    'Codex.png.jpg',
+  ].map((name) => ({ name }));
+  const names = ['Codex', 'Claude', 'Claude Code', 'Kimi Code', 'Gemini CLI', 'Gemini', 'GPT'];
+  const { matches, conflicts, skipped } = matchMovieIcons(files, names);
+  assert.deepEqual([...matches.keys()], ['Codex', 'Claude Code', 'Claude', 'Kimi Code']);
+  assert.equal(matches.get('Claude Code'), files[1]);
+  assert.equal(matches.get('Claude'), files[2]);
+  assert.deepEqual(conflicts, ['Gemini CLI']);
+  assert.equal(skipped, 10);
+  assert.equal(matchMovieIcons(files, []).matches.size, 0);
+  assert.equal(matchMovieIcons([{ name: 'Gemini.png' }], ['Gemini CLI']).matches.size, 0);
+  assert.equal(matchMovieIcons([{ name: 'Claude-Code.png' }], ['Claude']).matches.size, 0);
+});
+
+import { mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Studio } from '../packages/cli/lib/studio.mjs';
+import { loadMovieLibrary, updateMovieLibrary } from '../packages/cli/lib/movie-library.mjs';
+
+async function libraryTemp(t) {
+  const parent = await mkdtemp(join(tmpdir(), 'studio-art-'));
+  t.after(() => rm(parent, { force: true, recursive: true }));
+  const home = join(parent, 'workspace');
+  const studio = new Studio({ home });
+  const path = join(home, 'movie-icons.json');
+  return { home, path, studio, parent };
+}
+
+test('remembered icons survive restart, explicit removal affects only selected products, purge clears all', async (t) => {
+  const { home, path, studio } = await libraryTemp(t);
+  assert.deepEqual(await loadMovieLibrary(studio), { revision: '', icons: {} });
+  await assert.rejects(stat(path), { code: 'ENOENT' });
+  const icon = squareIcon(),
+    icons = { Codex: icon, GPT: icon };
+  const one = await updateMovieLibrary(studio, { revision: '', names: ['Codex', 'GPT'], icons });
+  if (process.platform !== 'win32') assert.equal((await stat(path)).mode & 0o777, 0o600);
+  const restarted = new Studio({ home });
+  assert.deepEqual(await loadMovieLibrary(restarted), one);
+  assert.deepEqual(one.icons, icons);
+  assert(!JSON.stringify(await restarted.status()).includes('base64'));
+  await assert.rejects(updateMovieLibrary(studio, { revision: '', names: ['Codex'], icons: {} }), /刷新/);
+  const two = await updateMovieLibrary(restarted, { revision: one.revision, names: ['Codex'], icons: {} });
+  assert.deepEqual(two.icons, { GPT: icon });
+  const blank = await updateMovieLibrary(restarted, { revision: two.revision, names: ['GPT'], icons: {} });
+  assert.deepEqual(blank, { revision: '', icons: {} });
+  await assert.rejects(stat(path), { code: 'ENOENT' });
+  await updateMovieLibrary(studio, { revision: '', names: Object.keys(icons), icons });
+  await restarted.purge();
+  assert.deepEqual(await loadMovieLibrary(studio), blank);
+});
+
+test('the local artwork store rejects mismatched or invalid data and refuses links', async (t) => {
+  const { studio, parent, path } = await libraryTemp(t);
+  for (const [names, icons] of [
+    [['Codex'], { Codex: 'https://example.invalid/icon.png' }],
+    [['Codex'], { Claude: squareIcon() }],
+    [['Codex'], { Codex: squareIcon(42) }],
+    [['Codex', 'Codex'], {}],
+    [['../file'], {}],
+    [['Unknown'], {}],
+    [['Codex'], []],
+    [[], {}],
+  ])
+    await assert.rejects(updateMovieLibrary(studio, { revision: '', names, icons }), /图标/);
+  await assert.rejects(stat(path), { code: 'ENOENT' });
+  if (process.platform !== 'win32') {
+    const other = join(parent, 'unrelated.json');
+    await writeFile(other, 'unrelated');
+    await symlink(other, path);
+    await assert.rejects(loadMovieLibrary(studio), /不可用/);
+    await assert.rejects(updateMovieLibrary(studio, { revision: '', names: ['Codex'], icons: {} }), /不可用/);
+    assert.equal(await readFile(other, 'utf8'), 'unrelated');
+  }
+});
+
+test('remembering artwork requires the authenticated workbench and is independent of report data', async (t) => {
+  const { studio } = await libraryTemp(t);
+  const { server, url } = await serve(studio);
+  t.after(() => server.close());
+  const { origin, hash } = new URL(url);
+  const endpoint = origin + '/api/wrapped/movie-icons';
+  const headers = { authorization: 'Bearer ' + hash.slice(1), 'content-type': 'application/json' };
+  assert.equal((await fetch(endpoint)).status, 401);
+  assert.deepEqual(await (await fetch(endpoint, { headers })).json(), { revision: '', icons: {} });
+  const icons = { Codex: squareIcon() };
+  const options = {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ names: ['Codex'], icons, revision: '' }),
+  };
+  const saved = await fetch(endpoint, options);
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await saved.json()).icons, icons);
+  assert.notEqual((await fetch(endpoint, options)).status, 200);
+  assert.deepEqual((await (await fetch(endpoint, { headers })).json()).icons, icons);
 });

@@ -1,6 +1,7 @@
 import http from 'node:http';
 import {randomBytes} from 'node:crypto';
 import fs from 'node:fs/promises';
+import {loadMovieLibrary,updateMovieLibrary} from './movie-library.mjs';
 import {candidateSources} from './studio.mjs';
 import {renderMovieHtml,wrappedMovieSource,movieProjectRows} from './annual-movie.mjs';
 import {reportYear} from './annual-report.mjs';
@@ -44,7 +45,7 @@ export async function serve(studio,{port=0,embedder,wrappedDir}={}){
       if(req.method==='POST'){
         if(!String(req.headers['content-type']).startsWith('application/json')){send(415,{error:'JSON required'});return;}
         const chunks=[];let n=0;
-        for await(const c of req){n+=c.length;if(n>(url.pathname==='/api/provider/import'?8*1024*1024:url.pathname==='/api/wrapped/movie'?8*1024*1024:65536)){send(413,{error:'Request too large'});return;}chunks.push(c);}
+        for await(const c of req){n+=c.length;if(n>(url.pathname==='/api/provider/import'?8*1024*1024:url.pathname==='/api/wrapped/movie'?8*1024*1024:url.pathname==='/api/wrapped/movie-icons'?4*1024*1024:65536)){send(413,{error:'Request too large'});return;}chunks.push(c);}
         data=JSON.parse(Buffer.concat(chunks).toString('utf8'));
         if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Expected JSON object');
       }
@@ -62,6 +63,8 @@ export async function serve(studio,{port=0,embedder,wrappedDir}={}){
           break;
         }
         case 'GET /api/wrapped/meta':result=getWrappedMeta({wrappedDir});break;
+        case 'GET /api/wrapped/movie-icons':result=await loadMovieLibrary(studio);break;
+        case 'POST /api/wrapped/movie-icons':result=await updateMovieLibrary(studio,data);break;
         case 'POST /api/wrapped/movie':{
           const year=reportYear(data.year);
           const {name,includeCommands=false,includeInsights=false,includeProjects=false,preset,scenes,images,labels,icons,wrapped}=data;

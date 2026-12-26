@@ -291,13 +291,17 @@ const safeJson = (value) =>
 // Artwork is an explicit editor option, never a field read from a report.
 // Only the labels selected for the initial cut can carry custom pixels.
 function movieIcons(icons = {}, data, ids) {
+  const agents = data.agents.map((v) => v.name);
+  const families = (data.usage?.families ?? []).map((v) => v.name);
+  const allowed = new Set(movieIconNames(ids.has('agents') ? agents : [], ids.has('models') ? families : []));
+  return Object.fromEntries(Object.entries(validateMovieIcons(icons)).filter(([name]) => allowed.has(name)));
+}
+
+export function validateMovieIcons(icons) {
   const fail = () => {
     throw Error('图标无效。请在自定义短片中重新选择本机图片。');
   };
   if (!icons || typeof icons !== 'object' || Array.isArray(icons)) fail();
-  const agents = data.agents.map((v) => v.name);
-  const families = (data.usage?.families ?? []).map((v) => v.name);
-  const allowed = new Set(movieIconNames(ids.has('agents') ? agents : [], ids.has('models') ? families : []));
   const result = {};
   const keys = Object.keys(icons);
   if (keys.length > 27) fail();
@@ -320,7 +324,7 @@ function movieIcons(icons = {}, data, ids) {
       raw.toString('latin1', raw.length - 8, raw.length - 4) !== 'IEND'
     )
       fail();
-    if (allowed.has(name)) result[name] = url;
+    result[name] = url;
   }
   return result;
 }
