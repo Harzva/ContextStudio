@@ -6,7 +6,7 @@ Bot Studio pluginization and DSH upgrades are in progress. This change is implem
 
 ## Read-only compatibility inspection
 
-Inspected source baseline `/Volumes/SanDisk/OpenBot/wave2-unified-cas-substrate-20261206/bot-studio`, commit `5cf8be1` (not a claim about the live app binary). `src/unified-workspace-store.js` defines 13 typed relation predicates; `src/plugin-slot-bus.js` exposes `openbot.task-settled/1`; `src/desktop-plugin-bridge-gate.js` passes plugin ID, method, slot, caller tier and timestamp, not a reliable workspace authorization revision. `src/desktop-plugin-generic-host.js` supports injected dependencies and scope-aware broker context. Host API/runner wiring remains the responsibility of the concurrent upgrade.
+Inspected the Bot Studio source, commit `5cf8be1` (not a claim about the live app binary). `src/unified-workspace-store.js` defines 13 typed relation predicates; `src/plugin-slot-bus.js` exposes `openbot.task-settled/1`; `src/desktop-plugin-bridge-gate.js` passes plugin ID, method, slot, caller tier and timestamp, not a reliable workspace authorization revision. `src/desktop-plugin-generic-host.js` supports injected dependencies and scope-aware broker context. Host API/runner wiring remains the responsibility of the concurrent upgrade.
 
 ## Proposed minimal host seam
 

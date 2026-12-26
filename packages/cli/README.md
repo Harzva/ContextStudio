@@ -10,6 +10,7 @@ Requires Node.js 22.13+ with built-in SQLite and the matching ContextStudio Kern
     contextstudio source add /absolute/path/to/codex/sessions
     contextstudio scan
     contextstudio report
+    contextstudio report --year 2026
     contextstudio search my-project
     contextstudio serve
 
@@ -39,7 +40,15 @@ Exposes legacy context_report, context_search, context_pack and new context_quer
 
 ## 中文
 
-先选择数据源，明确授权，手动扫描，然后在工作台查看会话统计、全文检索、证据记忆和上下文包。首版不自动读取其他应用的数据，不包含用户历史报告。原有年度报告及其他来源仍待逐项迁移。
+先选择数据源，明确授权，手动扫描，然后在工作台查看会话统计、全文检索、证据记忆和上下文包。年报可在「统计与工程」中选择年份、主题、署名并下载离线 HTML。默认使用最近有记录的年份。下载的报告可能包含工程名，分享前请预览。
+
+### 年报和编程语言榜
+
+- 年报按本机日历统计。跨年会话在有输入的各年各计一场，输入按实际日期拆分。每年内的场次计入该年首次活跃的月份。只有会话级时间时，同年输入按会话开始时间归入，并标明数量。跨年且缺少逐条时间的输入不归入任何一年。
+- 默认仅使用元数据。要看个人榜，在「数据源」允许索引用户原话并扫描，再勾选「加入编程语言榜」。榜单只处理已授权且有逐条时间的输入。左栏为 2018 年示意榜，右栏按所选年份固定词表的命中条数排序，最多显示十项。没有命中时不补示例数据。
+- 仅在本机处理，导出的榜单只含固定词条和次数。取消授权会使本地服务的旧预览链接失效，已另存的文件仍由持有人管理。
+- CLI 的 `report` 保留全部年份汇总，`report --year 2026` 只统计指定年份。两种命令都不输出原话。
+- 内置 Context Wrapped v2.4.0 阅读器和六套主题。可用 `CONTEXT_WRAPPED_DIR` 指定可信源码目录覆盖内置阅读器。旧引擎缺少榜单模块时仍可查看普通年报。
 
 ## Context knowledge alpha.2
 

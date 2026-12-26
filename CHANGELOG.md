@@ -1,6 +1,15 @@
 # Changelog
 
+## 0.2.0-alpha.4
+
+- Scope the annual report, projects, tools, daily activity and downloads to one local calendar year. Split multi-year conversations by dated inputs. The CLI supports `report --year YYYY`.
+- Bundle the six Context Wrapped v2.4.0 themes. Compare a 2018 programming language illustration with your own short commands in the selected year. The opt-in ranking exports only fixed vocabulary and counts.
+- Invalidate stale previews on grant changes and prevent late exports from replacing a newly selected year.
+- Include the Context Galaxy explorer, Spider folder map import, scoped cross-provider recall, observation consolidation and conflict review. Create new directive exports with owner-only permissions on Unix.
+- Keep Kernel 0.1.0. This private GitHub prerelease is for offline evaluation. See [verification and rollback](docs/RELEASE.md).
+
 ## 0.2.0-alpha.3
+- When upgrading from alpha.2, earlier prompts in a session can acquire a more precise timestamp. Affected approvals become stale and require [explicit review](docs/RELEASE.md#upgrade-and-rollback). Back up private state before the first scan.
 - Persist Rust delta cursors with local projections; update changed sessions only and recover from stale cursors using full snapshots.
 - Preserve unchanged input evidence, approved knowledge and embeddings during append-only refresh.
 - Add persistent review history, pending draft edits, revocation watermarks, and stricter project isolation.

@@ -4,7 +4,7 @@ Host apps -> CLI / web / SDK / stdio MCP -> Studio private view SQLite -> versio
 
 The Kernel keeps a separate cache of parsed logs. Studio stores opaque path-derived identities, project labels, counts and (for sources opted into content) human inputs. FTS5 plus literal substring fallback supports CJK. Same-name projects are separated by a working-directory hash. Path hashes are pseudonymous, not anonymization.
 
-State is private on Unix (0700); native Windows ACL behavior still needs acceptance. Separate state directories for separate users/trust domains. No multi-user daemon. Metadata may be sensitive. Exact project IDs are filters, not authorization tokens.
+Unix state directories require 0700. On Windows the application relies on inherited ACLs. [Two standard accounts on Windows Server 2022](ALPHA3-VERIFICATION.md#signing-isolation-and-recovery) passed bidirectional isolation at their default profile paths. Verify custom paths and managed ACL policies separately. Separate state directories for separate users/trust domains. No multi-user daemon. Metadata may be sensitive. Exact project IDs are filters, not authorization tokens.
 
 Operations serialize through a lock directory. A crash may leave .lock; remove only after verifying no process uses the workspace. Local root revocation clears local derived state; external scope revocation clears only that scope; global purge clears all derived data and external grants without modifying native logs. Rebuild preserves evidence-linked memory only while evidence remains. Logical deletion is not forensic erasure; exports and other processes' copies are outside this scope.
 

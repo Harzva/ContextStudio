@@ -1,22 +1,74 @@
 import {randomUUID} from 'node:crypto';
-import {NODE_KINDS,PROPOSAL_KINDS,sha,identity,edgeIdentity,normalizeBatch,scopeName,revision,str,stamp,validRelation,exact} from './context-protocol.mjs';
+import {NODE_KINDS,PROPOSAL_KINDS,LIFECYCLE_STATES,sha,identity,edgeIdentity,normalizeBatch,scopeName,revision,str,stamp,validRelation,exact} from './context-protocol.mjs';
 import {vector,cosine} from './embeddings.mjs';
+import {isProjectUri} from './project-uri.mjs';
+import {initObservationTables,clearObservationsForScope,consolidateObservations,listObservations} from './observation-consolidator.mjs';
+import {initConflictTables,clearConflictsForScope,scanProposalConflicts,listConflicts,resolveConflict} from './belief-conflicts.mjs';
+import {initMentalModelTables,clearMentalModelsForScope,rebuildMentalModels,getDirectives,getMentalModels,exportDirectivesToDir} from './mental-models.mjs';
 
 const LOCAL={provider:'local',scope:'personal'};
 const MAX_CANDIDATES=1000;
+export const PHASE_A_DEFAULTS=Object.freeze({
+ lambda:0.015,
+ stateWeights:Object.freeze({active:1.0,stale:0.45,'soft-revoke':0.15,'hard-revoke':0.0}),
+ outcomeWeights:Object.freeze({exit_0:1.25,success:1.25,completed:1.25,failed:0.75,neutral:1.0})
+});
 const idFor=(p,s,k,id)=>identity(p,s,{kind:k,id});
 const now=()=>new Date().toISOString();
 const localStamp=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))?stamp(v):null;
 const limitOf=(n,d=20,max=100)=>{if(n===undefined)return d;if(!Number.isSafeInteger(n)||n<1||n>max)throw Error('Invalid limit');return n;};
 const isHash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 function requireHash(v){if(!isHash(v))throw Error('Invalid context ID');return v;}
-function transaction(db,fn){db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}}
+function requireProjectSelector(v){
+ if(isHash(v)||isProjectUri(v))return v;
+ throw Error('Invalid project identifier');
+}
+let savepointSeq=0;
+function transaction(db,fn){
+ if(db.isTransaction){
+  const sp='ctx_sp_'+(++savepointSeq);
+  db.exec('SAVEPOINT '+sp);
+  try{const result=fn();db.exec('RELEASE '+sp);return result;}
+  catch(e){try{db.exec('ROLLBACK TO '+sp);db.exec('RELEASE '+sp);}catch{}throw e;}
+ }
+ db.exec('BEGIN IMMEDIATE');
+ try{const result=fn();db.exec('COMMIT');return result;}
+ catch(e){try{db.exec('ROLLBACK');}catch{}throw e;}
+}
+
+export function effectiveLifecycleState(row){
+ const raw=row?.lifecycle_state??row?.state??null;
+ if(raw&&LIFECYCLE_STATES.includes(raw))return raw;
+ const st=row?.status??null;
+ if(st==='hard-revoke')return 'hard-revoke';
+ if(st==='soft-revoke')return 'soft-revoke';
+ if(st==='stale')return 'stale';
+ return 'active';
+}
+export function isHardRevoked(row){return effectiveLifecycleState(row)==='hard-revoke';}
+export function effectiveOutcome(row){
+ const raw=row?.outcome??row?.status??null;
+ if(raw==='exit_0'||raw==='success'||raw==='completed')return raw;
+ if(raw==='failed')return 'failed';
+ return 'neutral';
+}
+export function phaseAScore(rrfScore,row,{nowMs=Date.now(),lambda=PHASE_A_DEFAULTS.lambda}={}){
+ const state=effectiveLifecycleState(row);
+ const stateWeight=PHASE_A_DEFAULTS.stateWeights[state]??1.0;
+ const outcome=effectiveOutcome(row);
+ const outcomeWeight=PHASE_A_DEFAULTS.outcomeWeights[outcome]??1.0;
+ const parsed=row?.occurred_at?Date.parse(row.occurred_at):NaN;
+ const ageDays=Number.isFinite(parsed)?Math.max(0,(nowMs-parsed)/86400000):0;
+ const decay=Math.exp(-lambda*ageDays);
+ const score=stateWeight===0?0:rrfScore*decay*stateWeight*outcomeWeight;
+ return {score,rrf:rrfScore,ageDays,decay,state,stateWeight,outcome,outcomeWeight};
+}
 
 export function initContext(db){
  db.exec(
  'CREATE TABLE IF NOT EXISTS ctx_grants(provider TEXT NOT NULL,scope TEXT NOT NULL,scope_revision INTEGER NOT NULL,content INTEGER NOT NULL,last_sequence INTEGER NOT NULL DEFAULT 0,batch_digest TEXT,PRIMARY KEY(provider,scope));'+
  'CREATE TABLE IF NOT EXISTS ctx_revocations(provider TEXT NOT NULL,scope TEXT NOT NULL,scope_revision INTEGER NOT NULL,PRIMARY KEY(provider,scope));'+
- 'CREATE TABLE IF NOT EXISTS ctx_nodes(id TEXT PRIMARY KEY,provider TEXT NOT NULL,scope TEXT NOT NULL,kind TEXT NOT NULL,native_id TEXT NOT NULL,title TEXT NOT NULL,body TEXT,visibility TEXT NOT NULL,project_ref TEXT,occurred_at TEXT,status TEXT,locator TEXT NOT NULL,digest TEXT NOT NULL,origin TEXT NOT NULL,generation TEXT NOT NULL,input_id TEXT);'+
+ 'CREATE TABLE IF NOT EXISTS ctx_nodes(id TEXT PRIMARY KEY,provider TEXT NOT NULL,scope TEXT NOT NULL,kind TEXT NOT NULL,native_id TEXT NOT NULL,title TEXT NOT NULL,body TEXT,visibility TEXT NOT NULL,project_ref TEXT,occurred_at TEXT,status TEXT,locator TEXT NOT NULL,digest TEXT NOT NULL,origin TEXT NOT NULL,generation TEXT NOT NULL,input_id TEXT,lifecycle_state TEXT,outcome TEXT,project_uri TEXT,supersedes_ids TEXT);'+
  'CREATE INDEX IF NOT EXISTS ctx_nodes_scope ON ctx_nodes(provider,scope,origin,generation); CREATE INDEX IF NOT EXISTS ctx_nodes_project ON ctx_nodes(project_ref,kind);'+
  'CREATE TABLE IF NOT EXISTS ctx_edges(id TEXT PRIMARY KEY,provider TEXT NOT NULL,scope TEXT NOT NULL,from_id TEXT NOT NULL REFERENCES ctx_nodes(id) ON DELETE CASCADE,to_id TEXT NOT NULL REFERENCES ctx_nodes(id) ON DELETE CASCADE,relation TEXT NOT NULL,evidence_id TEXT REFERENCES ctx_nodes(id) ON DELETE CASCADE,provenance TEXT NOT NULL,origin TEXT NOT NULL,generation TEXT NOT NULL);'+
  'CREATE INDEX IF NOT EXISTS ctx_edges_from ON ctx_edges(from_id);CREATE INDEX IF NOT EXISTS ctx_edges_to ON ctx_edges(to_id);'+
@@ -28,6 +80,13 @@ export function initContext(db){
  'CREATE TABLE IF NOT EXISTS ctx_search_rows(row_id INTEGER PRIMARY KEY,node_id TEXT NOT NULL UNIQUE REFERENCES ctx_nodes(id) ON DELETE CASCADE);'+
  'CREATE TRIGGER IF NOT EXISTS ctx_search_row_delete AFTER DELETE ON ctx_search_rows BEGIN DELETE FROM ctx_fts WHERE rowid=old.row_id; END;'
  );
+ const nodeCols=new Set(db.prepare('PRAGMA table_info(ctx_nodes)').all().map(c=>c.name));
+ for(const [col,ddl] of [['lifecycle_state','TEXT'],['outcome','TEXT'],['project_uri','TEXT'],['supersedes_ids','TEXT']]){
+  if(!nodeCols.has(col))db.exec(`ALTER TABLE ctx_nodes ADD COLUMN ${col} ${ddl}`);
+ }
+ const propCols=new Set(db.prepare('PRAGMA table_info(ctx_proposals)').all().map(c=>c.name));
+ if(!propCols.has('superseded_by'))db.exec('ALTER TABLE ctx_proposals ADD COLUMN superseded_by TEXT');
+ db.exec('CREATE INDEX IF NOT EXISTS ctx_nodes_project_uri ON ctx_nodes(project_uri,kind);');
  if(!db.prepare("SELECT value FROM ctx_meta WHERE key='ctx-fts-map-v2'").get())transaction(db,()=>{
   db.exec("DROP TRIGGER IF EXISTS ctx_node_delete; DELETE FROM ctx_search_rows; DELETE FROM ctx_fts; INSERT INTO ctx_search_rows(node_id) SELECT id FROM ctx_nodes ORDER BY id; INSERT INTO ctx_fts(rowid,id,title,body) SELECT m.row_id,n.id,n.title,COALESCE(n.body,i.text,'') FROM ctx_search_rows m JOIN ctx_nodes n ON n.id=m.node_id LEFT JOIN inputs i ON n.input_id=i.id; INSERT INTO ctx_meta VALUES('ctx-fts-map-v2','1')");
  });
@@ -35,6 +94,9 @@ export function initContext(db){
   for(const p of db.prepare('SELECT * FROM ctx_proposals ORDER BY id').all())appendReviewEvent(db,p,'legacy-checkpoint',null,p.reviewed_at||p.created_at,p.review_note);
   db.prepare("INSERT INTO ctx_meta VALUES('ctx-review-events-v1','1')").run();
  });
+ initObservationTables(db);
+ initConflictTables(db);
+ initMentalModelTables(db);
 }
 function appendReviewEvent(db,p,action,previous,at=now(),note=null){
  db.prepare('INSERT INTO ctx_review_events VALUES(?,?,?,?,?,?,?,?,?)').run(p.id,p.revision,action,previous,p.state,at,note,sha([p.kind,p.title,p.body]),sha(JSON.parse(p.evidence)));
@@ -46,7 +108,11 @@ function putNode(db,p,s,n,generation,{origin='source',inputId=null,indexBody=n.b
  const prev=db.prepare('SELECT digest,origin FROM ctx_nodes WHERE id=?').get(id);
  if(prev&&prev.origin!==origin)throw Error('Entity origin collision');
  if(prev&&prev.digest===digest){db.prepare('UPDATE ctx_nodes SET generation=? WHERE id=?').run(generation,id);return id;}
- db.prepare('INSERT INTO ctx_nodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,body=excluded.body,visibility=excluded.visibility,project_ref=excluded.project_ref,occurred_at=excluded.occurred_at,status=excluded.status,locator=excluded.locator,digest=excluded.digest,generation=excluded.generation,input_id=excluded.input_id').run(id,p,s,n.kind,n.id,n.title,n.body??null,n.visibility,projectRef,n.occurredAt??null,n.status??null,JSON.stringify(n.locator||{}),digest,origin,generation,inputId);
+ const lifecycleState=n.state??null;
+ const outcome=n.outcome??null;
+ const projectUri=n.project_uri??null;
+ const supersedesIds=n.supersedes_ids!==undefined?JSON.stringify(n.supersedes_ids):null;
+ db.prepare('INSERT INTO ctx_nodes(id,provider,scope,kind,native_id,title,body,visibility,project_ref,occurred_at,status,locator,digest,origin,generation,input_id,lifecycle_state,outcome,project_uri,supersedes_ids) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,body=excluded.body,visibility=excluded.visibility,project_ref=excluded.project_ref,occurred_at=excluded.occurred_at,status=excluded.status,locator=excluded.locator,digest=excluded.digest,generation=excluded.generation,input_id=excluded.input_id,lifecycle_state=excluded.lifecycle_state,outcome=excluded.outcome,project_uri=excluded.project_uri,supersedes_ids=excluded.supersedes_ids').run(id,p,s,n.kind,n.id,n.title,n.body??null,n.visibility,projectRef,n.occurredAt??null,n.status??null,JSON.stringify(n.locator||{}),digest,origin,generation,inputId,lifecycleState,outcome,projectUri,supersedesIds);
  db.prepare('INSERT OR IGNORE INTO ctx_search_rows(node_id) VALUES(?)').run(id);
  const rowid=db.prepare('SELECT row_id FROM ctx_search_rows WHERE node_id=?').get(id).row_id;
  if(prev)db.prepare('DELETE FROM ctx_fts WHERE rowid=?').run(rowid);db.prepare('INSERT INTO ctx_fts(rowid,id,title,body) VALUES(?,?,?,?)').run(rowid,id,n.title,indexBody??'');
@@ -63,17 +129,24 @@ function putEdge(db,p,s,e,generation,origin='source'){
 function clearScope(db,p,s){
  db.prepare('DELETE FROM ctx_proposals WHERE provider=? AND scope=?').run(p,s);
  db.prepare('DELETE FROM ctx_nodes WHERE provider=? AND scope=?').run(p,s);
+ clearObservationsForScope(db,p,s);
+ clearConflictsForScope(db,p,s);
+ clearMentalModelsForScope(db,p,s);
 }
 function evidenceValid(db,items){return items.every(item=>{const row=rawNode(db,item.id);return row&&row.digest===item.digest&&row.origin==='source';});}
 function refreshProposals(db,p,s){
  const proposals=db.prepare("SELECT * FROM ctx_proposals WHERE provider=? AND scope=? AND state IN ('pending','approved')").all(p,s);
+ let anyChanged=false;
  for(const prop of proposals){
   if(evidenceValid(db,JSON.parse(prop.evidence)))continue;
   const at=now();
   db.prepare("UPDATE ctx_proposals SET state='stale',revision=revision+1,reviewed_at=? WHERE id=?").run(at,prop.id);
   appendReviewEvent(db,{...prop,state:'stale',revision:prop.revision+1},'evidence-changed',prop.state,at,'Referenced source changed or disappeared');
   db.prepare('DELETE FROM ctx_nodes WHERE id=?').run(idFor(p,s,prop.kind,'proposal:'+prop.id));
+  db.prepare("UPDATE ctx_conflicts SET state='dismissed',resolved_at=?,resolution_note='Referenced proposal became stale' WHERE state='open' AND (proposal_id=? OR target_proposal_id=?)").run(at,prop.id,prop.id);
+  anyChanged=true;
  }
+ if(anyChanged)rebuildMentalModels(db,{provider:p,scope:s});
 }
 function finishSourceGraph(db,p,s,generation,{snapshot=false}={}){
  if(snapshot){
@@ -91,15 +164,50 @@ export function assertScopeRevision(db,opts){
  if(g.scope_revision!==revision(opts.scopeRevision))throw Error('Provider authorization revision changed');
  if(opts.includeText===true&&!g.content)throw Error('Provider content not authorized');
 }
-function scopeFilter(opts,alias='n'){
- const provider=opts.provider,scope=opts.scope;
- if((provider===undefined)!==(scope===undefined))throw Error('Provider and scope must be supplied together');
- if(provider===undefined)return {sql:'1=1',args:[]};
- return {sql:alias+'.provider=? AND '+alias+'.scope=?',args:[scopeName(provider,'provider'),scopeName(scope)]};
+function normalizeTrustDomains(opts){
+ if(opts.provider==='*'||opts.scope==='*')throw Error('Wildcard provider or scope is not allowed');
+ if(opts.trustDomains===undefined){
+  const provider=opts.provider,scope=opts.scope;
+  if((provider===undefined)!==(scope===undefined))throw Error('Provider and scope must be supplied together');
+  if(provider===undefined)return null;
+  return [{provider:scopeName(provider,'provider'),scope:scopeName(scope)}];
+ }
+ if(!Array.isArray(opts.trustDomains)||!opts.trustDomains.length||opts.trustDomains.length>64)throw Error('trustDomains must be a non-empty list');
+ const seen=new Set(),domains=[];
+ for(const d of opts.trustDomains){
+  if(!d||typeof d!=='object'||d.provider==='*'||d.scope==='*')throw Error('Invalid trust domain');
+  const provider=scopeName(d.provider,'provider'),scope=scopeName(d.scope);
+  const key=provider+'\0'+scope;
+  if(!seen.has(key)){seen.add(key);domains.push({provider,scope});}
+ }
+ if(opts.provider!==undefined||opts.scope!==undefined){
+  if((opts.provider===undefined)!==(opts.scope===undefined))throw Error('Provider and scope must be supplied together');
+  const p=scopeName(opts.provider,'provider'),s=scopeName(opts.scope);
+  const matched=domains.filter(d=>d.provider===p&&d.scope===s);
+  if(!matched.length)throw Error('Requested scope is outside trust domains');
+  return matched;
+ }
+ return domains;
 }
-function visible(row,opts){return row&&(opts.includeText===true||row.visibility==='metadata')&&(opts.provider===undefined||(row.provider===opts.provider&&row.scope===opts.scope));}
+function scopeFilter(opts,alias='n'){
+ const domains=normalizeTrustDomains(opts);
+ if(!domains)return {sql:'1=1',args:[]};
+ if(domains.length===1)return {sql:alias+'.provider=? AND '+alias+'.scope=?',args:[domains[0].provider,domains[0].scope]};
+ return {sql:'('+domains.map(()=>'('+alias+'.provider=? AND '+alias+'.scope=?)').join(' OR ')+')',args:domains.flatMap(d=>[d.provider,d.scope])};
+}
+function visible(row,opts){
+ if(!row||isHardRevoked(row))return false;
+ if(opts.includeText!==true&&row.visibility!=='metadata')return false;
+ const domains=normalizeTrustDomains(opts);
+ if(!domains)return true;
+ return domains.some(d=>d.provider===row.provider&&d.scope===row.scope);
+}
 function publicNode(row,{includeText=false}={}){
  const out={id:row.id,kind:row.kind,title:row.title,provider:row.provider,scope:row.scope,projectId:row.project_ref,occurredAt:row.occurred_at,status:row.status,origin:row.origin,...(includeText?{digest:row.digest}:{}),locator:{nativeId:row.native_id,...JSON.parse(row.locator)}};
+ if(row.lifecycle_state!=null)out.state=row.lifecycle_state;
+ if(row.outcome!=null)out.outcome=row.outcome;
+ if(row.project_uri!=null)out.projectUri=row.project_uri;
+ if(row.supersedes_ids!=null)out.supersedes_ids=JSON.parse(row.supersedes_ids);
  if(includeText&&row.effective_body!=null)out.body=row.effective_body.slice(0,8000);
  return out;
 }
@@ -204,25 +312,96 @@ export function read(db,id,opts={}){
  const row=rawNode(db,requireHash(id));if(!visible(row,opts)||!projectVisible(row,opts))throw Error('Context not found or unauthorized');
  return publicNode(row,opts);
 }
-function projectScope(db,opts){
- if(opts.project===undefined)return opts;
- requireHash(opts.project);
- const row=rawNode(db,opts.project);
- if(row?.kind==='Project'&&visible(row,opts))return opts;
- if(opts.provider===undefined||opts.provider==='local'){
-  const localId=localRef('Project',opts.project),local=rawNode(db,localId);
-  if(local?.kind==='Project'&&visible(local,opts))return {...opts,project:localId};
+function resolveSelectors(db,selectors,opts){
+ const ids=new Set(),uris=new Set();
+ const domains=normalizeTrustDomains(opts);
+ const localAllowed=!domains||domains.some(d=>d.provider==='local'&&d.scope==='personal');
+ const s=scopeFilter(opts,'n');
+ for(const sel of selectors){
+  requireProjectSelector(sel);
+  if(isProjectUri(sel)){
+   uris.add(sel);
+   const matched=db.prepare("SELECT n.id FROM ctx_nodes n WHERE n.kind='Project' AND (n.project_uri=? OR n.native_id=?) AND COALESCE(n.lifecycle_state,'')<>'hard-revoke' AND COALESCE(n.status,'')<>'hard-revoke'"+(opts.includeText===true?'':" AND n.visibility='metadata'")+' AND '+s.sql).all(sel,sel,...s.args);
+   for(const m of matched)ids.add(m.id);
+  }else{
+   ids.add(sel);
+   const row=rawNode(db,sel);
+   if(row?.kind==='Project'&&visible(row,opts)){
+    ids.add(row.id);
+   }else if(localAllowed){
+    const localId=localRef('Project',sel),local=rawNode(db,localId);
+    if(local?.kind==='Project'&&visible(local,opts))ids.add(localId);
+   }
+  }
  }
- return opts;
+ return {ids,uris};
+}
+function projectScope(db,opts){
+ const hasAllowed=opts.allowedProjects!==undefined&&opts.allowedProjects!==null;
+ const hasSingle=opts.project!==undefined&&opts.project!==null;
+ if(!hasAllowed&&!hasSingle)return opts;
+ let allowedSet=null;
+ if(hasAllowed){
+  if(!Array.isArray(opts.allowedProjects)||!opts.allowedProjects.length||opts.allowedProjects.length>256)throw Error('allowedProjects must be a non-empty list');
+  for(const item of opts.allowedProjects)requireProjectSelector(item);
+  allowedSet=resolveSelectors(db,opts.allowedProjects,opts);
+ }
+ if(hasSingle){
+  const requested=requireProjectSelector(opts.project);
+  const singleSet=resolveSelectors(db,[requested],opts);
+  if(allowedSet){
+   const matchesHash=[...singleSet.ids].some(id=>allowedSet.ids.has(id));
+   const matchesUri=[...singleSet.uris].some(u=>allowedSet.uris.has(u));
+   const row=isHash(requested)?rawNode(db,requested):null;
+   const matchesRowUri=Boolean(row&&row.kind==='Project'&&visible(row,opts)&&row.project_uri&&allowedSet.uris.has(row.project_uri));
+   if(!matchesHash&&!matchesUri&&!matchesRowUri)throw Error('Requested project is outside allowed projects whitelist');
+   const narrowedIds=new Set([...singleSet.ids].filter(id=>allowedSet.ids.has(id)||(matchesRowUri&&id===row.id)));
+   const narrowedUris=new Set([...singleSet.uris].filter(u=>allowedSet.uris.has(u)));
+   return {...opts,_projectFilter:{ids:narrowedIds,uris:narrowedUris}};
+  }
+  return {...opts,_projectFilter:singleSet};
+ }
+ return {...opts,_projectFilter:allowedSet};
 }
 function projectVisible(row,opts){
- return opts.project===undefined||row.project_ref===opts.project||(row.kind==='Project'&&row.id===opts.project);
+ const pf=opts._projectFilter;
+ if(!pf)return true;
+ if(row.project_ref&&pf.ids.has(row.project_ref))return true;
+ if(row.kind==='Project'&&pf.ids.has(row.id))return true;
+ if(row.project_uri&&pf.uris.has(row.project_uri))return true;
+ return false;
+}
+function nodeEligibilitySql(opts,alias='n'){
+ const s=scopeFilter(opts,alias),args=[...s.args];
+ let sql=s.sql+" AND COALESCE("+alias+".lifecycle_state,'')<>'hard-revoke' AND COALESCE("+alias+".status,'')<>'hard-revoke'";
+ if(opts.includeText!==true)sql+=' AND '+alias+".visibility='metadata'";
+ if(opts._projectFilter){
+  const ids=[...opts._projectFilter.ids],uris=[...opts._projectFilter.uris];
+  const clauses=[];
+  if(ids.length){
+   const ph=ids.map(()=>'?').join(',');
+   clauses.push(alias+'.project_ref IN ('+ph+')');
+   args.push(...ids);
+   clauses.push('('+alias+".kind='Project' AND "+alias+'.id IN ('+ph+'))');
+   args.push(...ids);
+  }
+  if(uris.length){
+   const ph=uris.map(()=>'?').join(',');
+   clauses.push(alias+'.project_uri IN ('+ph+')');
+   args.push(...uris);
+  }
+  if(!clauses.length)sql+=' AND 1=0';
+  else sql+=' AND ('+clauses.join(' OR ')+')';
+ }else if(opts.project!==undefined){
+  requireHash(opts.project);
+  sql+=' AND ('+alias+'.project_ref=? OR ('+alias+".kind='Project' AND "+alias+'.id=?))';
+  args.push(opts.project,opts.project);
+ }
+ return {sql,args};
 }
 function filter(opts,alias='n'){
- const s=scopeFilter(opts,alias),args=[...s.args];
- let sql=s.sql;
- if(opts.includeText!==true)sql+=' AND '+alias+".visibility='metadata'";
- if(opts.project!==undefined){requireHash(opts.project);sql+=' AND ('+alias+'.project_ref=? OR ('+alias+".kind='Project' AND "+alias+'.id=?))';args.push(opts.project,opts.project);}
+ const {sql:baseSql,args}=nodeEligibilitySql(opts,alias);
+ let sql=baseSql;
  if(opts.kinds!==undefined){if(!Array.isArray(opts.kinds)||!opts.kinds.length||opts.kinds.some(k=>!NODE_KINDS.includes(k)))throw Error('Invalid node kinds');sql+=' AND '+alias+'.kind IN ('+opts.kinds.map(()=>'?').join(',')+')';args.push(...opts.kinds);}
  return {sql,args};
 }
@@ -264,8 +443,9 @@ function lexical(db,q,opts,f){
  return [...candidates.values()].sort((a,b)=>score(b)-score(a)||String(b.occurred_at||'').localeCompare(String(a.occurred_at||''))||a.id.localeCompare(b.id)).slice(0,MAX_CANDIDATES);
 }
 function neighborRows(db,id,opts,max=100){
- const query="SELECT e.* FROM ctx_edges e JOIN ctx_nodes a ON a.id=e.from_id JOIN ctx_nodes b ON b.id=e.to_id LEFT JOIN ctx_nodes p ON p.id=e.evidence_id WHERE (e.from_id=? OR e.to_id=?)"+(opts.includeText===true?'':" AND a.visibility='metadata' AND b.visibility='metadata' AND (e.evidence_id IS NULL OR p.visibility='metadata')")+' ORDER BY e.id LIMIT ?';
- const rows=db.prepare(query).all(id,id,max+1),result=[];
+ const fa=nodeEligibilitySql(opts,'a'),fb=nodeEligibilitySql(opts,'b'),fp=nodeEligibilitySql(opts,'p');
+ const query='SELECT e.* FROM ctx_edges e JOIN ctx_nodes a ON a.id=e.from_id JOIN ctx_nodes b ON b.id=e.to_id LEFT JOIN ctx_nodes p ON p.id=e.evidence_id WHERE (e.from_id=? OR e.to_id=?) AND ('+fa.sql+') AND ('+fb.sql+') AND (e.evidence_id IS NULL OR ('+fp.sql+')) ORDER BY e.id LIMIT ?';
+ const rows=db.prepare(query).all(id,id,...fa.args,...fb.args,...fp.args,max+1),result=[];
  for(const e of rows){
   const a=rawNode(db,e.from_id),b=rawNode(db,e.to_id),proof=e.evidence_id?rawNode(db,e.evidence_id):null;
   if(!visible(a,opts)||!visible(b,opts)||!projectVisible(a,opts)||!projectVisible(b,opts)||(e.evidence_id&&(!visible(proof,opts)||!projectVisible(proof,opts))))continue;
@@ -305,9 +485,18 @@ export async function indexEmbeddings(db,embedder,opts={}){
 }
 export async function search(db,q,opts={}){
  assertScopeRevision(db,opts);opts=projectScope(db,opts);q=str(q,1000,'query',{empty:true}).trim();
+ const lambda=opts.lambda===undefined?PHASE_A_DEFAULTS.lambda:opts.lambda;
+ if(typeof lambda!=='number'||!Number.isFinite(lambda)||lambda<0||lambda>10)throw Error('Invalid decay lambda');
+ const nowMs=opts.now===undefined?Date.now():(typeof opts.now==='number'?opts.now:Date.parse(opts.now));
+ if(!Number.isFinite(nowMs))throw Error('Invalid reference timestamp');
  const limit=limitOf(opts.limit),f=filter(opts),lex=lexical(db,q,opts,f),rank=new Map();
  const eligible=db.prepare('SELECT COUNT(*) AS n FROM ctx_nodes n WHERE '+f.sql).get(...f.args).n;
- function add(row,channel,position,weight=1){const r=rank.get(row.id)||{row,score:0,channels:[]};if(!r.channels.includes(channel)){r.channels.push(channel);r.score+=weight/(60+position+1);}rank.set(row.id,r);}
+ function add(row,channel,position,weight=1){
+  if(isHardRevoked(row))return;
+  const r=rank.get(row.id)||{row,rrf:0,channels:[]};
+  if(!r.channels.includes(channel)){r.channels.push(channel);r.rrf+=weight/(60+position+1);}
+  rank.set(row.id,r);
+ }
  lex.forEach((row,i)=>add(row,'lexical',i));
  let semantic={status:'disabled',eligible,indexed:0};
  if(opts.embedder&&q){
@@ -327,13 +516,13 @@ export async function search(db,q,opts={}){
    }catch{semantic.status='unavailable';}
   }
  }
- const sorted=()=>[...rank.values()].sort((a,b)=>b.score-a.score||a.row.id.localeCompare(b.row.id));
- if(opts.expandGraph!==false&&q){const seed=sorted().slice(0,5);for(const [i,r] of seed.entries())for(const n of neighborRows(db,r.row.id,opts,30).rows){
+ const scored=()=>[...rank.values()].map(r=>({...r,phaseA:phaseAScore(r.rrf,r.row,{nowMs,lambda})})).filter(r=>r.phaseA.stateWeight>0).sort((a,b)=>b.phaseA.score-a.phaseA.score||a.row.id.localeCompare(b.row.id));
+ if(opts.expandGraph!==false&&q){const seed=scored().slice(0,5);for(const [i,r] of seed.entries())for(const n of neighborRows(db,r.row.id,opts,30).rows){
    if(opts.kinds&&!opts.kinds.includes(n.node.kind))continue;
    if(!projectVisible(n.node,opts))continue;
    add(n.node,'graph',i,0.35);
  }}
- return {query:q,hits:sorted().slice(0,limit).map(r=>({node:publicNode(r.row,opts),score:Number(r.score.toFixed(8)),channels:r.channels,relations:neighborRows(db,r.row.id,opts,8).rows.map(x=>x.edge)})),coverage:{eligible,lexicalCandidates:lex.length,lexicalPartial:lex.length>=MAX_CANDIDATES,semantic}};
+ return {query:q,hits:scored().slice(0,limit).map(r=>({node:publicNode(r.row,opts),score:Number(r.phaseA.score.toFixed(8)),ranking:{rrf:Number(r.phaseA.rrf.toFixed(8)),ageDays:Number(r.phaseA.ageDays.toFixed(4)),decay:Number(r.phaseA.decay.toFixed(8)),state:r.phaseA.state,stateWeight:r.phaseA.stateWeight,outcome:r.phaseA.outcome,outcomeWeight:r.phaseA.outcomeWeight},channels:r.channels,relations:neighborRows(db,r.row.id,opts,8).rows.map(x=>x.edge)})),coverage:{eligible,lexicalCandidates:lex.length,lexicalPartial:lex.length>=MAX_CANDIDATES,semantic}};
 }
 function proposalView(p){return {...p,evidence:JSON.parse(p.evidence)};}
 export function propose(db,raw){
@@ -343,7 +532,7 @@ export function propose(db,raw){
  if(!Array.isArray(raw.evidenceIds)||!raw.evidenceIds.length||raw.evidenceIds.length>20||new Set(raw.evidenceIds).size!==raw.evidenceIds.length)throw Error('Provide 1-20 distinct evidence IDs');
  return transaction(db,()=>{
   const rows=raw.evidenceIds.map(id=>rawNode(db,requireHash(id)));
-  if(rows.some(r=>!r||r.origin!=='source'||!validRelation('supported_by',raw.kind,r.kind)))throw Error('Evidence must reference source records');
+  if(rows.some(r=>!r||isHardRevoked(r)||r.origin!=='source'||!validRelation('supported_by',raw.kind,r.kind)))throw Error('Evidence must reference source records');
   const {provider,scope}=rows[0];
   if(rows.some(r=>r.provider!==provider||r.scope!==scope))throw Error('Cross-scope proposals are not allowed');
   if(provider!=='local'&&!scopeGrant(db,provider,scope).content)throw Error('Knowledge proposals require an explicit content grant');
@@ -353,20 +542,51 @@ export function propose(db,raw){
   const id=sha([provider,scope,raw.kind,title,body,evidence]);
   const old=db.prepare('SELECT * FROM ctx_proposals WHERE id=?').get(id);
   if(old)return {...proposalView(old),duplicate:true};
-  db.prepare('INSERT INTO ctx_proposals VALUES(?,?,?,?,?,?,?,?,?,?,?, ?,?)').run(id,provider,scope,raw.kind,title,body,projectIds[0]??null,JSON.stringify(evidence),'pending',1,now(),null,null);
+  db.prepare('INSERT INTO ctx_proposals(id,provider,scope,kind,title,body,project_ref,evidence,state,revision,created_at,reviewed_at,review_note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,provider,scope,raw.kind,title,body,projectIds[0]??null,JSON.stringify(evidence),'pending',1,now(),null,null);
   appendReviewEvent(db,db.prepare('SELECT * FROM ctx_proposals WHERE id=?').get(id),'propose',null);
   return {id,state:'pending',revision:1,provider,scope,evidence};
  });
 }
 export function proposals(db,opts={}){
  const f=scopeFilter(opts,'p');
- const state=opts.state??null;if(state&&!['pending','approved','rejected','stale','revoked'].includes(state))throw Error('Invalid proposal state');
+ const state=opts.state??null;if(state&&!['pending','approved','rejected','stale','revoked','archived'].includes(state))throw Error('Invalid proposal state');
  return db.prepare('SELECT p.* FROM ctx_proposals p WHERE '+f.sql+' AND (? IS NULL OR p.state=?) ORDER BY p.created_at DESC,p.id LIMIT ?').all(...f.args,state,state,limitOf(opts.limit,50)).map(proposalView);
 }
-export function review(db,{id,expectedRevision,action,note}){
+export function updatePendingProposalEvidence(db,raw){
+ exact(raw,['id','evidenceIds','title','body','note'],'proposal evidence update');
+ const id=requireHash(raw.id);
+ const title=str(raw.title,500,'proposal title'),body=str(raw.body,16000,'proposal body');
+ const note=raw.note===undefined?'Updated by reflection consolidation':str(raw.note,2000,'update note');
+ if(!Array.isArray(raw.evidenceIds)||!raw.evidenceIds.length||raw.evidenceIds.length>20||new Set(raw.evidenceIds).size!==raw.evidenceIds.length)throw Error('Provide 1-20 distinct evidence IDs');
+ return transaction(db,()=>{
+  const p=db.prepare('SELECT * FROM ctx_proposals WHERE id=?').get(id);
+  if(!p)throw Error('Proposal not found');
+  if(p.state!=='pending')throw Error('Only pending proposals can be updated');
+  const rows=raw.evidenceIds.map(eid=>rawNode(db,requireHash(eid)));
+  if(rows.some(r=>!r||isHardRevoked(r)||r.origin!=='source'||!validRelation('supported_by',p.kind,r.kind)))throw Error('Evidence must reference source records');
+  if(rows.some(r=>r.provider!==p.provider||r.scope!==p.scope))throw Error('Cross-scope proposals are not allowed');
+  if(p.provider!=='local'&&!scopeGrant(db,p.provider,p.scope).content)throw Error('Knowledge proposals require an explicit content grant');
+  const projectIds=[...new Set(rows.map(r=>r.project_ref).filter(Boolean))];
+  if(projectIds.length>1||(p.project_ref&&projectIds.some(pid=>pid!==p.project_ref)))throw Error('Cross-project proposal requires separate review; split proposal');
+  const nextProjectRef=p.project_ref??projectIds[0]??null;
+  const evidence=rows.map(r=>({id:r.id,digest:r.digest})).sort((a,b)=>a.id.localeCompare(b.id));
+  const evidenceJson=JSON.stringify(evidence);
+  if(p.title===title&&p.body===body&&p.evidence===evidenceJson)return {id,state:p.state,revision:p.revision,provider:p.provider,scope:p.scope,evidence,unchanged:true};
+  db.prepare('UPDATE ctx_proposals SET title=?,body=?,evidence=?,project_ref=?,revision=revision+1 WHERE id=?').run(title,body,evidenceJson,nextProjectRef,id);
+  appendReviewEvent(db,{...p,title,body,evidence:evidenceJson,project_ref:nextProjectRef,revision:p.revision+1},'reflect-update','pending',now(),note);
+  return {id,state:'pending',revision:p.revision+1,provider:p.provider,scope:p.scope,evidence};
+ });
+}
+export function review(db,{id,expectedRevision,action,note,supersedesProposalId}){
  requireHash(id);revision(expectedRevision,'proposal revision');
  if(!['approve','reject','revoke'].includes(action))throw Error('Invalid review action');
  note=str(note,2000,'review note');
+ const hasSupersede=supersedesProposalId!==undefined&&supersedesProposalId!==null;
+ if(hasSupersede){
+  if(action!=='approve')throw Error('supersedesProposalId is only valid for approve action');
+  requireHash(supersedesProposalId);
+  if(supersedesProposalId===id)throw Error('Proposal cannot supersede itself');
+ }
  return transaction(db,()=>{
   const p=db.prepare('SELECT * FROM ctx_proposals WHERE id=?').get(id);
   if(!p||p.revision!==expectedRevision)throw Error('Proposal missing or revision conflict');
@@ -374,18 +594,36 @@ export function review(db,{id,expectedRevision,action,note}){
   if(action==='approve'&&!evidenceValid(db,JSON.parse(p.evidence)))throw Error('Evidence has changed');
   const state={approve:'approved',reject:'rejected',revoke:'revoked'}[action];
   const {provider,scope}=p,nodeId=idFor(provider,scope,p.kind,'proposal:'+id);
+  let target=null,targetNodeId=null;
+  if(hasSupersede){
+   target=db.prepare('SELECT * FROM ctx_proposals WHERE id=?').get(supersedesProposalId);
+   if(!target||target.provider!==provider||target.scope!==scope)throw Error('Superseded proposal not found in same scope');
+   if(target.state!=='approved')throw Error('Superseded proposal must be in approved state');
+   targetNodeId=idFor(provider,scope,target.kind,'proposal:'+target.id);
+  }
+  const at=now();
   if(action==='approve'){
    const project=p.project_ref?rawNode(db,p.project_ref):null;
-   putNode(db,provider,scope,{kind:p.kind,id:'proposal:'+id,title:p.title,body:p.body,visibility:'content',projectId:project?.native_id??null,occurredAt:now(),status:'approved',locator:{sourceRef:id}},'approved',{origin:'derived'});
+   putNode(db,provider,scope,{kind:p.kind,id:'proposal:'+id,title:p.title,body:p.body,visibility:'content',projectId:project?.native_id??null,occurredAt:at,status:'approved',locator:{sourceRef:id},...(targetNodeId?{supersedes_ids:[targetNodeId]}:{})},'approved',{origin:'derived'});
    for(const proof of JSON.parse(p.evidence)){
     const e=rawNode(db,proof.id);
     putEdge(db,provider,scope,{from:{kind:p.kind,id:'proposal:'+id},to:{kind:e.kind,id:e.native_id},relation:'supported_by',provenance:'manual-attestation'},'approved','derived');
    }
+   if(target){
+    const archiveNote=('Superseded by '+id+': '+note).slice(0,2000);
+    db.prepare("UPDATE ctx_proposals SET state='archived',superseded_by=?,revision=revision+1,reviewed_at=?,review_note=? WHERE id=?").run(id,at,archiveNote,target.id);
+    appendReviewEvent(db,{...target,state:'archived',revision:target.revision+1},'superseded',target.state,at,archiveNote);
+    db.prepare("UPDATE ctx_nodes SET lifecycle_state='soft-revoke',status='archived' WHERE id=?").run(targetNodeId);
+   }
   }else if(action==='revoke')db.prepare('DELETE FROM ctx_nodes WHERE id=?').run(nodeId);
-  const at=now();
   db.prepare('UPDATE ctx_proposals SET state=?,revision=revision+1,reviewed_at=?,review_note=? WHERE id=?').run(state,at,note,id);
   appendReviewEvent(db,{...p,state,revision:p.revision+1},action,p.state,at,note);
-  return {id,state,revision:p.revision+1,nodeId:action==='approve'?nodeId:null};
+  if(action==='approve'||action==='revoke')rebuildMentalModels(db,{provider,scope});
+  if(action==='approve'){
+   const pendingPeers=db.prepare("SELECT * FROM ctx_proposals WHERE provider=? AND scope=? AND state='pending'").all(provider,scope);
+   for(const peer of pendingPeers)scanProposalConflicts(db,peer);
+  }
+  return {id,state,revision:p.revision+1,nodeId:action==='approve'?nodeId:null,...(targetNodeId?{supersededProposalId:supersedesProposalId,supersededNodeId:targetNodeId}:{})};
  });
 }
 
@@ -417,4 +655,110 @@ export function editProposal(db,raw){
   appendReviewEvent(db,{...p,title,body,revision:p.revision+1},'edit','pending',now(),note);
   return {id,state:'pending',revision:p.revision+1};
  });
+}
+
+export function reflectConsolidate(db,opts={}){
+ assertScopeRevision(db,opts);
+ scopeFilter(opts);
+ const provider=scopeName(opts.provider??LOCAL.provider,'provider');
+ const scope=scopeName(opts.scope??LOCAL.scope);
+ let project=opts.project??null;
+ if(project!==null){
+  const scoped=projectScope(db,{...opts,provider,scope,project});
+  const matched=[...(scoped._projectFilter?.ids??[])].find(id=>isHash(id)&&rawNode(db,id)?.kind==='Project')??([...(scoped._projectFilter?.ids??[])].find(isHash)??'0'.repeat(64));
+  project=matched;
+ }
+ return transaction(db,()=>{
+  const readyProposalIds=new Set();
+  const summary=consolidateObservations(db,{...opts,provider,scope,project},{
+   proposeFn:payload=>propose(db,payload),
+   updatePendingProposalFn:payload=>updatePendingProposalEvidence(db,payload),
+   onProposalReadyFn:evt=>{if(evt?.proposalId)readyProposalIds.add(evt.proposalId);}
+  });
+  const conflicts=[];
+  for(const proposalId of readyProposalIds)conflicts.push(...scanProposalConflicts(db,proposalId));
+  return {...summary,conflictsDetected:conflicts.length,conflicts};
+ });
+}
+
+export function reflectObservations(db,opts={}){
+ assertScopeRevision(db,opts);
+ scopeFilter(opts);
+ const scoped=projectScope(db,opts);
+ const domains=normalizeTrustDomains(opts);
+ const limit=limitOf(opts.limit??undefined,50,500);
+ if(!domains&&!scoped._projectFilter)return listObservations(db,opts);
+ if(domains&&domains.length===1&&!scoped._projectFilter){
+  return listObservations(db,{...opts,provider:domains[0].provider,scope:domains[0].scope,limit});
+ }
+ const targetDomains=domains||[{provider:undefined,scope:undefined}];
+ const all=[];
+ for(const d of targetDomains){
+  const rows=listObservations(db,{...opts,provider:d.provider,scope:d.scope,project:undefined,limit:500});
+  for(const row of rows){
+   if(scoped._projectFilter&&(!row.projectRef||!scoped._projectFilter.ids.has(row.projectRef)))continue;
+   all.push(row);
+  }
+ }
+ all.sort((a,b)=>b.hitCount-a.hitCount||b.strength-a.strength||String(b.lastSeenAt||'').localeCompare(String(a.lastSeenAt||''))||a.id.localeCompare(b.id));
+ return all.slice(0,limit);
+}
+
+export function reflectConflicts(db,opts={}){
+ assertScopeRevision(db,opts);
+ scopeFilter(opts);
+ const scoped=projectScope(db,opts);
+ const domains=normalizeTrustDomains(opts);
+ const limit=limitOf(opts.limit??undefined,50,500);
+ if(!domains&&!scoped._projectFilter)return listConflicts(db,opts);
+ if(domains&&domains.length===1&&!scoped._projectFilter){
+  return listConflicts(db,{...opts,provider:domains[0].provider,scope:domains[0].scope,limit});
+ }
+ const targetDomains=domains||[{provider:undefined,scope:undefined}];
+ const all=[];
+ for(const d of targetDomains){
+  const rows=listConflicts(db,{...opts,provider:d.provider,scope:d.scope,limit:500});
+  for(const row of rows){
+   if(scoped._projectFilter&&(!row.project_ref||!scoped._projectFilter.ids.has(row.project_ref)))continue;
+   all.push(row);
+  }
+ }
+ all.sort((a,b)=>b.confidence-a.confidence||String(b.created_at||'').localeCompare(String(a.created_at||''))||a.id.localeCompare(b.id));
+ return all.slice(0,limit);
+}
+
+export function reflectResolveConflict(db,args={}){
+ if(args.scopeRevision!==undefined)assertScopeRevision(db,args);
+ return transaction(db,()=>resolveConflict(db,args,{
+  approveWithSupersede:({proposalId,expectedRevision,targetProposalId,note})=>review(db,{id:proposalId,expectedRevision,action:'approve',note,supersedesProposalId:targetProposalId}),
+  rejectProposal:({proposalId,expectedRevision,note})=>review(db,{id:proposalId,expectedRevision,action:'reject',note}),
+  approveProposal:({proposalId,expectedRevision,note})=>review(db,{id:proposalId,expectedRevision,action:'approve',note})
+ }));
+}
+
+export function reflectDirectives(db,opts={}){
+ assertScopeRevision(db,opts);
+ scopeFilter(opts);
+ const scoped=projectScope(db,opts);
+ return getDirectives(db,scoped);
+}
+
+export function reflectMentalModels(db,opts={}){
+ assertScopeRevision(db,opts);
+ scopeFilter(opts);
+ const scoped=projectScope(db,opts);
+ return getMentalModels(db,scoped);
+}
+
+export function reflectRebuildModels(db,opts={}){
+ assertScopeRevision(db,opts);
+ scopeFilter(opts);
+ return rebuildMentalModels(db,opts);
+}
+
+export async function reflectExportDirectives(db,outDir,opts={}){
+ assertScopeRevision(db,opts);
+ scopeFilter(opts);
+ const scoped=projectScope(db,opts);
+ return exportDirectivesToDir(db,outDir,scoped);
 }

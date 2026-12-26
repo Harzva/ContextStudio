@@ -8,10 +8,11 @@ import { parseArgs } from 'node:util';
 import { npm } from './npm.mjs';
 
 const { values } = parseArgs({ options: {
+  'native-only': { type: 'boolean' },
   binary: { type: 'string' }, out: { type: 'string' },
   platform: { type: 'string', default: process.platform }, arch: { type: 'string', default: process.arch }
 } });
-if (!values.binary || !values.out) throw new Error('Usage: node scripts/pack.mjs --binary PATH --out DIR [--platform PLATFORM --arch ARCH]');
+if (!values.binary || !values.out) throw new Error('Usage: node scripts/pack.mjs --binary PATH --out DIR [--platform PLATFORM --arch ARCH] [--native-only]');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const executable = await fs.realpath(values.binary);
 const output = path.resolve(values.out);
@@ -65,13 +66,13 @@ try {
   }, null, 2) + '\n');
   const sdkFiles = ['package.json', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.txt', 'lib/index.mjs', 'lib/index.cjs',
     'lib/resolve.cjs', 'bin/contextstudio-kernel.cjs', 'adapters/botstudio.cjs'];
-  for (const file of sdkFiles) {
+  for (const file of values['native-only'] ? [] : sdkFiles) {
     await fs.mkdir(path.dirname(path.join(portable, file)), { recursive: true });
     await fs.copyFile(path.join(root, file), path.join(portable, file));
   }
 
   const tarballs = [];
-  for (const directory of [portable, native]) {
+  for (const directory of values['native-only'] ? [native] : [portable, native]) {
     const [packed] = JSON.parse(npm(['pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', output], directory));
     tarballs.push({ path: path.join(output, packed.filename), integrity: packed.integrity });
   }

@@ -1,6 +1,6 @@
 {
   "name": "contextstudio",
-  "version": "0.2.0-alpha.3",
+  "version": "0.2.0-alpha.4",
   "description": "Local-first AI session explorer, search, evidence and context packs",
   "license": "MIT",
   "type": "module",
@@ -11,7 +11,17 @@
     ".": "./lib/studio.mjs",
     "./botstudio": "./lib/botstudio.mjs",
     "./protocol": "./lib/context-protocol.mjs",
-    "./embeddings": "./lib/embeddings.mjs"
+    "./embeddings": "./lib/embeddings.mjs",
+    "./project-uri": "./lib/project-uri.mjs",
+    "./mcp": "./lib/mcp.mjs",
+    "./spider": "./lib/spider-batch.mjs",
+    "./redactor": "./lib/secret-redactor.mjs",
+    "./streaming-cursor": "./lib/streaming-cursor.mjs",
+    "./reader-contract": "./lib/reader-contract.mjs",
+    "./promotion": "./lib/promotion-candidate.mjs",
+    "./reflect": "./lib/observation-consolidator.mjs",
+    "./conflicts": "./lib/belief-conflicts.mjs",
+    "./mental-models": "./lib/mental-models.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

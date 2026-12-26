@@ -1,0 +1,20 @@
+// Offline, reproducible update from a trusted Context Wrapped checkout.
+// Do not copy example.js, personal reports, event logs or the generator.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import {DEFAULT_WRAPPED_DIR,REQUIRED_ASSETS,OPTIONAL_DOCS_PRE_CHAPTERS} from '../packages/cli/lib/wrapped-bridge.mjs';
+
+const version = 'v2.4.0', revision = '9ed44f5073af8590d1208999ba0fce3861a0e1fd';
+const checkout = process.argv[2];
+if (!checkout) throw Error('Usage: node scripts/sync-wrapped.mjs PATH_TO_CONTEXT_WRAPPED');
+const files = ['LICENSE',...REQUIRED_ASSETS,...OPTIONAL_DOCS_PRE_CHAPTERS.map(name=>'docs/'+name)];
+const source = files.map(file=>[file,execFileSync('git',['-C',checkout,'show',revision+':'+file])]);
+for (const [file,bytes] of source) {
+  const dest = path.join(DEFAULT_WRAPPED_DIR,file);
+  fs.mkdirSync(path.dirname(dest),{recursive:true});
+  fs.writeFileSync(dest,bytes);
+}
+fs.writeFileSync(path.join(DEFAULT_WRAPPED_DIR,'SOURCE.txt'),
+  'Context Wrapped '+version+' (MIT)\nhttps://github.com/Harzva/context-wrapped/tree/'+revision+'\n');
+console.log('Synced',files.length,'reader files from',version);

@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "iteration": "context-galaxy",
+  "scope": "ContextStudio browser workbench: new Context Galaxy (上下文星系) interactive 5-dimension spatial clustering canvas, live breakdown side rail, cross-page node detail actions, dual Codex Gray light / high-contrast dark theme toggle, and honest empty state.",
+  "problem_evidence": [
+    "Prior ContextStudio workbench only exposed flat tables and forms across sources/explore/report; users lacked a single spatial overview to inspect authorized contexts across source, project, month, and governance status (adopted/indexed/review/attention) without exposing raw prompt text.",
+    "Legacy workbench stylesheet contained dark green accent colors (#315d48/#548765) violating the UI-KB color redline, had no dark mode toggle, and had no metadata-only visual clustering view.",
+    "First independent visual QA pass caught a P1 Canvas2D cluster-label horizontal/vertical overlap bug on 390x844 and 320x568 viewports in 13-cluster project mode (caused by collision checks being gated on dimmed-only clusters); fixed in packages/cli/web/galaxy-engine.js and re-verified with 0 overlaps."
+  ],
+  "components": [
+    {
+      "library": "Arc UI",
+      "component": "customer-galaxy (Arc UI Pro)",
+      "source": "arc/components/blocks/customer-galaxy/galaxy-engine.ts",
+      "version": "2026-12",
+      "mode": "adapted",
+      "mechanism": "Zero-dependency Canvas2D particle physics engine with 3D tilted golden-angle galaxy spiral (all mode), spring-swirl packed bubble re-clustering (source/project/month/status), Gaussian fisheye pointer lens (pointermove-only, never stealing keyboard focus), priority-ordered collision-free cluster labels, synchronous ResizeObserver redraw, and reduced-motion instant settle.",
+      "implementation": [
+        "packages/cli/web/galaxy-engine.js",
+        "packages/cli/web/galaxy-view.js"
+      ],
+      "reason": "ContextStudio workbench runs under strict CSP (script-src 'self'; style-src 'self') with zero frontend build step or React runtime; porting the physics and visual mechanics into pure zero-dependency ES Modules preserves full interactive craft while respecting strict local-first CSP and dynamic 0..2400+ node datasets."
+    },
+    {
+      "library": "Arc UI",
+      "component": "customer-galaxy side breakdown rail & rolling counters",
+      "source": "arc/components/blocks/customer-galaxy/customer-galaxy.tsx",
+      "version": "2026-12",
+      "mode": "adapted",
+      "mechanism": "Right-hand summary rail with CSS data-digit rolling counters (respecting prefers-reduced-motion), governance status KPIs, weight/count sort toggle, inline SVG multi-segment progress bars, and click-to-fly-in cluster rows paired with a non-intrusive node detail card.",
+      "implementation": [
+        "packages/cli/web/galaxy-view.js",
+        "packages/cli/web/index.html",
+        "packages/cli/web/style.css"
+      ],
+      "reason": "Connects spatial Canvas exploration directly to actionable ContextStudio workflows ('去检索查看' -> explore, '打包为 Context Pack' -> pack) with zero inline styles."
+    },
+    {
+      "library": "Other",
+      "component": "Codex Gray light palette & minimal frameless design workflow",
+      "source": "ui-kb/assets/codex-tones/we-media-colors.css",
+      "version": "2026-12-12",
+      "mode": "adapted",
+      "mechanism": "Codex Gray light surface tokens (#FFFFFF canvas, #F9F9F9 sidebar/surfaces, #F3F3F3 hover, #EEEFEF selected, #202123 heading, #4E5052 body, #646669 muted, #191C1D single primary CTA) paired with high-contrast dark mode (#111315/#141619/#181B1F), borderless controls, top-aligned sticky sidebar, visible :focus-visible rings, and bright mint/slate/amber/rose governance tones (zero dark/army/olive green).",
+      "implementation": [
+        "packages/cli/web/style.css",
+        "packages/cli/web/app.js",
+        "packages/cli/web/index.html"
+      ],
+      "reason": "Aligns ContextStudio with UI-KB Codex Gray defaults and global color redlines while supporting dark mode for prolonged spatial exploration."
+    },
+    {
+      "library": "Project",
+      "component": "Metadata-only Context Galaxy backend aggregator & Bearer/CSP API",
+      "source": "packages/cli/lib/galaxy-data.mjs",
+      "version": "0.2.0-alpha.3",
+      "mode": "installed",
+      "mechanism": "Privacy-safe GET /api/galaxy collector aggregating authorized local sessions, confirmed memories, evolution proposals, and external provider nodes without exposing raw user prompt text; serves /galaxy-engine.js, /galaxy-view.js, and 204 /favicon.ico under strict CSP and Bearer auth.",
+      "implementation": [
+        "packages/cli/lib/galaxy-data.mjs",
+        "packages/cli/lib/studio.mjs",
+        "packages/cli/lib/server.mjs",
+        "tests/galaxy.test.mjs"
+      ],
+      "reason": "Guarantees all counts, weights, and governance statuses in the UI derive strictly from authorized local index facts."
+    }
+  ],
+  "aesthetic_review": [
+    {
+      "dimension": "hierarchy",
+      "before": 1,
+      "after": 2,
+      "evidence": "1440x900 dark and light screenshots confirm top-aligned sticky sidebar (top: 0), single compact dimension toolbar + legend, full interactive canvas (864x773) and right breakdown rail fitting cleanly inside 900px above the fold with zero clipping."
+    },
+    {
+      "dimension": "typography_and_density",
+      "before": 1,
+      "after": 2,
+      "evidence": "After fixing P1 mobile cluster label collision in _drawClusterLabels, all 5 viewports (1440 dark/light, 768, 390, 320) render legible non-overlapping cluster titles and tabular numeric KPIs with 0px horizontal overflow."
+    },
+    {
+      "dimension": "visual_system",
+      "before": 1,
+      "after": 2,
+      "evidence": "Computed DOM and static stylesheet color audits confirm exact Codex Gray light tokens (#FFFFFF/#F9F9F9/#202123/#191C1D), high-contrast dark mode (#111315/#141619/#181B1F), and 0 dark/army/olive green occurrences across all elements."
+    },
+    {
+      "dimension": "interaction_feedback",
+      "before": 1,
+      "after": 2,
+      "evidence": "Playwright closed-loop clicks verified 5 distinct tab cluster layouts, real pointer hover opening node detail card without stealing keyboard focus (activeElement remained galaxy-tab-status), node pinning, cross-page explore/pack pre-fill navigation, rail cluster fly-in, zoom +/-/reset, and back-to-global."
+    },
+    {
+      "dimension": "motion_and_performance",
+      "before": null,
+      "after": 2,
+      "evidence": "Synchronous Canvas2D redraw verified on resize (ui-kb canvas_sync_redraw PASS + non-blank immediate pixel sample on 1440->768->390->320 transitions); prefers-reduced-motion: reduce verified instant tab switch without swirl/drift."
+    },
+    {
+      "dimension": "accessibility_and_responsive",
+      "before": 1,
+      "after": 2,
+      "evidence": "ui-kb audit verified focus_visible (8 tab stops), minimal_ui (0 violations), compact_layout PASS, hover_focus_guard (0 hijacks), 0px horizontal overflow across 1440/768/390/320, and >=36px touch targets on mobile."
+    },
+    {
+      "dimension": "truth_and_professionalism",
+      "before": 1,
+      "after": 2,
+      "evidence": "Verified 120 real scanned multi-source/multi-project/multi-month/multi-status nodes with contentIncluded=false and 0 leaked canary prompts/secrets, plus honest 0-node empty state with single '连接数据源' CTA navigating to sources."
+    }
+  ],
+  "verification": [
+    {
+      "check": "Unit and regression test suite (npm test)",
+      "status": "PASS",
+      "evidence": "30/30 tests passed (0 fail, 2.04s), including 4 new tests in tests/galaxy.test.mjs covering empty workspace, multi-dimension synthetic scan, metadata-only grant, zero prompt leakage, Bearer auth, CSP, and static routes."
+    },
+    {
+      "check": "L3 Mandatory Gate: ui-kb audit --url (populated light, 4 viewports)",
+      "status": "PASS",
+      "evidence": "Exit code 0, RUNTIME_VERIFIED, status PASS, 0 hard_failures, 0 warnings, 52/52 checks PASS across 1440x900, 768x900, 390x844, 320x568."
+    },
+    {
+      "check": "L3 Mandatory Gate: ui-kb audit --url (populated dark 1440x900 & empty state 1440x900,390x844)",
+      "status": "PASS",
+      "evidence": "Both runs exited 0 with status PASS, 0 hard_failures, 0 warnings (13/13 checks PASS dark; 26/26 checks PASS empty state)."
+    },
+    {
+      "check": "Playwright 5-viewport closed-loop visual, interaction, CSP, and 8-page regression audit",
+      "status": "PASS",
+      "evidence": "120-node live synthetic loopback server + 0-node empty server tested across 1440x900 dark, 1440x900 light, 768x900, 390x844, 320x568: 0 console errors, 0 page errors, 0 CSP violations, 0 HTTP >=400 responses, 0px overflow, 0 forbidden greens, all 8 legacy pages (sources/explore/knowledge/evolution/providers/report/memory/pack) verified clean, all screenshots inspected visually."
+    }
+  ],
+  "limitations": [
+    "Live browser Playwright audit ran against a 120-node synthetic multi-source dataset (codex/claude-code/botstudio/memory across 6 projects and 5 months); 2400-node dense layout convergence was verified in Node engine harness rather than a 2400-node live browser FPS capture.",
+    "High-contrast forced-colors: active styles were reviewed in style.css but not captured on a Windows High Contrast desktop environment.",
+    "Touch pinch-to-zoom was verified via pointer/zoom button fallbacks and 390x844/320x568 headless Chromium viewports rather than physical touch hardware."
+  ]
+}

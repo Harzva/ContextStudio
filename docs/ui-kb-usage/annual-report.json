@@ -1,0 +1,31 @@
+{
+  "schema":1,
+  "iteration":"contextstudio-wrapped-2.4.0",
+  "scope":"统计与工程中的年度筛选、指令统计授权、双榜预览和离线下载",
+  "problem_evidence":[
+    "修复前，2025 年 3 场和 2026 年 2 场的索引被导出为 2026 年 5 场，夹带旧年工程名，活跃日为 0。",
+    "工作台缺少年份选择。原来只传会话元数据，无法生成个人指令榜。",
+    "窄屏上部分月份按钮、筛选按钮和工作台导航的触控区域不足。"
+  ],
+  "components":[
+    {"library":"Project","component":"ContextStudio 工作台年度表单与沙箱预览","source":"packages/cli/web/index.html","version":"0.2.0-alpha.3","mode":"adapted","mechanism":"原生年份选择和复选框复用现有主题样式。参数变动立即停用下载，过期响应失效。","implementation":["packages/cli/web/app.js","packages/cli/web/index.html","packages/cli/web/style.css"],"reason":"保留现有无框工作台、键盘操作和浅深色模式。"},
+    {"library":"Project","component":"Context Wrapped · WrappedLanguages / WrappedChapters / WrappedShare","source":"https://github.com/Harzva/context-wrapped/tree/9ed44f5073af8590d1208999ba0fce3861a0e1fd","version":"2.4.0","mode":"adapted","mechanism":"预览与离线文件共用内置阅读器的 DOM 双榜与 Canvas 章节。","implementation":["scripts/sync-wrapped.mjs","packages/cli/lib/vendor/context-wrapped/","packages/cli/lib/wrapped-bridge.mjs"],"reason":"直接复用六个主题的双榜，避免另写一套图表及依赖开发机路径。"}
+  ],
+  "aesthetic_review":[
+    {"dimension":"任务效率","before":0,"after":2,"evidence":"可以选年、切换主题、单独勾选榜单，并预览和下载同一份文件。"},
+    {"dimension":"视觉层级","before":1,"after":2,"evidence":"年度规模在表单顶端，唯一主操作为生成并预览，下载是次操作。"},
+    {"dimension":"排版与密度","before":1,"after":2,"evidence":"对照桌面与窄屏截图，320 宽度仍可并排查看年份和主题，年度双榜保留左右对照。"},
+    {"dimension":"视觉系统","before":2,"after":2,"evidence":"保留工作台浅深配色和六套内置年报主题。"},
+    {"dimension":"交互反馈","before":1,"after":2,"evidence":"检查无索引、缺引擎、请求失败和重试，故意延迟导出时切换年份，未恢复旧文件下载。"},
+    {"dimension":"动态与性能","before":null,"after":2,"evidence":"实测重播、进入对应章节和退出，减少动态效果时不出现重播按钮。"},
+    {"dimension":"可访问性与响应式","before":1,"after":2,"evidence":"修正窄屏导航和月份按钮尺寸。工作台及单文件四档审计未报触控尺寸问题。"},
+    {"dimension":"事实与专业性","before":0,"after":2,"evidence":"真实内核扫描合成跨年记录。按输入日期隔离，显示会话级估计数量，缺数据时不填榜。"}
+  ],
+  "verification":[
+    {"check":"Node 回归测试","status":"PASS","evidence":"71/71。切换到洛杉矶时区后再次运行 15 项年报测试均通过。"},
+    {"check":"Chrome 交互","status":"PASS","evidence":"1440x900 浅色与深色、768x900、390x844、320x568。侧栏、聚类、年份、六主题、预览、榜单、重播、导出、断网重开。"},
+    {"check":"ui-kb audit --style-advisory","status":"PASS","evidence":"工作台和单文件各 66 项通过，0 硬失败、0 警告，均以 exit 0 结束。"},
+    {"check":"离线安装","status":"PASS","evidence":"Mac ARM64 空目录离线安装通过。解压包自带阅读器可在无独立源码的情况下生成带有十行命中词的年报。"}
+  ],
+  "limitations":["使用合成会话，未访问个人日志。手机使用 Chrome 窄屏模拟，未测真机。","本轮仅验证 Apple 芯片 Mac，未测试其他操作系统和 Finder 双击。","元数据无逐条日期时按同年会话开始时间估算，无法分配的跨年输入不计。"]
+}

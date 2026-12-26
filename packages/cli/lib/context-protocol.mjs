@@ -46,21 +46,41 @@ export function validRelation(relation,from,to){
  if(relation==='supported_by')return PROPOSAL_KINDS.includes(from)&&['Evidence','Session','Task','Run','Experiment','Decision','Knowledge','Lesson'].includes(to);
  return Object.hasOwn(pairs,relation)&&pairs[relation][0]===from&&pairs[relation][1]===to;
 }
-const STATES=['completed','failed','canceled','interrupted','unknown','pending','active','approved','rejected','stale','revoked'];
+const STATES=['completed','failed','canceled','interrupted','unknown','pending','active','approved','rejected','stale','revoked','soft-revoke','hard-revoke','archived','success','exit_0'];
+export const LIFECYCLE_STATES=Object.freeze(['active','stale','soft-revoke','hard-revoke']);
+export const OUTCOMES=Object.freeze(['exit_0','success','completed','failed','canceled','interrupted','unknown']);
 export function node(v){
- exact(v,['kind','id','title','body','visibility','projectId','occurredAt','status','locator'],'node');
+ exact(v,['kind','id','title','body','visibility','projectId','occurredAt','status','locator','state','outcome','project_uri','supersedes_ids'],'node');
  const r=ref({kind:v.kind,id:v.id});
  const visibility=v.visibility??'metadata';
  if(!['metadata','content'].includes(visibility))fail('Invalid visibility');
  const loc=v.locator??{};
- exact(loc,['messageId','offset','revision','sourceRef'],'locator');
+ exact(loc,['messageId','offset','revision','sourceRef','watermark'],'locator');
  const locator={};
- for(const k of ['messageId','sourceRef','revision'])if(loc[k]!==undefined)locator[k]=str(loc[k],512,k);
+ for(const k of ['messageId','sourceRef','revision','watermark'])if(loc[k]!==undefined)locator[k]=str(loc[k],512,k);
  if(loc.offset!==undefined)locator.offset=revision(loc.offset,'offset');
  const status=v.status??null;
  if(status!==null&&!STATES.includes(status))fail('Invalid node status');
- return {...r,title:str(v.title,500,'title'),body:v.body===undefined||v.body===null?null:str(v.body,32000,'body',{empty:true}),visibility,
+ const out={...r,title:str(v.title,500,'title'),body:v.body===undefined||v.body===null?null:str(v.body,32000,'body',{empty:true}),visibility,
    projectId:v.projectId==null?null:str(v.projectId,512,'project ID'),occurredAt:stamp(v.occurredAt),status,locator};
+ if(v.state!==undefined&&v.state!==null){
+  if(!LIFECYCLE_STATES.includes(v.state))fail('Invalid node lifecycle state');
+  out.state=v.state;
+ }
+ if(v.outcome!==undefined&&v.outcome!==null){
+  if(!OUTCOMES.includes(v.outcome))fail('Invalid node outcome');
+  out.outcome=v.outcome;
+ }
+ if(v.project_uri!==undefined&&v.project_uri!==null){
+  out.project_uri=str(v.project_uri,512,'project_uri');
+ }
+ if(v.supersedes_ids!==undefined){
+  if(!Array.isArray(v.supersedes_ids)||v.supersedes_ids.length>64)fail('Invalid supersedes_ids');
+  const supersedes=v.supersedes_ids.map(item=>str(item,512,'supersedes ID'));
+  if(new Set(supersedes).size!==supersedes.length)fail('Duplicate supersedes_ids');
+  out.supersedes_ids=supersedes;
+ }
+ return out;
 }
 function edge(v){
  exact(v,['from','to','relation','evidence','provenance'],'edge');

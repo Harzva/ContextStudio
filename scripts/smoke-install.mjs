@@ -6,23 +6,44 @@ import {execFileSync,spawn} from 'node:child_process';
 import {once} from 'node:events';
 const release=path.resolve(process.argv[2]||'.release');
 const fixtures=path.resolve(process.argv[3]||'fixtures');
+const mode=process.argv[4] || 'offline';
+assert.ok(['offline','loopback','public'].includes(mode));
+const registry=mode==='public'?'https://registry.npmjs.org':process.argv[5];
+if(mode==='loopback')assert.match(registry,/^http:\/\/127\.0\.0\.1:\d+$/);
 const base=await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()),'contextstudio-clean-'));
 const dirs={home:path.join(base,'home'),cache:path.join(base,'cache'),state:path.join(base,'state'),logs:path.join(base,'logs'),app:path.join(base,'app')};
 for(const d of Object.values(dirs))await fs.mkdir(d,{mode:0o700});
 for(const n of ['synthetic-codex.jsonl','synthetic-claude.jsonl'])await fs.copyFile(path.join(fixtures,n),path.join(dirs.logs,n));
-const env={...process.env,HOME:dirs.home,USERPROFILE:dirs.home,XDG_DATA_HOME:path.join(dirs.home,'data'),LOCALAPPDATA:path.join(dirs.home,'local'),CODEX_HOME:path.join(dirs.home,'.codex'),NPM_CONFIG_CACHE:dirs.cache,NPM_CONFIG_USERCONFIG:path.join(dirs.home,'.npmrc'),NPM_CONFIG_GLOBALCONFIG:path.join(dirs.home,'global-npmrc')};
+const cleanEnv=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^npm_|^NODE_AUTH_TOKEN$|^NODE_PATH$/i.test(k)));
+const env={...cleanEnv,CONTEXT_WRAPPED_DIR:'',APPDATA:path.join(dirs.home,'roaming'),HOME:dirs.home,USERPROFILE:dirs.home,XDG_DATA_HOME:path.join(dirs.home,'data'),LOCALAPPDATA:path.join(dirs.home,'local'),CODEX_HOME:path.join(dirs.home,'.codex'),NPM_CONFIG_CACHE:dirs.cache,NPM_CONFIG_USERCONFIG:path.join(dirs.home,'.npmrc'),NPM_CONFIG_GLOBALCONFIG:path.join(dirs.home,'global-npmrc')};
 const node=process.execPath;
 const npm=process.platform==='win32'?'npm.cmd':'npm';
 const run=(command,args,options={})=>execFileSync(command,args,{cwd:dirs.app,env,encoding:'utf8',timeout:60000,...options});
 let server;
 try{
  await fs.writeFile(path.join(dirs.app,'package.json'),'{"name":"clean-room-consumer","version":"1.0.0","private":true}\n');
- const packs=['contextstudio-0.2.0-alpha.3.tgz','contextstudio-kernel-0.1.0.tgz','contextstudio-kernel-'+process.platform+'-'+process.arch+'-0.1.0.tgz'].map(n=>path.join(release,n));
- const npmArgs=['install','--offline','--ignore-scripts','--no-audit','--no-fund',...packs];
+ const packs=['contextstudio-0.2.0-alpha.4.tgz','contextstudio-kernel-0.1.0.tgz','contextstudio-kernel-'+process.platform+'-'+process.arch+'-0.1.0.tgz'].map(n=>path.join(release,n));
+ const npmArgs=mode==='offline'?['install','--offline','--ignore-scripts','--no-audit','--no-fund',...packs]
+  :['install','--registry='+registry,'--include=optional','contextstudio@0.2.0-alpha.4'];
+ if(mode==='loopback')env.NPM_CONFIG_AUDIT='false';
+ for(const empty of [dirs.home,dirs.cache])assert.deepEqual(await fs.readdir(empty),[]);
  if(process.platform==='win32'){const cli=path.join(path.dirname(node),'node_modules','npm','bin','npm-cli.js');run(node,[cli,...npmArgs]);}else run(npm,npmArgs);
+ const modules=path.join(dirs.app,'node_modules');
+ const native='contextstudio-kernel-'+process.platform+'-'+process.arch;
+ assert.deepEqual((await fs.readdir(modules)).filter(n=>!n.startsWith('.')).sort(),['contextstudio','contextstudio-kernel',native]);
+ if(mode!=='offline'){
+  const lock=JSON.parse(await fs.readFile(path.join(dirs.app,'package-lock.json'),'utf8'));
+  const manifest=JSON.parse(await fs.readFile(path.join(release,'manifest.json'),'utf8'));
+  for(const [name,p] of Object.entries(manifest.packages)){
+   const dep=lock.packages['node_modules/'+name];
+   assert.equal(dep?.integrity,p.integrity,name+' registry integrity');
+   assert.equal(new URL(dep.resolved).origin,registry);
+   if(name.startsWith('contextstudio-kernel-'))assert.equal(dep.optional,true);
+  }
+ }
  const bin=path.join(dirs.app,'node_modules','contextstudio','bin','contextstudio.mjs');
  const c=(...args)=>JSON.parse(run(node,[bin,'--home',dirs.state,...args]));
- assert.equal(run(node,[bin,'--version']).trim(),'0.2.0-alpha.3');
+ assert.equal(run(node,[bin,'--version']).trim(),'0.2.0-alpha.4');
  assert.deepEqual(c('sources'),[]);assert.deepEqual(c('status').sources,[]);
  const kernel=JSON.parse(run(node,['--input-type=module','-e','import {version} from "contextstudio-kernel";console.log(JSON.stringify(await version()))']));
  assert.equal(kernel.version,'0.1.0');
@@ -46,9 +67,21 @@ try{
  assert.equal((await fetch(url.origin+'/api/status',{headers:{...headers,Origin:'https://evil.invalid'}})).status,403);
  const report=await fetch(url.origin+'/api/report',{headers});assert.equal(report.status,200);assert.equal((await report.json()).sessions.n,2);
  assert.match(await (await fetch(url.origin+'/')).text(),/ContextStudio/);
+ // Test the installed renderer, independent of a developer's external checkout.
+ const wrapped=await fetch(url.origin+'/api/wrapped/export',{method:'POST',
+   headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({year:2026,includeCommands:true})});
+ assert.equal(wrapped.status,200);
+ const annual=await wrapped.json();
+ assert.equal(annual.summary.year,2026);
+ assert.match(annual.html,/globalThis[.]WrappedLanguages=/);
+ assert.doesNotMatch(annual.html,/synthetic@example[.]invalid|Refactor authentication/);
  server.kill();await once(server,'exit');server=undefined;
+ const append={type:'event_msg',timestamp:'2026-01-01T00:00:03Z',payload:{type:'user_message',message:'Incremental orchard checkpoint'}};
+ await fs.appendFile(path.join(dirs.logs,'synthetic-codex.jsonl'),'\n'+JSON.stringify(append)+'\n');
+ const delta=c('scan');assert.equal(delta.projection.changedSessions,1);
+ assert.equal(c('search','orchard','--content').inputs.length,1);
  c('source','remove',dirs.logs);
  const revoked=c('search','authentication','--content');assert.equal(revoked.sessions.length,0);assert.equal(revoked.inputs.length,0);assert.equal(c('context','search','authentication','--content').hits.length,0);
  assert.match(await fs.readFile(path.join(dirs.logs,'synthetic-codex.jsonl'),'utf8'),/Refactor authentication/);
- console.log(JSON.stringify({status:'PASS',platform:process.platform,arch:process.arch,node:process.version,kernel:kernel.version,cli:'0.2.0-alpha.3',emptyHome:true,sourcesBefore:0,coldSessions:cold.sessions,searchMatches:search.inputs.length,distinctProjects:2,warmBytesRead:0,memory:true,packRedaction:true,httpAuthentication:true,contextGraph:true,evolutionReview:true,externalProvider:true,incrementalProjection:true,reviewHistory:true,revocation:true,sourcePreserved:true}));
+ console.log(JSON.stringify({status:'PASS',mode,native,appendChanged:delta.projection.changedSessions,platform:process.platform,arch:process.arch,node:process.version,kernel:kernel.version,cli:'0.2.0-alpha.4',emptyHome:true,sourcesBefore:0,coldSessions:cold.sessions,searchMatches:search.inputs.length,distinctProjects:2,warmBytesRead:0,memory:true,packRedaction:true,httpAuthentication:true,contextGraph:true,evolutionReview:true,externalProvider:true,incrementalProjection:true,reviewHistory:true,revocation:true,sourcePreserved:true}));
 }finally{if(server){server.kill();await once(server,'exit').catch(()=>{});}await fs.rm(base,{recursive:true,force:true});}

@@ -1,0 +1,151 @@
+{
+  "commit": "3d75ab6cf6614f7ddb9c12a2d9c77a0f8ee05103",
+  "run": "48949314222",
+  "lockSha256": "51aced8329a0daab38901e485e4555a2144477df1830c88a73439fd84c72e914",
+  "kind": "candidate",
+  "builds": {
+    "shared": {
+      "runner": "ubuntu24",
+      "image": "20261129.29.1",
+      "node": "v24.16.0",
+      "npm": "11.13.0",
+      "attempt": "1"
+    },
+    "darwin-arm64": {
+      "runner": "macos15",
+      "image": "20261207.0585.1",
+      "node": "v24.16.0",
+      "npm": "11.13.0",
+      "attempt": "1",
+      "target": "aarch64-apple-darwin",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "profile": "release --locked",
+      "flags": [
+        "--remap-path-prefix=$HOME=/builder",
+        "--remap-path-prefix=$WORKSPACE=/src"
+      ],
+      "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+      "sdk": "15.5"
+    },
+    "darwin-x64": {
+      "runner": "macos15",
+      "image": "20261207.0896.2",
+      "node": "v24.16.0",
+      "npm": "11.13.0",
+      "attempt": "1",
+      "target": "x86_64-apple-darwin",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "profile": "release --locked",
+      "flags": [
+        "--remap-path-prefix=$HOME=/builder",
+        "--remap-path-prefix=$WORKSPACE=/src"
+      ],
+      "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+      "sdk": "15.5"
+    },
+    "linux-arm64": {
+      "runner": "ubuntu24-arm64",
+      "image": "20261207.207.1",
+      "node": "v24.16.0",
+      "npm": "11.13.0",
+      "attempt": "1",
+      "target": "aarch64-unknown-linux-musl",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "profile": "release --locked",
+      "flags": [
+        "--remap-path-prefix=$HOME=/builder",
+        "--remap-path-prefix=$WORKSPACE=/src"
+      ],
+      "compiler": "aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "musl": "musl-dev:arm64\t1.2.4-2"
+    },
+    "linux-x64": {
+      "runner": "ubuntu24",
+      "image": "20261129.29.1",
+      "node": "v24.16.0",
+      "npm": "11.13.0",
+      "attempt": "1",
+      "target": "x86_64-unknown-linux-musl",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "profile": "release --locked",
+      "flags": [
+        "--remap-path-prefix=$HOME=/builder",
+        "--remap-path-prefix=$WORKSPACE=/src"
+      ],
+      "compiler": "x86_64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "musl": "musl-dev:amd64\t1.2.4-2"
+    },
+    "win32-x64": {
+      "runner": "win22",
+      "image": "20261207.389.1",
+      "node": "v24.16.0",
+      "npm": "11.13.0",
+      "attempt": "1",
+      "target": "x86_64-pc-windows-msvc",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.1\nLLVM version: 23.1.1",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "profile": "release --locked",
+      "flags": [
+        "--remap-path-prefix=$HOME=/builder",
+        "--remap-path-prefix=$WORKSPACE=/src",
+        "-C",
+        "target-feature=+crt-static",
+        "-C",
+        "link-arg=/Brepro"
+      ]
+    }
+  },
+  "packages": {
+    "contextstudio": {
+      "file": "contextstudio-0.2.0-alpha.3.tgz",
+      "sha256": "dfd639433c94854c6a92382a83159c7db4e95d25900d37fd003ed25064679a61",
+      "size": 37281,
+      "integrity": "sha512-iNe0WeioIlvZ4DYoV099psHUoMwDnKR63VoQZy3Bipx7fw/+RgZhK1+6MELdDbCXXJor+gKElQhlCjTj+8Eulw=="
+    },
+    "contextstudio-kernel": {
+      "file": "contextstudio-kernel-0.1.0.tgz",
+      "sha256": "8bab942197d16467ce5c1150f93bf2a2b6d4b03196da27135235c2682ff29415",
+      "size": 84502,
+      "integrity": "sha512-i3aRug9TK1L0fbpNPg99I9++oKwRLzLC3Sr4LtoKZmDMaEgtaHsSQQfbrn01lNXSrOEBlom4GiKeo1bFMUpb8g=="
+    },
+    "contextstudio-kernel-darwin-arm64": {
+      "file": "contextstudio-kernel-darwin-arm64-0.1.0.tgz",
+      "sha256": "97ffdbf8eea92d04e8a349ec36dd34b9c10e5bdb1252b98492e7865cd0b6c896",
+      "size": 1337962,
+      "integrity": "sha512-Xb306WMglSC9rPc7G2cfmhl4EzTIuF7PLhY9bklrKe149J2UcReddANdXEQ/TR1Q9sEfeRNotZOEmbt6mnLbNA==",
+      "kernelSha256": "83624200cd3c09d7eb73440533fa4344dc7d081447c1e947b5c68fa069d564ed"
+    },
+    "contextstudio-kernel-darwin-x64": {
+      "file": "contextstudio-kernel-darwin-x64-0.1.0.tgz",
+      "sha256": "40314b9f7877711b08e38eee17a75c9b5dd3b393fc0d805f8c5f77834c37a29f",
+      "size": 1410034,
+      "integrity": "sha512-hueQktT2ZyFBP644TDnb+HcEqyCMq0gf2yIZm1HukHi5igBH0k1IPqx36HJGnc8bR5c4xbOu4/tkxUpgJskijQ==",
+      "kernelSha256": "af8f08ae4bb551253c76a1af36e0768f3c92d6afe0c1256c4d4f14d1433e31ec"
+    },
+    "contextstudio-kernel-linux-arm64": {
+      "file": "contextstudio-kernel-linux-arm64-0.1.0.tgz",
+      "sha256": "ae21ccf700febb80dea01129d34538130c95b74f7de9b812f4be0ac9ae7d0a4c",
+      "size": 1513105,
+      "integrity": "sha512-SXcjA1ZDFA8tMMj2HoTCPLLqNXwBaVFmR86tf/YmHVNhTBcEwWcncaRxxznDXTqq5zSlOnpZTrw9rCVRz1n+Xw==",
+      "kernelSha256": "63c1013b5dc561a00f5b55ab19fad264684af9882e802f2d9cffed1dedf71ccf"
+    },
+    "contextstudio-kernel-linux-x64": {
+      "file": "contextstudio-kernel-linux-x64-0.1.0.tgz",
+      "sha256": "10518b096a9c3548e01f4befe419516931e8dc1d97e4a5c9fa28bf9dfdb05db2",
+      "size": 1569819,
+      "integrity": "sha512-BX9gqcRZ9qZy5sdZZ4kpCxWoCyJE2se/+QP1MwVg2LD7ONu5X+pbIJGKkAZvXSJToK0Q2dzuVEuHpegK60gPFA==",
+      "kernelSha256": "111c809715b828ce4f57d567bd9b6d158def365ede0f1c93c334909fb55fa36f"
+    },
+    "contextstudio-kernel-win32-x64": {
+      "file": "contextstudio-kernel-win32-x64-0.1.0.tgz",
+      "sha256": "9b2ffc03426eef0bc4766599c093dc9437cf355984f188f711f63a310d5a99e8",
+      "size": 1377606,
+      "integrity": "sha512-zerzX0FY5WssTkGIsmTj0qz9OIMvxaodmyADXeWTY1d5KXsIyxv8bhQRqnOi6NghiOM07p/Mq65J5b13nDepMg==",
+      "kernelSha256": "61f1e6dc6a1b304996819fa46ecb12e1fae7a6e5d88e470fd7868ab08d9087f4"
+    }
+  }
+}

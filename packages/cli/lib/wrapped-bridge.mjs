@@ -1,0 +1,638 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { reportYear } from './annual-report.mjs';
+import { safeRanking } from './command-ranking.mjs';
+import { randomBytes } from 'node:crypto';
+
+export const DEFAULT_WRAPPED_DIR = fileURLToPath(new URL('./vendor/context-wrapped/', import.meta.url));
+export const DEFAULT_THEME = 'toybox';
+export const WRAPPED_DISCLAIMER = 'ContextStudio 按本机日历统计，默认只用元数据。';
+
+export const WRAPPED_THEMES = Object.freeze([
+  Object.freeze({ id: 'aurora', name: '极光年轮', alias: null }),
+  Object.freeze({ id: 'dusk', name: '暮色云海', alias: 'k' }),
+  Object.freeze({ id: 'swiss', name: '瑞士撞色', alias: 'l' }),
+  Object.freeze({ id: 'celadon', name: '东方青绿', alias: 'm' }),
+  Object.freeze({ id: 'paper', name: '纸艺 Bento', alias: 'n' }),
+  Object.freeze({ id: 'toybox', name: '漫游手账', alias: 'o' }),
+]);
+
+export const ALLOWED_THEME_IDS = Object.freeze(WRAPPED_THEMES.map((t) => t.id));
+
+const DOCS_COMMON = Object.freeze([
+  'pricing.js',
+  'persona.js',
+  'themes.js',
+  'badges.js',
+  'toybox-mascot.js',
+  'toybox-scenes.js',
+  'chapters.js',
+  'xray.js',
+  'story.js',
+  'exhibit.js',
+  'score.js',
+  'player.js',
+  'viewer.js',
+  'style.css',
+]);
+
+export const OPTIONAL_DOCS_PRE_CHAPTERS = Object.freeze([
+  'toybox-extra-scenes.js',
+  'language-race.js',
+]);
+
+export const REQUIRED_ASSETS = Object.freeze([
+  'local/index.html',
+  'local/share.js',
+  ...DOCS_COMMON.map((f) => 'docs/' + f),
+  'docs/reader.js',
+]);
+
+const SOURCE_TO_TOOL = Object.freeze({
+  codex: 'Codex',
+  claude: 'Claude Code',
+  'claude-code': 'Claude Code',
+  claudecode: 'Claude Code',
+  kimi: 'Kimi Code',
+  'kimi-code': 'Kimi Code',
+  kimicode: 'Kimi Code',
+  chatgpt: 'ChatGPT',
+  botstudio: 'Bot Studio',
+  'bot-studio': 'Bot Studio',
+  openbot: 'Bot Studio',
+  workbuddy: 'WorkBuddy',
+  codebuddy: 'CodeBuddy',
+  zcode: 'ZCode',
+  pi: 'Pi',
+  opencode: 'OpenCode',
+  antigravity: 'Antigravity IDE',
+  'antigravity-ide': 'Antigravity IDE',
+  'antigravity-cli': 'Antigravity CLI',
+  agy: 'Antigravity CLI',
+  gemini: 'Gemini CLI',
+  'gemini-cli': 'Gemini CLI',
+  hermes: 'Hermes',
+  grok: 'Grok',
+  cursor: 'Cursor',
+  windsurf: 'Windsurf',
+  copilot: 'Copilot',
+});
+
+const SECRET_RE = /\b(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{12,}|Bearer\s+[A-Za-z0-9._~-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[A-Za-z0-9_-]{20,})\b/gi;
+const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const PRIVATE_ROOT_RE = /^(?:Users|Volumes|home|private|var|tmp|etc)$/i;
+
+function isLeapYear(year) {
+  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+function cleanInt(value) {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return 0;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0;
+}
+
+export function resolveWrappedDir(options = {}) {
+  const explicit = typeof options === 'string'
+    ? options
+    : (options && typeof options === 'object' ? options.wrappedDir : '');
+  const chosen = (typeof explicit === 'string' && explicit.trim())
+    || (typeof process.env.CONTEXT_WRAPPED_DIR === 'string' && process.env.CONTEXT_WRAPPED_DIR.trim())
+    || DEFAULT_WRAPPED_DIR;
+  return path.resolve(chosen);
+}
+
+export function normalizeTheme(theme, themes = WRAPPED_THEMES) {
+  if (typeof theme !== 'string') return DEFAULT_THEME;
+  const key = theme.trim();
+  if (!key) return DEFAULT_THEME;
+  const lower = key.toLowerCase();
+  const list = Array.isArray(themes) && themes.length ? themes : WRAPPED_THEMES;
+  const hit = list.find(
+    (t) => t.id === lower || (t.alias && t.alias.toLowerCase() === lower) || t.name === key
+  );
+  return hit && ALLOWED_THEME_IDS.includes(hit.id) ? hit.id : DEFAULT_THEME;
+}
+
+function loadThemesFromSource(themesFile) {
+  try {
+    const code = fs.readFileSync(themesFile, 'utf8');
+    const sandbox = Object.create(null);
+    sandbox.globalThis = sandbox;
+    vm.runInNewContext(code, sandbox, { timeout: 1000 });
+    const list = sandbox.WrappedThemes?.list;
+    if (!Array.isArray(list) || list.length < 6) return WRAPPED_THEMES;
+    return Object.freeze(
+      Array.from(list, (t) =>
+        Object.freeze({
+          id: String(t.id),
+          name: String(t.name),
+          alias: typeof t.alias === 'string' && t.alias ? String(t.alias) : null,
+        })
+      )
+    );
+  } catch {
+    return WRAPPED_THEMES;
+  }
+}
+
+export function getWrappedMeta(options = {}) {
+  const dir = resolveWrappedDir(options);
+  const missingAssets = [];
+  for (const rel of REQUIRED_ASSETS) {
+    try {
+      const st = fs.statSync(path.join(dir, rel));
+      if (!st.isFile() || st.size <= 0) missingAssets.push(rel);
+    } catch {
+      missingAssets.push(rel);
+    }
+  }
+  const available = missingAssets.length === 0;
+  const themes = available
+    ? loadThemesFromSource(path.join(dir, 'docs', 'themes.js'))
+    : WRAPPED_THEMES;
+  const hasAsset = file => {
+    try {
+      const st = fs.statSync(path.join(dir,'docs',file));
+      return st.isFile() && st.size > 0;
+    } catch { return false; }
+  };
+  const languageRace = available && hasAsset('language-race.js');
+  const extraScenes = hasAsset('toybox-extra-scenes.js');
+
+  return {
+    available,
+    extraScenes,
+    languageRace,
+    themes,
+    defaultTheme: DEFAULT_THEME,
+    scope: 'metadata-only',
+    disclaimer: WRAPPED_DISCLAIMER,
+    ...(available ? {} : { missingAssets }),
+  };
+}
+
+function sanitizeLabel(raw, maxLen = 48) {
+  if (typeof raw !== 'string') return '';
+  let text = raw
+    .replace(/[\u0000-\u001f\u007f<>'"`]+/g, ' ')
+    .replace(SECRET_RE, '')
+    .replace(EMAIL_RE, '')
+    .replace(/https?:\/\/\S+/gi, '')
+    .trim();
+  if (!text) return '';
+  if (text.includes('/') || text.includes('\\')) {
+    const parts = text.split(/[/\\]+/).filter(Boolean);
+    const tail = parts.at(-1) || '';
+    if (!tail || PRIVATE_ROOT_RE.test(tail)) return '';
+    text = tail;
+  }
+  text = text.replace(/^~+/, '').replace(/\s+/g, ' ').trim();
+  if (!text || PRIVATE_ROOT_RE.test(text)) return '';
+  return [...text].slice(0, maxLen).join('');
+}
+
+export function sanitizeByline(raw) {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw
+    .replace(/[\u0000-\u001f\u007f<>'"`/~\\@]+/g, '')
+    .replace(SECRET_RE, '')
+    .replace(EMAIL_RE, '')
+    .replace(/https?:/gi, '')
+    .replace(/[^\p{L}\p{N}_ -]/gu, '')
+    .replace(/\s+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (!cleaned) return '';
+  const sliced = [...cleaned].slice(0, 18).join('');
+  return /^[\p{L}\p{N}_-]{1,18}$/u.test(sliced) ? sliced : '';
+}
+
+function mapSourceToTool(rawSource) {
+  if (typeof rawSource !== 'string') return '';
+  const trimmed = rawSource.trim();
+  if (!trimmed) return '';
+  const direct = SOURCE_TO_TOOL[trimmed.toLowerCase()];
+  if (direct) return direct;
+  return sanitizeLabel(trimmed, 32);
+}
+
+function extractAvailableYears(rawMonths) {
+  const years = new Set();
+  if (Array.isArray(rawMonths)) {
+    for (const row of rawMonths) {
+      if (!row || typeof row !== 'object') continue;
+      const m = /^(\d{4})-(\d{2})$/.exec(String(row.month || '').trim());
+      if (!m) continue;
+      const y = Number(m[1]);
+      const mm = Number(m[2]);
+      if (y >= 2000 && y <= 2099 && mm >= 1 && mm <= 12) years.add(y);
+    }
+  }
+  return [...years].sort((a, b) => b - a);
+}
+
+function resolveTargetYear(explicitYear, reportYear, availableYears) {
+  for (const candidate of [explicitYear, reportYear]) {
+    if (candidate !== null && candidate !== undefined && candidate !== '' && typeof candidate !== 'boolean') {
+      const y = Math.trunc(Number(candidate));
+      if (Number.isFinite(y) && y >= 2000 && y <= 2099) return y;
+    }
+  }
+  if (availableYears.length > 0) return availableYears[0];
+  const nowYear = new Date().getFullYear();
+  return nowYear >= 2000 && nowYear <= 2099 ? nowYear : 2026;
+}
+
+export function buildWrappedReport(studioReport = {}, options = {}) {
+  let src = studioReport && typeof studioReport === 'object' ? studioReport : {};
+  const opts = options && typeof options === 'object' ? options : {};
+
+  const availableYears = extractAvailableYears(src.months);
+  const year = resolveTargetYear(reportYear(opts.year), src.year, availableYears);
+  // Old callers may pass an all-time report. Its global project/source
+  // breakdowns cannot be attributed to any single year, even if it exists.
+  if (src.year != null && Number(src.year) !== year) {
+    src = {};
+  } else if (availableYears.length > 1 || (availableYears.length && !availableYears.includes(year))) {
+    const months = src.months.filter(row => String(row?.month || '').startsWith(year+'-') && /^20\d{2}-(0[1-9]|1[0-2])$/.test(row.month));
+    const n = months.reduce((sum,m) => sum+cleanInt(m.sessions),0);
+    const userInputs = months.reduce((sum,m) => sum+cleanInt(m.userInputs ?? m.inputs ?? m.count),0);
+    src = { months, sessions:{n,userInputs} };
+  }
+  const daysInYear = isLeapYear(year) ? 366 : 365;
+  const theme = normalizeTheme(opts.theme ?? src.theme ?? DEFAULT_THEME);
+  const byline = sanitizeByline(opts.name ?? opts.byline ?? src.byline ?? '');
+
+  // Monthly distribution: populate exact real counts for the selected year
+  const months = new Array(12).fill(0);
+  if (Array.isArray(src.months)) {
+    const hasObjects = src.months.some((item) => item && typeof item === 'object');
+    if (hasObjects) {
+      for (const row of src.months) {
+        if (!row || typeof row !== 'object') continue;
+        const m = /^(\d{4})-(\d{2})$/.exec(String(row.month || '').trim());
+        if (!m || Number(m[1]) !== year) continue;
+        const idx = Number(m[2]) - 1;
+        if (idx >= 0 && idx < 12) {
+          months[idx] += cleanInt(row.userInputs ?? row.inputs ?? row.count ?? row.sessions);
+        }
+      }
+    } else {
+      for (let i = 0; i < Math.min(12, src.months.length); i++) {
+        months[i] = cleanInt(src.months[i]);
+      }
+    }
+  }
+
+  // Honest granularity: never synthesize fake daily timestamps, fake peak days, or fake streaks!
+  const hasRealDaily =
+    Array.isArray(src.daily) &&
+    src.daily.length > 0 &&
+    (src.granularity === 'day' || src.daily.some((v) => cleanInt(v) > 0));
+
+  const daily = new Array(daysInYear).fill(0);
+  let days = 0;
+  let streak = 0;
+  let peakDay = null;
+
+  if (hasRealDaily) {
+    let run = 0;
+    let bestVal = 0;
+    let bestIdx = -1;
+    for (let i = 0; i < Math.min(daysInYear, src.daily.length); i++) {
+      const val = cleanInt(src.daily[i]);
+      daily[i] = val;
+      if (val > 0) {
+        days += 1;
+        run += 1;
+        if (run > streak) streak = run;
+        if (val > bestVal) {
+          bestVal = val;
+          bestIdx = i;
+        }
+      } else {
+        run = 0;
+      }
+    }
+    if (bestIdx >= 0) peakDay = bestIdx;
+    if (months.every((n) => n === 0)) {
+      for (let i = 0; i < daysInYear; i++) {
+        if (daily[i] > 0) {
+          const mIdx = new Date(Date.UTC(year, 0, i + 1)).getUTCMonth();
+          months[mIdx] += daily[i];
+        }
+      }
+    }
+  } else {
+    days = cleanInt(src.days);
+    streak = cleanInt(src.streak);
+  }
+
+  const granularity = hasRealDaily ? 'day' : 'month';
+
+  const hours = Array.from({ length: 24 }, (_, i) =>
+    hasRealDaily && Array.isArray(src.hours) ? cleanInt(src.hours[i]) : 0
+  );
+
+  const weekdays = new Array(7).fill(0);
+  if (hasRealDaily) {
+    for (let i = 0; i < daysInYear; i++) {
+      if (daily[i] > 0) {
+        const utcDay = new Date(Date.UTC(year, 0, i + 1)).getUTCDay();
+        weekdays[(utcDay + 6) % 7] += daily[i];
+      }
+    }
+  } else if (Array.isArray(src.weekdays) && src.weekdays.length === 7) {
+    for (let i = 0; i < 7; i++) weekdays[i] = cleanInt(src.weekdays[i]);
+  }
+
+  const depth = Array.from({ length: 4 }, (_, i) =>
+    Array.isArray(src.depth) ? cleanInt(src.depth[i]) : 0
+  );
+  const longest = cleanInt(src.longest);
+
+  // Tools mapped cleanly from ContextStudio sources (or pre-built tools array)
+  const toolTotals = new Map();
+  const rawTools = Array.isArray(src.sources) && src.sources.length > 0
+    ? src.sources
+    : (Array.isArray(src.tools) ? src.tools : []);
+  for (const item of rawTools) {
+    if (!item || typeof item !== 'object') continue;
+    const name = mapSourceToTool(item.source ?? item.name ?? item.tool ?? '');
+    if (!name) continue;
+    const inputs = cleanInt(item.userInputs ?? item.inputs ?? item.count);
+    const sess = cleanInt(item.sessions);
+    const count = inputs > 0 ? inputs : sess;
+    if (count <= 0) continue;
+    const prev = toolTotals.get(name) || { name, count: 0, sessions: 0 };
+    prev.count += count;
+    prev.sessions += sess;
+    toolTotals.set(name, prev);
+  }
+  const tools = [...toolTotals.values()]
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .map(({ name, count }) => ({ name, count }));
+
+  // Projects mapped cleanly with strict label sanitization (zero path/secret/prompt leakage)
+  const projects = [];
+  if (Array.isArray(src.projects)) {
+    for (const row of src.projects.slice(0, 100)) {
+      if (!row || typeof row !== 'object') continue;
+      const name = sanitizeLabel(row.project ?? row.name ?? '', 48);
+      if (!name) continue;
+      const projSessions = cleanInt(row.sessions);
+      const projInputs = cleanInt(row.userInputs ?? row.inputs ?? row.count);
+      if (projSessions <= 0 && projInputs <= 0) continue;
+      projects.push({
+        id: 'proj-' + (projects.length + 1),
+        name,
+        sessions: projSessions,
+        inputs: projInputs,
+      });
+    }
+  }
+
+  const rawSessions = typeof src.sessions === 'object' && src.sessions !== null
+    ? cleanInt(src.sessions.n ?? src.sessions.count)
+    : cleanInt(src.sessions);
+  const rawUserInputs = typeof src.sessions === 'object' && src.sessions !== null
+    ? cleanInt(src.sessions.userInputs ?? src.sessions.inputs)
+    : cleanInt(src.total ?? src.userInputs);
+
+  const monthsSum = months.reduce((acc, n) => acc + n, 0);
+  const sessions = rawSessions;
+  const total = rawUserInputs || monthsSum;
+  const hasCommands = Array.isArray(src.commandRanking) && cleanInt(src.commandInputs) > 0;
+  const ranking = hasCommands ? safeRanking(src.commandRanking, Math.min(src.commandInputs, total)) : [];
+
+  const projectTotalSessions = projects.reduce((acc, p) => acc + p.sessions, 0);
+  const projectTotalInputs = projects.reduce((acc, p) => acc + (p.inputs > 0 ? p.inputs : p.sessions), 0);
+
+  const portfolio = projects.length > 0
+    ? {
+        totalProjects: projects.length,
+        publicProjects: true,
+        deliverables: {
+          websites: 0,
+          software: projects.length,
+          agentTools: 0,
+          mediaResearch: 0,
+        },
+        directions: [
+          {
+            name: '代码工程',
+            projects: projects.length,
+            inputs: projectTotalInputs,
+            sessions: projectTotalSessions,
+          },
+        ],
+        projects: projects.map((p) => ({
+          id: p.id,
+          name: p.name,
+          category: 'software',
+          deliverableType: '工程',
+          direction: '代码工程',
+          sessions: p.sessions,
+          inputs: p.inputs > 0 ? p.inputs : p.sessions,
+        })),
+      }
+    : null;
+
+
+  return {
+    year,
+    total,
+    days,
+    sessions,
+    createdSessions: sessions,
+    longest,
+    streak,
+    months,
+    hours,
+    weekdays,
+    depth,
+    tools,
+    projects,
+    daily,
+    byline,
+    theme,
+    granularity,
+    estimatedInputs: cleanInt(src.estimatedInputs),
+    metadataOnly: !hasCommands,
+    pricingHidden: true,
+    sharePrefs: {
+      projects: true,
+      pricing: false,
+      traces: false,
+    },
+    availableYears: [year],
+    insights: {
+      projects: projects.length,
+      ...(hasCommands ? {commandRanking:ranking} : {}),
+      peakDay,
+      ...(portfolio ? { portfolio } : {}),
+    },
+    ...(portfolio ? { portfolio } : {}),
+  };
+}
+
+function isBuiltWrappedReport(candidate) {
+  return Boolean(
+    candidate &&
+    typeof candidate === 'object' &&
+    typeof candidate.sessions === 'number' &&
+    Array.isArray(candidate.months) &&
+    candidate.months.length === 12 &&
+    Array.isArray(candidate.daily) &&
+    (candidate.daily.length === 365 || candidate.daily.length === 366)
+  );
+}
+
+function extractReaderMarkup(localIndexHtml) {
+  const iconMatch = localIndexHtml.match(/<link rel="icon".*?>/);
+  const brandMatch = localIndexHtml.match(/<a class="wordmark".*?<\/a>/s);
+  const musicMatch = localIndexHtml.match(/<button [^>]*id="music-toggle".*?<\/button>/s);
+  const artMatch = localIndexHtml.match(/<figure class="art-figure".*?<\/figure>/s);
+  const reportStart = localIndexHtml.indexOf('<section class="report page-width"');
+  const mainEnd = localIndexHtml.indexOf('</main>');
+
+  if (!iconMatch || !brandMatch || !musicMatch || !artMatch || reportStart < 0 || mainEnd < reportStart) {
+    throw new Error('Invalid Context Wrapped local/index.html template structure');
+  }
+
+  const art = artMatch[0].replace('以便在本机生成年报', '以便查看这份年报');
+  const sections = localIndexHtml
+    .slice(reportStart, mainEnd)
+    .replace(/<div class="(?:report-tools|export-row|share-prefs|closing-actions)".*?<\/div>/gs, '')
+    .replace(/<div id="quote-control".*?<\/div>/s, '')
+    .replace('导入本地记录后，数字与图形会换成你的年度轨迹。', '按记录覆盖的日期统计。')
+    .replace('作者真实年报，仅展示汇总统计。', '仅统计作者选择公开的范围。')
+    .replace(/[ \t]+$/gm, '')
+    .trimEnd();
+
+  return {
+    icon: iconMatch[0],
+    brand: brandMatch[0],
+    music: musicMatch[0],
+    art,
+    sections,
+  };
+}
+
+export function renderWrappedShareHtml({
+  report,
+  studioReport,
+  theme = DEFAULT_THEME,
+  year,
+  name,
+  wrappedDir,
+  nonce,
+} = {}) {
+  const dir = resolveWrappedDir({ wrappedDir });
+  const meta = getWrappedMeta({ wrappedDir: dir });
+  if (!meta.available) {
+    const err = new Error('Context Wrapped rendering engine assets are unavailable');
+    err.code = 'WRAPPED_UNAVAILABLE';
+    err.missingAssets = meta.missingAssets;
+    throw err;
+  }
+
+  const safeTheme = normalizeTheme(theme ?? report?.theme ?? DEFAULT_THEME, meta.themes);
+  let finalReport;
+  if (isBuiltWrappedReport(report)) {
+    finalReport = structuredClone(report);
+    finalReport.theme = safeTheme;
+    if (report.metadataOnly === false && Array.isArray(report.insights?.commandRanking)) {
+      finalReport.insights.commandRanking = safeRanking(report.insights.commandRanking, report.total);
+    } else {
+      finalReport.metadataOnly = true;
+      if (finalReport.insights) delete finalReport.insights.commandRanking;
+    }
+    if (year !== undefined && reportYear(year) !== finalReport.year) {
+      throw Error('Cannot relabel a report from another year');
+    }
+    if (name !== undefined) {
+      finalReport.byline = sanitizeByline(name);
+    }
+  } else {
+    finalReport = buildWrappedReport(report || studioReport || {}, {
+      theme: safeTheme,
+      year,
+      name,
+    });
+  }
+
+  const localIndexHtml = fs.readFileSync(path.join(dir, 'local', 'index.html'), 'utf8');
+  const shareCode = fs.readFileSync(path.join(dir, 'local', 'share.js'), 'utf8');
+  const markup = extractReaderMarkup(localIndexHtml);
+
+  const docsAssets = Object.fromEntries(
+    [...DOCS_COMMON, 'reader.js'].map((file) => [
+      file,
+      fs.readFileSync(path.join(dir, 'docs', file), 'utf8'),
+    ])
+  );
+  for (const optFile of OPTIONAL_DOCS_PRE_CHAPTERS) {
+    try {
+      const p = path.join(dir, 'docs', optFile);
+      const st = fs.statSync(p);
+      docsAssets[optFile] = st.isFile() && st.size > 0 ? fs.readFileSync(p, 'utf8') : '';
+    } catch {
+      docsAssets[optFile] = '';
+    }
+  }
+
+  // The reader uses a sticky header while sound is on. Keep the title and
+  // replay button below it in the iframe and in the downloaded file.
+  docsAssets['style.css'] += `
+    .music-on .lang-section { scroll-margin-top: 0; }
+    @media (max-width: 540px) { .pf-filter { min-width:44px; } }
+    @media (max-width: 370px) { .month-plot { column-gap:2px; } }
+    @media (max-width: 319px) { .month-plot { grid-template-columns:repeat(4,1fr); } }
+  `;
+
+  const sandbox = Object.create(null);
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(shareCode, sandbox, { timeout: 1000 });
+  if (typeof sandbox.WrappedShare?.reader !== 'function') {
+    throw new Error('Context Wrapped local/share.js did not expose WrappedShare.reader');
+  }
+
+  const safeNonce =
+    typeof nonce === 'string' && /^[A-Za-z0-9+/=_-]{16,64}$/.test(nonce)
+      ? nonce
+      : randomBytes(18).toString('base64');
+
+  let html = sandbox.WrappedShare.reader(
+    { ...markup, ...docsAssets },
+    finalReport,
+    false,
+    safeNonce
+  );
+
+  const attribution = finalReport.estimatedInputs
+    ? '其中 '+cleanInt(finalReport.estimatedInputs)+' 条输入按会话开始时间统计。' : '';
+  html = html.replace('由本机智能体离线生成 · 本页仅为公开托管的只读报告，不含原始对话日志。',
+    '由 ContextStudio 在本机生成，不含原始对话。'+attribution);
+
+  // Defensive guard: ensure toybox modules (including optional toybox-extra-scenes.js when present) precede chapters.js.
+  const inlineTag = (src) =>
+    '<script nonce="' + safeNonce + '">' + src.replace(/<\/script/gi, '<\\/script') + '</script>';
+  const chaptersTag = inlineTag(docsAssets['chapters.js']);
+  const preChapterFiles = [
+    'badges.js',
+    'toybox-mascot.js',
+    'toybox-scenes.js',
+    ...OPTIONAL_DOCS_PRE_CHAPTERS.filter((f) => Boolean(docsAssets[f])),
+  ];
+  const extraModules = preChapterFiles
+    .filter((f) => docsAssets[f] && !html.includes(docsAssets[f].slice(0, 120)))
+    .map((f) => inlineTag(docsAssets[f]));
+  if (extraModules.length > 0 && html.includes(chaptersTag)) {
+    html = html.replace(chaptersTag, () => extraModules.join('\n') + '\n' + chaptersTag);
+  }
+
+  return html;
+}

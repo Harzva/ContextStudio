@@ -2,22 +2,40 @@ import http from 'node:http';
 import {randomBytes} from 'node:crypto';
 import fs from 'node:fs/promises';
 import {candidateSources} from './studio.mjs';
-const files={'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
-export async function serve(studio,{port=0,embedder}={}){
+import {reportYear} from './annual-report.mjs';
+import {getWrappedMeta,buildWrappedReport,renderWrappedShareHtml} from './wrapped-bridge.mjs';
+const files=Object.freeze({'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8'],'/galaxy-engine.js':['galaxy-engine.js','text/javascript; charset=utf-8'],'/galaxy-view.js':['galaxy-view.js','text/javascript; charset=utf-8']});
+export const STATIC_FILES=files;
+export async function serve(studio,{port=0,embedder,wrappedDir}={}){
   if(!Number.isSafeInteger(port)||port<0||port>65535)throw Error('Invalid port');
   const token=randomBytes(32).toString('hex');
+  const wrappedPreviews=new Map();
   const server=http.createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
-    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
     const send=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));};
     const host='127.0.0.1:'+server.address().port;
     if(req.headers.host!==host||(req.headers.origin&&req.headers.origin!=='http://'+host)){send(403,{error:'Invalid origin'});return;}
     const url=new URL(req.url,'http://'+host);
     try{
+      if(req.method==='GET'&&url.pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}
+      if(req.method==='GET'&&url.pathname.startsWith('/api/wrapped/preview/')){
+        const pid=url.pathname.slice('/api/wrapped/preview/'.length);
+        const item=/^[a-f0-9]{32}$/.test(pid)?wrappedPreviews.get(pid):null;
+        if(!item||item.stamp!==await studio.previewStamp()){
+          wrappedPreviews.delete(pid);
+          send(404,{error:'Not found'});return;
+        }
+        res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'nonce-"+item.nonce+"'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'");
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(item.html);return;
+      }
       if(req.method==='GET'&&Object.hasOwn(files,url.pathname)){
-        const [f,type]=files[url.pathname];const data=await fs.readFile(new URL('../web/'+f,import.meta.url));res.writeHead(200,{'Content-Type':type});res.end(data);return;
+        const [f,type]=files[url.pathname];
+        try{const data=await fs.readFile(new URL('../web/'+f,import.meta.url));res.writeHead(200,{'Content-Type':type});res.end(data);}
+        catch(e){if(e&&e.code==='ENOENT'){send(404,{error:'Not found'});return;}throw e;}
+        return;
       }
       if(!url.pathname.startsWith('/api/')){send(404,{error:'Not found'});return;}
       if(req.headers.authorization!=='Bearer '+token){send(401,{error:'Open the private workbench URL printed by contextstudio serve'});return;}
@@ -33,7 +51,29 @@ export async function serve(studio,{port=0,embedder}={}){
       switch(req.method+' '+url.pathname){
         case 'GET /api/status':result=await studio.status();break;
         case 'GET /api/candidates':result=await candidateSources();break;
-        case 'GET /api/report':result=await studio.report();break;
+        case 'GET /api/report':result=await studio.report({year:url.searchParams.get('year')??undefined,annual:url.searchParams.get('annual')==='1'});break;
+        case 'GET /api/wrapped/meta':result=getWrappedMeta({wrappedDir});break;
+        case 'POST /api/wrapped/export':{
+          const meta=getWrappedMeta({wrappedDir});
+          if(!meta.available){send(503,{ok:false,available:false,error:'Context Wrapped 渲染引擎目录不可用，无法生成年度视觉报告。'});return;}
+          const year=reportYear(data.year);
+          if(data.includeCommands!==undefined&&typeof data.includeCommands!=='boolean')throw Error('Invalid command ranking option');
+          if(data.includeCommands&&!meta.languageRace)throw Error('当前年报引擎不支持编程语言榜，请使用 2.4.0 或更新版本。');
+          const stamp=await studio.previewStamp();
+          let studioReport;
+          try{studioReport=await studio.report({year,annual:true,includeCommands:data.includeCommands});}
+          catch(e){if(e&&/No index yet/i.test(e.message))studioReport={sessions:{n:0,userInputs:0},sources:[],projects:[],months:[]};else throw e;}
+          if(data.includeCommands&&!studioReport.commandInputs)throw Error('所选年份没有可统计的已授权输入。请检查原话授权并重新扫描。');
+          const nonce=randomBytes(18).toString('base64');
+          const report=buildWrappedReport(studioReport,{theme:data.theme,year:data.year,name:data.name});
+          const html=renderWrappedShareHtml({report,theme:report.theme,year:report.year,name:report.byline,wrappedDir,nonce});
+          const previewId=randomBytes(16).toString('hex');
+          if(wrappedPreviews.size>=8)wrappedPreviews.delete(wrappedPreviews.keys().next().value);
+          wrappedPreviews.set(previewId,{html,nonce,stamp});
+          result={ok:true,available:true,theme:report.theme,year:report.year,summary:{year:report.year,sessions:report.sessions,total:report.total,days:report.days,projects:report.projects.length,tools:report.tools.length,granularity:report.granularity,metadataOnly:report.metadataOnly,commands:report.insights.commandRanking?.length??0},disclaimer:report.metadataOnly?meta.disclaimer:'仅在本机统计已授权输入，榜单只保留固定词条和命中次数。',previewUrl:'/api/wrapped/preview/'+previewId,html};
+          break;
+        }
+        case 'GET /api/galaxy':{const lp=url.searchParams.get('limit');result=await studio.galaxy(lp===null?{}:{limit:Number(lp)});break;}
         case 'GET /api/memories':result=await studio.memories();break;
         case 'GET /api/providers':result=await studio.providerList();break;
         case 'POST /api/provider/grant':result=await studio.providerGrant(data);break;
@@ -50,6 +90,13 @@ export async function serve(studio,{port=0,embedder}={}){
         case 'POST /api/evolution/suggest':result=await studio.contextSuggest(data.id);break;
         case 'POST /api/evolution/propose':result=await studio.contextPropose(data);break;
         case 'POST /api/evolution/review':result=await studio.contextReview(data);break;
+        case 'POST /api/reflect/run':result=await studio.reflectConsolidate(data);break;
+        case 'POST /api/reflect/observations':result=await studio.reflectObservations(data);break;
+        case 'POST /api/reflect/conflicts':result=await studio.reflectConflicts(data);break;
+        case 'POST /api/reflect/resolve':result=await studio.reflectResolveConflict(data);break;
+        case 'POST /api/reflect/directives':result=await studio.reflectDirectives({...data,includeText:data.includeText===true});break;
+        case 'POST /api/reflect/models':result=await studio.reflectMentalModels({...data,includeText:data.includeText===true});break;
+        case 'POST /api/reflect/rebuild':result=await studio.reflectRebuildModels(data);break;
         case 'POST /api/source/add':result=await studio.add(data.root,{content:data.content===true});break;
         case 'POST /api/source/remove':result=await studio.remove(data.root);break;
         case 'POST /api/scan':result=await studio.scan({verify:data.verify,full:data.full===true});break;
@@ -60,6 +107,7 @@ export async function serve(studio,{port=0,embedder}={}){
         case 'POST /api/purge':result=await studio.purge();break;
         default:send(404,{error:'Not found'});return;
       }
+      if(['POST /api/source/add','POST /api/source/remove','POST /api/scan','POST /api/purge'].includes(req.method+' '+url.pathname))wrappedPreviews.clear();
       send(200,result);
     }catch(e){send(400,{error:e.message});}
   });

@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="在本机生成 AI 协作年报。看看你的口头禅、常聊的主题和最忙的一天，一键导出配乐短片。">
+  <title>你和 AI 的一年 · Context Wrapped</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%2321152f'/%3E%3Ccircle cx='20' cy='20' r='14' fill='none' stroke='%238fe5ee' stroke-width='3'/%3E%3Ccircle cx='20' cy='20' r='8' fill='none' stroke='%23ed86df' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../docs/style.css">
+</head>
+<body data-wm-palette="codex">
+  <a class="skip-link" href="#report">跳到年度报告</a>
+  <header class="site-header" id="top">
+    <a class="wordmark" href="#top" aria-label="Context Wrapped 首页">
+      <span class="wordmark-symbol" aria-hidden="true"><i></i><b></b><em></em></span>
+      <span>Context Wrapped</span>
+    </a>
+    <nav class="top-nav" aria-label="主导航">
+      <a href="#report">年报</a>
+      <a href="https://github.com/Harzva/context-wrapped" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      <button type="button" class="text-button media-control" id="music-toggle" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span>开启音乐</span></button>
+      <button type="button" class="text-button nav-import" data-action="import">导入记录</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero page-width" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="hero-kicker">
+          <span class="sample-mark"><i aria-hidden="true"></i><span id="hero-mode">本机生成器</span></span>
+          <span class="kicker-separator" aria-hidden="true">/</span>
+          <span>离线工具</span>
+        </div>
+        <h1 id="hero-title">你和 AI<br><span>的一年。</span></h1>
+        <p class="hero-deck">选取本机的对话记录，看看你最常和谁聊，<br class="desktop-break">又在哪个时段提问最多。</p>
+        <p class="privacy-line"><span class="privacy-dot" aria-hidden="true"></span>在你的设备上解析，原始记录不会上传。</p>
+        <div class="hero-actions">
+          <button class="button-primary" type="button" data-action="import">生成我的年报 <span aria-hidden="true">↗</span></button>
+          <a class="text-button film-link" id="author-link" href="https://harzva.online/context-wrapped/share/harzva/"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 3h13v13h-3V8L5 17l-2-2 9-9H4Z" fill="currentColor"/></svg>作者分享</a>
+          <a class="text-button browse-link" href="#report">读年报 <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="hero-tools" aria-label="支持的来源">
+          <span>Codex</span><span>Claude Code</span><span>Kimi Code</span><span>WorkBuddy</span><span>Antigravity</span><span>15+ 智能体</span>
+        </div>
+      </div>
+
+      <figure class="art-figure">
+        <div class="art-wrap" id="artwork" aria-label="按日编码的年度数据艺术图">
+          <noscript>请打开浏览器的 JavaScript 功能，以便在本机生成年报。</noscript>
+        </div>
+        <div class="look-row">
+          <div class="skin-choices" id="skin-choices" role="group" aria-label="年报皮肤"></div>
+          <button type="button" id="watch-year" aria-haspopup="dialog"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M2 1 13 7 2 13Z"/></svg><span>播放年报</span></button>
+        </div>
+        <figcaption class="art-caption">
+          <span id="art-note">每天一条刻度，越长表示输入越多</span>
+          <button class="text-button media-control" type="button" id="motion-toggle" aria-controls="artwork" aria-pressed="true"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path class="play-symbol" d="M4 1.5 14 8 4 14.5Z" fill="currentColor"/><path class="pause-symbol" d="M5 2v12M11 2v12" stroke-width="3" stroke="currentColor"/></svg><span>暂停动画</span></button>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="report page-width" id="report" aria-labelledby="report-title">
+      <div class="report-heading">
+        <div>
+          <p class="section-index">01 <span>／</span> YEAR IN REVIEW</p>
+          <h2 id="report-title"><span id="year-title">2026</span> 年，<span id="report-owner">你</span>和 AI 的故事</h2>
+          <p class="section-intro" id="overview-lede">导入本地记录后，数字与图形会换成你的年度轨迹。</p>
+        </div>
+        <div class="report-tools">
+          <label class="year-picker"><span class="sr-only">切换年报年份</span>
+            <select id="year-select" aria-label="切换年报年份"><option value="2026">2026 年</option></select>
+          </label>
+          <button class="text-button" type="button" data-action="reset">清空数据</button>
+        </div>
+      </div>
+
+      <div class="overview-stats" aria-label="年度概览">
+        <div class="stat-item stat-lead"><span class="stat-label">全年输入</span><strong id="stat-total">—</strong><span class="stat-unit">次</span></div>
+        <div class="stat-item"><span class="stat-label">活跃天数</span><strong id="stat-days">—</strong><span class="stat-unit">天</span></div>
+        <div class="stat-item"><span class="stat-label">会话数</span><strong id="stat-sessions">—</strong><span class="stat-unit">场</span></div>
+        <div class="stat-item"><span class="stat-label">最长连续</span><strong id="stat-streak">—</strong><span class="stat-unit">天</span></div>
+        <div class="stat-item"><span class="stat-label">单场最长</span><strong id="stat-longest">—</strong><span class="stat-unit">轮输入</span></div>
+      </div>
+      <div class="volume-strip" id="volume-strip" aria-label="规模与额度估算" hidden>
+        <div class="volume-cell" id="vol-sessions" hidden>
+          <span class="volume-label">总建会话</span>
+          <strong class="volume-value" id="vol-sessions-val">—</strong>
+          <span class="volume-sub" id="vol-sessions-sub"></span>
+        </div>
+        <div class="volume-cell" id="vol-chars" hidden>
+          <span class="volume-label">输入内容体量</span>
+          <strong class="volume-value" id="vol-chars-val">—</strong>
+          <span class="volume-sub" id="vol-chars-sub"></span>
+        </div>
+        <div class="volume-cell" id="vol-tokens" hidden>
+          <span class="volume-label">累计 Token 额度</span>
+          <strong class="volume-value" id="vol-tokens-val">—</strong>
+          <span class="volume-sub" id="vol-tokens-sub"></span>
+        </div>
+        <div class="volume-cell" id="vol-cost" hidden>
+          <span class="volume-label">按 LiteLLM 估值</span>
+          <strong class="volume-value volume-accent" id="vol-cost-val">—</strong>
+          <span class="volume-sub" id="vol-cost-sub"></span>
+        </div>
+      </div>
+      <p class="report-note" id="report-mode-note"><span class="note-symbol" aria-hidden="true">✳</span>作者真实年报，仅展示汇总统计。</p>
+      <div class="export-row">
+        <button type="button" class="button-primary button-export" data-action="video">一键导出视频 <span aria-hidden="true">↓</span></button>
+        <label class="score-option"><input type="checkbox" id="export-music" checked>配背景音乐</label>
+        <label class="score-option"><input type="checkbox" id="short-cut">精简版</label>
+        <button class="text-button" type="button" data-action="html" hidden>保存年报 HTML <span aria-hidden="true">↓</span></button>
+        <button class="text-button" type="button" data-action="stats">导出统计 JSON <span aria-hidden="true">↓</span></button>
+        <button class="text-button" type="button" data-action="poster">预览海报 <span aria-hidden="true">↗</span></button>
+        <span class="file-note">竖屏 9∶16 · 本机生成</span>
+      </div>
+      <div class="share-prefs" id="share-prefs" role="group" aria-label="分享页公开范围">
+        <span class="share-prefs-label">分享页公开项</span>
+        <label class="score-option"><input type="checkbox" id="share-projects" checked>公开工程名称与产出明细</label>
+        <label class="score-option"><input type="checkbox" id="share-pricing" checked>公开模型与 LiteLLM 估值</label>
+        <label class="score-option"><input type="checkbox" id="share-traces" checked>公开词条穿透追踪</label>
+      </div>
+    </section>
+
+    <section class="page-width reading-notes" id="reading-notes" hidden aria-labelledby="notes-title">
+      <p class="section-index">PERSONAL NOTES</p>
+      <h2 id="notes-title">我的智能体读到了什么</h2>
+      <div id="observations"></div>
+    </section>
+
+    <section class="words-section page-width report-section" aria-labelledby="words-title">
+      <p class="section-index">02 <span>／</span> IN YOUR WORDS</p>
+      <div class="voice-layout">
+        <div class="voice-lead">
+          <h2 id="words-title">这一年，常说的那句话。</h2>
+          <p class="signature" id="signature"></p>
+          <button type="button" class="text-button signature-trace" id="signature-trace" hidden>点击穿透查看模型与工程 →</button>
+          <p class="voice-desc" id="voice-count"></p>
+          <p class="voice-foot" id="voice-nudge"></p>
+          <div id="quote-control" hidden>
+            <label class="score-option"><input type="checkbox" id="quote-opt">在报告和视频中使用我的高频原句</label>
+            <small id="quote-sample"></small>
+          </div>
+        </div>
+        <div class="voice-charts">
+          <div class="voice-tabs" role="group" aria-label="分析内容">
+            <button type="button" class="text-button" data-voice="intents" aria-pressed="true">常做的事</button>
+            <button type="button" class="text-button" data-voice="topics" aria-pressed="false">关注主题</button>
+            <button type="button" class="text-button" data-voice="phrases" aria-pressed="false">常说的词</button>
+          </div>
+          <div id="voice-chart" class="rank-chart"></div>
+          <p class="chart-insight" id="voice-caption"></p>
+        </div>
+      </div>
+      <p id="follow-insight" class="annotation"></p>
+    </section>
+
+    <section class="page-width atlas" id="atlas" aria-label="词云与协作画像" hidden>
+      <div id="word-block" hidden>
+        <h3>心智词云</h3>
+        <p class="atlas-note">字越大，提到它的消息越多。点词查看次数。</p>
+        <div id="word-cloud"></div>
+        <p id="word-count" class="chart-insight" aria-live="polite"></p>
+      </div>
+      <div id="radar-block" hidden>
+        <h3>八维协作画像</h3>
+        <p class="atlas-note">一条消息可以涉及多个方向。轴长按最高频次等比缩放。</p>
+        <div id="radar-plot"></div>
+        <p id="radar-note" class="chart-insight"></p>
+      </div>
+      <details id="term-details" class="term-explorer" hidden>
+        <summary class="term-summary">
+          <span class="term-summary-label" id="term-summary-label">查看全部高频词排行</span>
+          <span class="term-summary-hint" id="term-summary-hint">按命中消息数排序 · 点击可联动词云</span>
+        </summary>
+        <div class="term-panel">
+          <div class="term-bar" id="term-filters" role="group" aria-label="按词类筛选"></div>
+          <ol id="term-list" class="term-matrix"></ol>
+        </div>
+      </details>
+      <p class="annotation atlas-method">按预设中英文词表匹配，同一条消息内每个词和方向各计一次，重复的长模板只计一次。词云展示至少出现两次的词，最多收录 60 个。</p>
+    </section>
+
+    <section class="page-width xray-section" id="word-xray-panel" aria-labelledby="xray-title" hidden>
+      <div class="studio-head">
+        <div class="studio-head-main">
+          <p class="section-index">02A <span>／</span> WORD X-RAY · 词条穿透追踪</p>
+          <h2 id="xray-title">一个词，流经哪些智能体、模型与工程？</h2>
+          <p class="studio-lede" id="xray-lede">点击上方常用词、词云或下方词条，穿透查看它常出现的智能体、模型与对应工程。</p>
+        </div>
+        <p class="studio-status" id="xray-status" aria-live="polite"></p>
+      </div>
+      <div class="term-bar xray-pills" id="xray-pills" role="group" aria-label="快速切换高频词穿透"></div>
+      <div class="xray-workbench" id="xray-workbench">
+        <div class="stage-shell xray-stage" id="xray-stage" role="region" aria-label="词条穿透流向图：词条到智能体、模型与工程"></div>
+        <aside class="inspector-panel xray-inspector" id="xray-inspector" aria-label="词条穿透明细" aria-live="polite"></aside>
+      </div>
+      <div class="xray-spine" id="xray-spine" aria-label="词条穿透移动端明细"></div>
+      <p class="chart-insight studio-note" id="xray-note"></p>
+    </section>
+
+    <section class="page-width report-section portfolio-section" id="portfolio-studio" aria-labelledby="portfolio-title" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="section-index">02B <span>／</span> PROJECTS &amp; DELIVERABLES</p>
+          <h2 id="portfolio-title">这一年，落地了哪些工程、网站与软件？</h2>
+          <p class="section-intro" id="portfolio-lede">统计今年实际投入过的工程目录与可公开的代表产出，按领域与形态呈现。</p>
+        </div>
+        <p class="section-sidecopy" id="portfolio-sidecopy">点击星座节点或下方目录，原地查看关联智能体、模型与代表产物。</p>
+      </div>
+      <div class="volume-strip deliverables-strip" id="deliverables-strip" aria-label="工程与产出概览">
+        <div class="volume-cell" id="pf-projects">
+          <span class="volume-label">活跃工程</span>
+          <strong class="volume-value" id="pf-projects-val">—</strong>
+          <span class="volume-sub" id="pf-projects-sub"></span>
+        </div>
+        <div class="volume-cell" id="pf-websites">
+          <span class="volume-label">线上网站与 Web</span>
+          <strong class="volume-value" id="pf-websites-val">—</strong>
+          <span class="volume-sub" id="pf-websites-sub"></span>
+        </div>
+        <div class="volume-cell" id="pf-software">
+          <span class="volume-label">桌面与移动软件</span>
+          <strong class="volume-value" id="pf-software-val">—</strong>
+          <span class="volume-sub" id="pf-software-sub"></span>
+        </div>
+        <div class="volume-cell" id="pf-tools">
+          <span class="volume-label">工具、技能与仓库</span>
+          <strong class="volume-value volume-accent" id="pf-tools-val">—</strong>
+          <span class="volume-sub" id="pf-tools-sub"></span>
+        </div>
+      </div>
+      <p class="privacy-redacted-note" id="pf-privacy-note" hidden></p>
+      <div class="term-bar pf-filters" id="pf-filters" role="group" aria-label="按产出形态筛选工程"></div>
+      <div class="pf-workbench" id="pf-workbench">
+        <div class="stage-shell pf-stage" id="pf-stage" role="region" aria-label="工程版图星座图"></div>
+        <aside class="inspector-panel pf-inspector" id="pf-inspector" aria-label="工程详情检查器" aria-live="polite"></aside>
+      </div>
+      <div class="pf-directions" id="pf-directions" hidden aria-label="方向与产出形态分布"></div>
+      <div class="pf-list-wrap" id="pf-list-wrap">
+        <div class="pf-list-head">
+          <h3 id="pf-list-title">代表工程与产出目录</h3>
+          <span class="pf-list-hint" id="pf-list-hint">按年度输入量排序 · 点击联动右侧详情</span>
+        </div>
+        <div class="pf-list" id="pf-list" role="list" aria-label="工程目录"></div>
+      </div>
+    </section>
+
+    <section class="month-section page-width report-section" aria-labelledby="month-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-index">03 <span>／</span> MONTH BY MONTH</p>
+          <h2 id="month-title">一年有自己的起伏。</h2>
+        </div>
+        <p class="section-sidecopy" id="month-narrative">点选月份，查看活跃天数和常用工具。</p>
+      </div>
+      <div class="month-plot" id="month-grid" aria-label="每月输入数量" role="group"></div>
+      <p class="chart-insight" id="month-insight" aria-live="polite">读取示例月份中…</p>
+    </section>
+
+    <section class="rhythm-section page-width report-section" aria-labelledby="rhythm-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-index">04 <span>／</span> TIME &amp; RHYTHM</p>
+          <h2 id="rhythm-title">灵感来得早，还是夜深时？</h2>
+        </div>
+        <p class="section-sidecopy">按设备的本地时间统计。<br>每一条输入都归入发送时的小时。</p>
+      </div>
+      <div class="rhythm-grid">
+        <div class="rhythm-block">
+          <div class="mini-heading"><h3>一天的 24 小时</h3><span id="peak-hour">—</span></div>
+          <div class="hour-chart" id="hour-chart" role="img" aria-label="每小时输入分布"></div>
+          <div class="axis-labels" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+          <p class="chart-insight" id="day-night-insight">读取时间分布中…</p>
+        </div>
+        <div class="rhythm-block weekday-block">
+          <div class="mini-heading"><h3>一周的七天</h3><span>周一开始</span></div>
+          <div id="weekday-chart" class="weekday-chart" role="img" aria-label="每周各日输入分布"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="collab-section page-width report-section" aria-labelledby="collab-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-index">05 <span>／</span> HOW YOU WORKED</p>
+          <h2 id="collab-title">一问一答，还是深入讨论？</h2>
+        </div>
+        <p class="section-sidecopy" id="collab-intro">工具与会话长度，组成这一年的协作方式。</p>
+      </div>
+      <div class="collab-grid">
+        <div class="collab-block">
+          <div class="mini-heading"><h3>常用工具</h3><span>常见动作 · 输入数</span></div>
+          <div id="tools-chart" class="rank-chart"></div>
+          <button type="button" id="all-tools" aria-expanded="false" aria-controls="tools-chart" class="text-button" hidden>展开全部工具</button>
+        </div>
+        <div class="collab-block depth-block">
+          <div class="mini-heading"><h3>会话深度</h3><span>每场用户输入轮数</span></div>
+          <div id="depth-chart" class="depth-chart"></div>
+          <p class="chart-insight" id="depth-insight"></p>
+        </div>
+      </div>
+      <div class="model-story" id="model-story" hidden>
+        <div class="model-head">
+          <div class="model-head-main">
+            <p class="section-index" id="model-label">MODELS, QUOTA &amp; LITELLM VALUATION</p>
+            <h3 id="model-hero"></h3>
+            <p id="model-copy" class="model-copy"></p>
+          </div>
+          <div class="model-valuation" id="model-valuation" hidden>
+            <span class="model-val-eyebrow" id="model-val-eyebrow">LiteLLM 公开单价估算</span>
+            <strong class="model-val-usd" id="model-val-usd">—</strong>
+            <span class="model-val-cny" id="model-val-cny"></span>
+            <span class="model-val-note" id="model-val-note"></span>
+          </div>
+        </div>
+        <div class="token-mix" id="token-mix" hidden>
+          <div class="cache-band" id="cache-band" hidden>
+            <div class="cache-hit">
+              <span class="cache-eyebrow" id="cache-hit-eyebrow">PROMPT 缓存命中率</span>
+              <div class="cache-hit-row">
+                <strong class="cache-hit-val" id="cache-hit-val">—</strong>
+                <span class="cache-tier" id="cache-tier" hidden><i class="cache-tier-dot" aria-hidden="true"></i><span id="cache-tier-label"></span></span>
+              </div>
+              <span class="cache-formula" id="cache-formula"></span>
+              <div class="cache-matrix-wrap" id="cache-matrix-wrap" hidden>
+                <div class="cache-matrix-head">
+                  <span class="cache-matrix-label">100 份 Prompt 上下文切片</span>
+                  <span class="cache-matrix-stat" id="cache-matrix-stat"></span>
+                </div>
+                <svg class="cache-matrix" id="cache-matrix" viewBox="0 0 260 66" aria-hidden="true"></svg>
+              </div>
+            </div>
+            <div class="cache-savings" id="cache-savings" hidden>
+              <div class="cache-savings-top">
+                <div class="cache-savings-kpi">
+                  <span class="cache-eyebrow" id="cache-sav-eyebrow">Prompt 缓存预计省下</span>
+                  <strong class="cache-sav-val" id="cache-sav-val">—</strong>
+                  <span class="cache-sav-sub" id="cache-sav-sub"></span>
+                </div>
+                <div class="cost-compare-toggle" id="cost-compare-toggle" role="group" aria-label="成本口径切换" hidden>
+                  <button type="button" class="text-button cost-mode-btn" data-cost-mode="actual" aria-pressed="true">有缓存实付</button>
+                  <button type="button" class="text-button cost-mode-btn" data-cost-mode="nocache" aria-pressed="false">无缓存全价对比</button>
+                </div>
+              </div>
+              <svg class="cache-waterfall" id="cache-waterfall" viewBox="0 0 420 74" role="img" aria-label="无缓存全价与有缓存实付成本对比" hidden></svg>
+            </div>
+          </div>
+          <div class="token-mix-head">
+            <span class="token-mix-title">Token 构成分布</span>
+            <span class="token-mix-total" id="token-mix-total"></span>
+          </div>
+          <div class="token-mix-bar" id="token-mix-bar" role="img" aria-label="Token 构成比例"></div>
+          <div class="token-mix-legend" id="token-mix-legend"></div>
+        </div>
+        <div class="model-board-wrap" id="model-board-wrap" hidden>
+          <div class="model-controls" id="model-controls" hidden>
+            <div class="model-sort-group" id="model-sort-group" role="group" aria-label="模型排序"></div>
+            <div class="model-family-group" id="model-family-group" role="group" aria-label="模型家族筛选"></div>
+            <div class="model-controls-end">
+              <span class="model-filter-status" id="model-filter-status" aria-live="polite"></span>
+              <div class="model-view-toggle" id="model-view-toggle" role="group" aria-label="模型视图切换" hidden>
+                <button type="button" class="text-button model-view-btn" data-model-view="list" aria-pressed="true">清单</button>
+                <button type="button" class="text-button model-view-btn" data-model-view="quadrant" aria-pressed="false">象限图谱</button>
+              </div>
+            </div>
+          </div>
+          <div class="model-ribbon-wrap" id="model-ribbon-wrap" hidden>
+            <div class="model-ribbon-head">
+              <span class="model-ribbon-readout" id="model-ribbon-readout" aria-live="polite"></span>
+              <button type="button" class="text-button model-pk-preset" id="model-pk-preset" hidden></button>
+            </div>
+            <div class="model-ribbon" id="model-ribbon" role="group" aria-label="模型按当前指标占比分布"></div>
+            <div class="model-ribbon-legend" id="model-ribbon-legend" aria-hidden="true"></div>
+          </div>
+          <div class="model-pk-tray" id="model-pk-tray" role="region" aria-label="模型对比与替换测算" hidden></div>
+          <div class="model-quadrant-wrap" id="model-quadrant-wrap" hidden>
+            <div class="model-quadrant-head">
+              <span class="model-quadrant-readout" id="model-quadrant-readout" aria-live="polite"></span>
+              <span class="model-quadrant-legend" id="model-quadrant-legend" aria-hidden="true"></span>
+            </div>
+            <svg class="model-quadrant" id="model-quadrant" viewBox="0 0 920 340" role="img" aria-label="模型效能象限图谱"></svg>
+            <div class="model-quadrant-detail" id="model-quadrant-detail" hidden></div>
+          </div>
+          <div class="model-board-head" id="model-board-head" aria-hidden="true">
+            <span class="model-board-head-grid">
+              <span>模型与家族</span>
+              <span class="col-num">会话数</span>
+              <span class="col-num">Token 额度</span>
+              <span class="col-num col-pricing">LiteLLM 参考单价</span>
+              <span class="col-num col-pricing" id="model-col-cost-head">估算价值</span>
+            </span>
+            <span class="col-pk">对比</span>
+          </div>
+          <div class="model-board" id="model-board" role="list" aria-label="各模型会话、Token 用量与 LiteLLM 估值排行"></div>
+          <div class="model-board-foot" id="model-board-foot">
+            <button type="button" id="all-models" class="text-button model-expand" aria-expanded="false" aria-controls="model-board" hidden>展开全部模型 ↓</button>
+          </div>
+        </div>
+        <div class="model-foot">
+          <p class="chart-insight" id="model-basis"></p>
+          <details class="model-method" id="model-method" hidden>
+            <summary class="model-method-summary">估值口径与统计说明</summary>
+            <div class="model-method-body" id="model-method-body"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="report-section page-width advice-section" aria-labelledby="advice-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-index">06 <span>／</span> NEXT TIME</p>
+          <h2 id="advice-title">下次开聊，可以试试。</h2>
+        </div>
+        <p id="advice-note" class="section-sidecopy"></p>
+      </div>
+      <div class="persona-studio" id="persona-studio" hidden>
+        <div class="persona-head">
+          <div class="persona-identity">
+            <p class="section-index">PERSONA &amp; ROAST</p>
+            <h3 id="persona-title"></h3>
+            <p class="persona-sub" id="persona-sub"></p>
+            <ul class="persona-traits" id="persona-traits"></ul>
+          </div>
+          <div class="persona-tones" role="group" aria-label="锐评口吻切换">
+            <button type="button" class="text-button" data-tone="roast" aria-pressed="true">口喷锐评</button>
+            <button type="button" class="text-button" data-tone="editorial" aria-pressed="false">冷静复盘</button>
+          </div>
+        </div>
+        <div class="persona-roasts" id="persona-roasts" aria-live="polite"></div>
+      </div>
+      <div id="advice-list"></div>
+      <div class="closing-row">
+        <div class="method-copy">
+          <p class="section-index">HOW IT IS COUNTED</p>
+          <details><summary>这些数字怎么算？</summary>
+            <p>按导入设备的本地时间划分年份。每条可识别的用户文字计一次输入，过滤重复消息、可识别的系统通知和代理委派。每天至少有一次输入就计一个活跃日。年轮外圈长度取日输入数的平方根，内圈反映三周内的变化。无记录的日子也可能是因为未导入。</p>
+            <p>主题和动作由中英文关键词匹配。忽略常见代码块与网址，每条最多分析前 4,096 个字符。相同的长模板超过 160 个字符时只分析一次，活动量照常计数。常说的词仅在 120 个字符以内的消息中统计，一条消息内重复出现算一次。</p>
+            <p id="archive-note"></p>
+          </details>
+        </div>
+        <div class="closing-actions">
+          <button type="button" class="button-primary button-export" data-action="video">导出视频 <span aria-hidden="true">↓</span></button>
+          <button type="button" class="text-button" data-action="poster">导出海报</button>
+          <button type="button" class="text-button" data-action="import">重新导入</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-width privacy-manifesto" id="privacy-manifesto" aria-labelledby="privacy-title">
+      <p class="section-index" id="privacy-eyebrow">PRIVACY &amp; LOCAL-FIRST BOUNDARY</p>
+      <h2 id="privacy-title">全部由本地智能体分析，网上只托管最终报告。</h2>
+      <p class="section-intro privacy-summary" id="privacy-summary">分析在你的设备本地完成；线上页面只是作者核对后的静态只读报告（CSP connect-src 'none'），即使你自建同款网站也只托管最终报告，绝不泄露本地数据。</p>
+      <div class="privacy-pillars" id="privacy-pillars">
+        <article class="privacy-pillar">
+          <h3>全部由本地智能体分析</h3>
+          <p>原始对话记录仅在你的电脑本地由你自己的智能体与离线统计程序解析，不经过本站服务器，不要求登录账号或提供 API 密钥。</p>
+        </article>
+        <article class="privacy-pillar">
+          <h3>当前仅为公开托管的只读报告</h3>
+          <p>你正在浏览的网页只是作者本人审查后主动公开的静态汇总成品（严格执行 connect-src 'none'），没有上传接口、没有数据库，也不包含任何原始对话日志。</p>
+        </article>
+        <article class="privacy-pillar">
+          <h3>自建托管也只放最终报告，绝不泄露本地数据</h3>
+          <p>即使你部署一套同款静态站点分享给朋友，托管到公网的也仅仅是你核对过的只读 HTML 汇总报告；你的本机聊天记录、项目路径与私密上下文永远留在本地。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer page-width">
+    <a class="wordmark footer-wordmark" href="#top"><span class="wordmark-symbol" aria-hidden="true"><i></i><b></b><em></em></span><span>Context Wrapped</span></a>
+    <p>一份在本地完成的年度记录。</p>
+    <div class="footer-links">
+      <a href="https://github.com/Harzva/context-wrapped" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/Harzva/context-wrapped/releases/latest/download/context-wrapped.html" target="_blank" rel="noreferrer">下载离线版 <span aria-hidden="true">↗</span></a>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </footer>
+
+  <dialog class="import-dialog" id="import-dialog" aria-labelledby="import-title" aria-describedby="privacy-note">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div class="dialog-brand"><span class="wordmark-symbol" aria-hidden="true"><i></i><b></b><em></em></span><span>Context Wrapped</span></div>
+        <button class="text-button dialog-close" type="button" data-action="close-import" aria-label="关闭导入窗口" autofocus>关闭 <span aria-hidden="true">×</span></button>
+      </header>
+      <div class="dialog-content">
+        <p class="section-index">LOCAL IMPORT / 本地导入</p>
+        <h2 id="import-title">在本机整理你的年报。</h2>
+        <p class="dialog-deck" id="privacy-note">只在浏览器本地解析，不上传文件。新导入成功后会替换本页的报告，关闭页面即清空本次导入。</p>
+
+        <div class="drop-prompt" id="drop-target">
+          <span class="drop-mark" aria-hidden="true">↓</span>
+          <div><strong>把对话记录拖到这里</strong><span>支持多个文件，也可以直接选择文件夹。</span></div>
+        </div>
+        <div class="import-actions">
+          <button type="button" class="button-primary" data-action="files">选择文件 <span aria-hidden="true">＋</span></button>
+          <button type="button" class="text-button" data-action="folder">选择文件夹 <span aria-hidden="true">↗</span></button>
+
+          <button type="button" class="text-button cancel-button" data-action="cancel" hidden>停止读取 <span aria-hidden="true">×</span></button>
+        </div>
+        <div class="import-feedback" aria-busy="false">
+          <progress id="import-progress" max="1" aria-label="正在读取文件" hidden></progress>
+          <p id="import-status" class="import-status" role="status" aria-live="polite">等待选择文件，或把文件拖到上方。</p>
+        </div>
+
+        <div class="source-guide">
+          <h3>从这些位置选取记录</h3>
+          <ul>
+            <li><span>Codex</span><code>~/.codex/sessions/</code></li>
+            <li><span>Claude Code</span><code>~/.claude/projects/</code></li>
+            <li><span>Kimi Code</span><code>~/.kimi-code/sessions/</code><small>包括 wire.jsonl</small></li>
+            <li><span>ChatGPT</span><code>conversations.json</code><small>从数据导出文件中选择</small></li>
+            <li><span>ContextStudio</span><code>month-*.js</code><small>可选择一个月或多个文件</small></li>
+            <li><span>15+ 本机智能体</span><code>node bin/wrapped.mjs --scan-local</code><small>自动发现 WorkBuddy、Antigravity、Gemini CLI、OpenCode、ZCode 等</small></li>
+          </ul>
+          <p class="guide-note">在 Mac 的文件选择窗口按 ⌘ ⇧ G，即可粘贴上面的目录；也可以在终端运行上方命令一次扫描全部本机智能体。</p>
+        </div>
+        <div class="ai-prompt">
+          <div><h3>让本机的 AI 助手生成年报</h3><p>复制这段本机运行口令，交给你正在使用的 AI 助手。</p></div>
+          <button type="button" class="text-button" data-action="copy">复制口令</button>
+          <pre id="ai-command"></pre>
+        </div>
+        <div class="offline-note"><span>工具可离线使用。</span><a href="https://github.com/Harzva/context-wrapped/releases/latest/download/context-wrapped.html" target="_blank" rel="noreferrer">下载离线版 <span aria-hidden="true">↗</span></a></div>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="film-dialog" id="film-dialog" aria-labelledby="film-title">
+    <div class="dialog-header">
+      <strong id="film-title">生成年度短片</strong>
+      <button class="text-button dialog-close" id="film-close" type="button" autofocus>取消 <span aria-hidden="true">×</span></button>
+    </div>
+    <div class="film-body">
+      <div class="film-stage"><canvas id="film-still" width="360" height="640" aria-hidden="true"></canvas><video id="film-preview" controls playsinline preload="metadata" hidden aria-label="年报视频预览"></video></div>
+      <progress id="film-progress" max="100" value="0" aria-label="视频生成进度"></progress>
+      <p id="film-status" role="status" aria-live="polite"></p>
+      <div class="film-actions">
+        <a class="button-primary" id="film-save" hidden>保存视频</a>
+        <button class="text-button" type="button" id="film-share" hidden>分享视频</button>
+        <button class="button-primary" type="button" id="film-retry" hidden>再试一次</button>
+      </div>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../docs/example.js"></script>
+  <script src="../docs/pricing.js"></script>
+  <script src="../docs/persona.js"></script>
+  <script src="./insights.js"></script>
+  <script src="./usage.js"></script>
+  <script src="./parser.js"></script>
+  <script src="./stats.js"></script>
+  <script src="../docs/themes.js"></script>
+  <script src="../docs/badges.js"></script>
+  <script src="../docs/toybox-mascot.js"></script>
+  <script src="../docs/toybox-scenes.js"></script>
+  <script src="../docs/toybox-extra-scenes.js"></script>
+  <script src="../docs/language-race.js"></script>
+  <script src="../docs/chapters.js"></script>
+  <script src="../docs/xray.js"></script>
+  <script src="../docs/story.js"></script>
+  <script src="../docs/exhibit.js"></script>
+  <script src="./poster.js"></script>
+  <script src="../docs/score.js"></script>
+  <script src="../docs/player.js"></script>
+  <script src="../docs/viewer.js"></script>
+  <script src="./mp4.js"></script>
+  <script src="./encode.js"></script>
+  <script src="./export.js"></script>
+  <script src="./share.js"></script>
+  <script src="./download.js"></script>
+  <script src="./controls.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

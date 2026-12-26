@@ -1,12 +1,349 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ContextStudio · 续境预览</title><link rel="stylesheet" href="/style.css"></head>
-<body><aside><a class="brand" href="/">ContextStudio</a><nav aria-label="工作区"><button data-page="sources">数据源</button><button data-page="explore">会话与检索</button><button data-page="knowledge">Context Search / Graph</button><button data-page="evolution">知识进化</button><button data-page="providers">外部数据源</button><button data-page="report">统计与工程</button><button data-page="memory">记忆</button><button data-page="pack">Context Pack</button></nav><p>本地工作区 · Alpha 3</p></aside><main><header><h1 id="heading">数据源</h1><button id="refresh">刷新</button></header><p id="status" role="status" aria-live="polite"></p>
-<section id="sources"><h2>连接日志目录</h2><p>默认不会扫描任何会话。选择特定目录并确认授权；原话索引需另行勾选。</p><div id="candidates"></div><form id="grant"><label for="root">绝对目录</label><input id="root" required placeholder="/path/to/session-logs"><label class="inline"><input id="grantText" type="checkbox">允许本地索引用户原话</label><button type="submit">授权目录</button></form><h2>已授权数据源</h2><div id="grants"></div><div class="actions"><button id="scan">扫描 / 更新索引</button><button id="purge">清除全部索引和记忆</button></div></section>
-<section id="explore" hidden><form id="search"><label for="q">搜索工程名、来源或已授权原话</label><input id="q" placeholder="搜索"><label class="inline"><input id="searchText" type="checkbox">查看原话</label><button>搜索</button></form><div id="results"></div></section>
-<section id="knowledge" hidden><p>在授权的本地和外部数据中检索。语义检索需启动时配置本地 embedding 服务；未配置时使用全文和关系检索。</p><form id="contextSearch"><label for="contextQ">问题 / 关键词</label><input id="contextQ" placeholder="例如：之前如何修复身份认证？"><label for="contextScope">授权范围</label><select id="contextScope"><option value="">全部已授权范围（本地工作台）</option><option value="local/personal">本机会话</option></select><label class="inline"><input id="contextText" type="checkbox">包含已授权正文</label><label class="inline"><input id="semantic" type="checkbox">使用已配置的本地语义模型</label><div class="actions"><button>检索</button><button id="indexEmbeddings" type="button">建立语义索引</button></div></form><p id="coverage" class="muted"></p><div id="contextHits"></div><h2>证据与关系</h2><div id="contextDetail"></div><div id="contextGraph"></div></section>
-<section id="evolution" hidden><p>从真实来源创建待审核候选。仅审核通过后才进入知识检索；源证据变化会使候选过期。此处不会自动安装 Skill 或修改 Bot。</p><form id="proposalForm"><label for="proposalKind">知识类型</label><select id="proposalKind"><option>Lesson</option><option>Problem</option><option>Decision</option><option>Solution</option><option>Knowledge</option><option>Skill</option></select><label for="proposalTitle">标题</label><input id="proposalTitle" required maxlength="500"><label for="proposalBody">知识草稿（请核实）</label><textarea id="proposalBody" required maxlength="16000" rows="5"></textarea><label for="proposalEvidence">来源证据 ID（每行一个）</label><textarea id="proposalEvidence" required rows="3"></textarea><button>提交待审核候选</button></form><h2>审核台账</h2><div id="proposals"></div></section>
-<section id="providers" hidden><p>只导入经过外部宿主授权并导出的 context.batch/1 文件。不会读取 Bot Studio 私有数据库，也不会自动连接当前正在升级的插件宿主。</p><form id="providerGrant"><label for="providerName">Provider</label><input id="providerName" value="botstudio" required><label for="providerScope">Scope ID</label><input id="providerScope" required><label for="providerRevision">授权版本</label><input id="providerRevision" type="number" min="0" value="1" required><label class="inline"><input id="providerContent" type="checkbox">允许导入正文（敏感）</label><button>授权此范围</button></form><form id="providerImport"><label for="batchFile">授权快照 / 增量 JSON 文件（≤ 8 MiB）</label><input id="batchFile" type="file" accept=".json,application/json" required><button>导入</button></form><h2>已连接范围</h2><div id="providerRows"></div></section>
-<section id="report" hidden><div id="summary"></div></section>
-<section id="memory" hidden><p>只保存人工确认且有来源证据的记忆。可以从搜索结果添加。</p><div id="memories"></div></section>
-<section id="pack" hidden><form id="packForm"><label for="packQuery">任务关键词</label><input id="packQuery" required><label for="project">工程 ID（可选，从统计页获取）</label><input id="project"><label for="budget">体积上限（字节）</label><input id="budget" type="number" value="16000" min="512" max="128000" required><label class="inline"><input id="packText" type="checkbox">包含已授权原话（仍需人工脱敏检查）</label><button>生成预览</button></form><pre id="packOutput"></pre><button id="download" disabled>下载 JSON</button></section>
-</main><script src="/app.js" type="module"></script></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ContextStudio · 续境工作台</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/">ContextStudio</a>
+    <nav aria-label="工作区">
+      <button type="button" data-page="galaxy" aria-current="page">上下文星系</button>
+      <button type="button" data-page="sources">数据源</button>
+      <button type="button" data-page="explore">会话与检索</button>
+      <button type="button" data-page="knowledge">Context Search / Graph</button>
+      <button type="button" data-page="evolution">知识进化</button>
+      <button type="button" data-page="providers">外部数据源</button>
+      <button type="button" data-page="report">统计与工程</button>
+      <button type="button" data-page="memory">记忆</button>
+      <button type="button" data-page="pack">Context Pack</button>
+    </nav>
+    <p class="sidebar-footer">本地工作区 · Alpha 4</p>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="heading">上下文星系</h1>
+        <p id="status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="topbar-actions" role="group" aria-label="工作台操作">
+        <button id="themeToggle" type="button" class="ghost-btn" aria-pressed="false" aria-label="切换到深色模式">深色模式</button>
+        <button id="refresh" type="button" class="ghost-btn">刷新</button>
+      </div>
+    </header>
+
+    <section id="galaxy" class="galaxy-section" aria-label="上下文星系">
+      <div id="galaxyToolbar" class="galaxy-toolbar">
+        <div id="galaxyTabs" class="galaxy-tabs" role="tablist" aria-label="聚类维度">
+          <button type="button" role="tab" id="galaxy-tab-all" data-group="all" aria-selected="true" aria-controls="galaxyStagePanel" tabindex="0" class="galaxy-tab">全部</button>
+          <button type="button" role="tab" id="galaxy-tab-source" data-group="source" aria-selected="false" aria-controls="galaxyStagePanel" tabindex="-1" class="galaxy-tab">来源</button>
+          <button type="button" role="tab" id="galaxy-tab-project" data-group="project" aria-selected="false" aria-controls="galaxyStagePanel" tabindex="-1" class="galaxy-tab">工程</button>
+          <button type="button" role="tab" id="galaxy-tab-month" data-group="month" aria-selected="false" aria-controls="galaxyStagePanel" tabindex="-1" class="galaxy-tab">月份</button>
+          <button type="button" role="tab" id="galaxy-tab-status" data-group="status" aria-selected="false" aria-controls="galaxyStagePanel" tabindex="-1" class="galaxy-tab">状态</button>
+        </div>
+        <ul class="galaxy-legend" aria-label="治理状态图例">
+          <li><span class="galaxy-swatch" data-tone="adopted" aria-hidden="true"></span>已采纳</li>
+          <li><span class="galaxy-swatch" data-tone="indexed" aria-hidden="true"></span>已索引</li>
+          <li><span class="galaxy-swatch" data-tone="review" aria-hidden="true"></span>待审核</li>
+          <li><span class="galaxy-swatch" data-tone="attention" aria-hidden="true"></span>需关注</li>
+          <li class="galaxy-size-key"><span class="galaxy-size-dots" aria-hidden="true"><span></span><span></span></span>大小 = 权重</li>
+        </ul>
+      </div>
+
+      <div id="galaxyWorkspace" class="galaxy-workspace">
+        <div id="galaxyStagePanel" class="galaxy-stage-wrap" role="tabpanel" aria-labelledby="galaxy-tab-all">
+          <div id="galaxyStage" class="galaxy-stage" tabindex="0" role="application" aria-roledescription="交互星系图" aria-label="上下文星系交互画布" aria-describedby="galaxyKeyHint">
+            <canvas id="galaxyCanvas" class="galaxy-canvas" aria-hidden="true"></canvas>
+
+            <button id="galaxyBack" type="button" class="galaxy-back" hidden>← 返回全局</button>
+
+            <div id="galaxyCard" class="galaxy-card" data-open="false" data-pinned="false" data-side="right" role="region" aria-label="节点详情">
+              <div class="galaxy-card-head">
+                <div class="galaxy-card-titles">
+                  <div id="galaxyCardTitle" class="galaxy-card-title"></div>
+                  <div id="galaxyCardMeta" class="galaxy-card-meta"></div>
+                </div>
+                <button id="galaxyCardClose" type="button" class="galaxy-card-close" aria-label="关闭节点详情">×</button>
+              </div>
+              <dl class="galaxy-card-stats">
+                <div>
+                  <dt>治理状态</dt>
+                  <dd id="galaxyCardStatus" class="galaxy-card-status"></dd>
+                </div>
+                <div>
+                  <dt>类型</dt>
+                  <dd id="galaxyCardKind"></dd>
+                </div>
+                <div>
+                  <dt>轮次 / 体积</dt>
+                  <dd id="galaxyCardVolume" class="num"></dd>
+                </div>
+                <div>
+                  <dt>权重</dt>
+                  <dd id="galaxyCardWeight" class="num"></dd>
+                </div>
+              </dl>
+              <p id="galaxyCardReason" class="galaxy-card-reason"></p>
+              <div class="galaxy-card-actions">
+                <button id="galaxyActionExplore" type="button" class="galaxy-card-btn">去检索查看</button>
+                <button id="galaxyActionPack" type="button" class="galaxy-card-btn galaxy-card-btn-primary">打包为 Context Pack</button>
+              </div>
+            </div>
+
+            <p id="galaxyHint" class="galaxy-hint" data-hidden="false" aria-hidden="true">
+              <span class="galaxy-hint-fine">拖拽平移 · 滚轮缩放 · 双击星团聚焦 · 点击节点可操作</span>
+              <span class="galaxy-hint-coarse">双指缩放 · 双击星团聚焦 · 点按节点查看</span>
+            </p>
+
+            <div class="galaxy-zoom" role="group" aria-label="画布缩放">
+              <button id="galaxyZoomOut" type="button" aria-label="缩小画布" title="缩小">−</button>
+              <button id="galaxyZoomIn" type="button" aria-label="放大画布" title="放大">+</button>
+              <button id="galaxyReset" type="button" aria-label="重置视角" title="重置视角" disabled>重置</button>
+            </div>
+          </div>
+          <p id="galaxyKeyHint" class="sr-only">使用左右方向键在星团间切换，上下方向键遍历节点，加减号缩放画布，Escape 键关闭详情或重置视角。</p>
+        </div>
+
+        <aside class="galaxy-rail" aria-label="星系汇总统计">
+          <div class="galaxy-rail-summary">
+            <div id="galaxyScope" class="galaxy-scope">全部上下文</div>
+            <div class="galaxy-kpi-hero">
+              <span id="galaxyHeroLabel" class="galaxy-kpi-label">已授权上下文</span>
+              <div class="galaxy-kpi-row">
+                <span id="galaxyHeroCount" class="galaxy-kpi-value num">0</span>
+                <span id="galaxyHeroSub" class="galaxy-kpi-sub num">权重 0 · 0 B</span>
+              </div>
+            </div>
+            <dl class="galaxy-kpis">
+              <div>
+                <dt><span class="galaxy-swatch" data-tone="adopted" aria-hidden="true"></span>已采纳</dt>
+                <dd id="galaxyKpiAdopted" class="num">0</dd>
+              </div>
+              <div>
+                <dt><span class="galaxy-swatch" data-tone="review" aria-hidden="true"></span>待审核</dt>
+                <dd id="galaxyKpiReview" class="num">0</dd>
+              </div>
+              <div>
+                <dt><span class="galaxy-swatch" data-tone="attention" aria-hidden="true"></span>需关注</dt>
+                <dd id="galaxyKpiAttention" class="num">0</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="galaxy-breakdown">
+            <div class="galaxy-breakdown-head">
+              <h2 id="galaxyBreakdownTitle">按状态分布</h2>
+              <div class="galaxy-sort" role="group" aria-label="排序依据">
+                <button type="button" data-sort="weight" aria-pressed="true">权重</button>
+                <button type="button" data-sort="count" aria-pressed="false">数量</button>
+              </div>
+            </div>
+            <ul id="galaxyRows" class="galaxy-rows"></ul>
+            <p id="galaxyTruncated" class="galaxy-truncated muted" hidden></p>
+          </div>
+        </aside>
+      </div>
+
+      <div id="galaxyEmpty" class="galaxy-empty" hidden>
+        <svg class="galaxy-empty-mark" viewBox="0 0 88 64" width="88" height="64" aria-hidden="true">
+          <circle cx="44" cy="32" r="24" class="empty-orbit" />
+          <circle cx="44" cy="32" r="11" class="empty-orbit" />
+          <circle cx="44" cy="32" r="4" class="empty-dot-adopted" />
+          <circle cx="24" cy="22" r="2.5" class="empty-dot-indexed" />
+          <circle cx="65" cy="24" r="3" class="empty-dot-review" />
+          <circle cx="58" cy="48" r="2.5" class="empty-dot-attention" />
+          <circle cx="29" cy="46" r="2" class="empty-dot-indexed" />
+        </svg>
+        <h2>尚未授权任何会话目录</h2>
+        <p>ContextStudio 默认不会扫描本机日志。连接并扫描至少一个日志目录后，上下文星系将按来源、工程、月份与治理状态呈现你的全部授权上下文（仅使用元数据，不暴露原始提示词）。</p>
+        <button id="galaxyConnectSources" type="button" class="primary-cta">连接数据源</button>
+      </div>
+
+      <p id="galaxyLive" class="sr-only" aria-live="polite"></p>
+    </section>
+
+    <section id="sources" hidden>
+      <h2>连接日志目录</h2>
+      <p>默认不会扫描任何会话。选择特定目录并确认授权；原话索引需另行勾选。</p>
+      <div id="candidates"></div>
+      <form id="grant">
+        <label for="root">绝对目录</label>
+        <input id="root" required placeholder="/path/to/session-logs">
+        <label class="inline"><input id="grantText" type="checkbox">允许本地索引用户原话</label>
+        <button type="submit">授权目录</button>
+      </form>
+      <h2>已授权数据源</h2>
+      <div id="grants"></div>
+      <div class="actions">
+        <button id="scan" type="button">扫描 / 更新索引</button>
+        <button id="purge" type="button">清除全部索引和记忆</button>
+      </div>
+    </section>
+
+    <section id="explore" hidden>
+      <form id="search">
+        <label for="q">搜索工程名、来源或已授权原话</label>
+        <input id="q" placeholder="搜索">
+        <label class="inline"><input id="searchText" type="checkbox">查看原话</label>
+        <button type="submit">搜索</button>
+      </form>
+      <div id="results"></div>
+    </section>
+
+    <section id="knowledge" hidden>
+      <p>在授权的本地和外部数据中检索。语义检索需启动时配置本地 embedding 服务；未配置时使用全文和关系检索。</p>
+      <form id="contextSearch">
+        <label for="contextQ">问题 / 关键词</label>
+        <input id="contextQ" placeholder="例如：之前如何修复身份认证？">
+        <label for="contextScope">授权范围</label>
+        <select id="contextScope">
+          <option value="">全部已授权范围（本地工作台）</option>
+          <option value="local/personal">本机会话</option>
+        </select>
+        <label class="inline"><input id="contextText" type="checkbox">包含已授权正文</label>
+        <label class="inline"><input id="semantic" type="checkbox">使用已配置的本地语义模型</label>
+        <div class="actions">
+          <button type="submit">检索</button>
+          <button id="indexEmbeddings" type="button">建立语义索引</button>
+        </div>
+      </form>
+      <p id="coverage" class="muted"></p>
+      <div id="contextHits"></div>
+      <h2>证据与关系</h2>
+      <div id="contextDetail"></div>
+      <div id="contextGraph"></div>
+    </section>
+
+    <section id="evolution" hidden>
+      <p>从真实来源创建待审核候选。仅审核通过后才进入知识检索；源证据变化会使候选过期。此处不会自动安装 Skill 或修改 Bot。</p>
+      <form id="proposalForm">
+        <label for="proposalKind">知识类型</label>
+        <select id="proposalKind">
+          <option>Lesson</option>
+          <option>Problem</option>
+          <option>Decision</option>
+          <option>Solution</option>
+          <option>Knowledge</option>
+          <option>Skill</option>
+        </select>
+        <label for="proposalTitle">标题</label>
+        <input id="proposalTitle" required maxlength="500">
+        <label for="proposalBody">知识草稿（请核实）</label>
+        <textarea id="proposalBody" required maxlength="16000" rows="5"></textarea>
+        <label for="proposalEvidence">来源证据 ID（每行一个）</label>
+        <textarea id="proposalEvidence" required rows="3"></textarea>
+        <button type="submit">提交待审核候选</button>
+      </form>
+      <h2>审核台账</h2>
+      <div id="proposals"></div>
+    </section>
+
+    <section id="providers" hidden>
+      <p>只导入经过外部宿主授权并导出的 context.batch/1 文件。不会读取 Bot Studio 私有数据库，也不会自动连接当前正在升级的插件宿主。</p>
+      <form id="providerGrant">
+        <label for="providerName">Provider</label>
+        <input id="providerName" value="botstudio" required>
+        <label for="providerScope">Scope ID</label>
+        <input id="providerScope" required>
+        <label for="providerRevision">授权版本</label>
+        <input id="providerRevision" type="number" min="0" value="1" required>
+        <label class="inline"><input id="providerContent" type="checkbox">允许导入正文（敏感）</label>
+        <button type="submit">授权此范围</button>
+      </form>
+      <form id="providerImport">
+        <label for="batchFile">授权快照 / 增量 JSON 文件（≤ 8 MiB）</label>
+        <input id="batchFile" type="file" accept=".json,application/json" required>
+        <button type="submit">导入</button>
+      </form>
+      <h2>已连接范围</h2>
+      <div id="providerRows"></div>
+    </section>
+
+    <section id="report" hidden>
+      <div class="wrapped-panel" aria-labelledby="wrappedHeading">
+        <div class="wrapped-head">
+          <div class="wrapped-copy">
+            <h2 id="wrappedHeading">年度视觉报告</h2>
+            <p id="wrappedDisclaimer" class="muted" aria-live="polite">按本机日历统计</p>
+          </div>
+          <span id="wrappedScopeTag" class="wrapped-scope-tag">仅元数据 · 离线只读</span>
+        </div>
+
+        <form id="wrappedForm" class="wrapped-controls">
+          <div class="wrapped-field wrapped-year">
+            <label for="wrappedYear">报告年份</label>
+            <select id="wrappedYear" name="year" disabled></select>
+          </div>
+          <div class="wrapped-field">
+            <label for="wrappedTheme">报告主题</label>
+            <select id="wrappedTheme" name="theme">
+              <option value="toybox" selected>漫游手账 (toybox)</option>
+              <option value="aurora">极光年轮 (aurora)</option>
+              <option value="dusk">暮色云海 (dusk)</option>
+              <option value="swiss">瑞士撞色 (swiss)</option>
+              <option value="celadon">东方青绿 (celadon)</option>
+              <option value="paper">纸艺 Bento (paper)</option>
+            </select>
+          </div>
+          <div class="wrapped-field wrapped-field-name">
+            <label for="wrappedName">署名（可选）</label>
+            <input id="wrappedName" name="name" maxlength="18" placeholder="例如：Harzva">
+          </div>
+          <div class="wrapped-actions" role="group" aria-label="年度报告操作">
+            <button id="wrappedGenerate" type="submit" class="primary-cta" aria-describedby="wrappedStateNote" disabled>生成并预览报告</button>
+            <button id="wrappedDownload" type="button" disabled>下载只读 HTML</button>
+          </div>
+          <div class="wrapped-commands">
+            <label class="inline" for="wrappedCommands">
+              <input type="checkbox" id="wrappedCommands" name="includeCommands" aria-describedby="wrappedCommandNote" disabled>
+              加入编程语言榜
+            </label>
+            <span id="wrappedCommandNote" class="muted"></span>
+          </div>
+        </form>
+
+        <div id="wrappedPreviewShell" class="wrapped-preview-shell">
+          <div id="wrappedEmpty" class="wrapped-state" role="status" aria-live="polite">
+            <p id="wrappedStateTitle" class="wrapped-state-title">正在读取年份…</p>
+            <p id="wrappedStateNote" class="muted">年报只在本机生成。</p>
+          </div>
+          <iframe
+            id="wrappedFrame"
+            class="wrapped-preview-frame"
+            title="Context Wrapped 年度视觉报告只读预览"
+            sandbox="allow-scripts"
+            hidden
+          ></iframe>
+        </div>
+      </div>
+
+      <div id="summary"></div>
+    </section>
+
+    <section id="memory" hidden>
+      <p>只保存人工确认且有来源证据的记忆。可以从搜索结果添加。</p>
+      <div id="memories"></div>
+    </section>
+
+    <section id="pack" hidden>
+      <form id="packForm">
+        <label for="packQuery">任务关键词</label>
+        <input id="packQuery" required>
+        <label for="project">工程 ID（可选，从统计页或星系获取）</label>
+        <input id="project">
+        <label for="budget">体积上限（字节）</label>
+        <input id="budget" type="number" value="16000" min="512" max="128000" required>
+        <label class="inline"><input id="packText" type="checkbox">包含已授权原话（仍需人工脱敏检查）</label>
+        <button type="submit">生成预览</button>
+      </form>
+      <pre id="packOutput"></pre>
+      <button id="download" type="button" disabled>下载 JSON</button>
+    </section>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

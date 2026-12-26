@@ -4,7 +4,10 @@ import os from 'node:os';
 import {createHash,randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import * as context from './context-store.mjs';
+import {commandStats} from './command-ranking.mjs';
+import {annualReport,reportYear} from './annual-report.mjs';
 import * as local from './local-projection.mjs';
+import {buildGalaxyData,buildEmptyGalaxy,validateGalaxyOptions} from './galaxy-data.mjs';
 
 const digest = s => createHash('sha256').update(s).digest('hex');
 const inside = (a,b) => {const r=path.relative(a,b);return r==='' || (!path.isAbsolute(r)&&r!=='..'&&!r.startsWith('..'+path.sep));};
@@ -141,10 +144,39 @@ export class Studio {
       }finally{db.close();}
     });
   }
-  async report(){
+  // Preview URLs must also expire on a grant change or purge from another
+  // process. The files are replaced atomically. Never put the stamp in URLs.
+  async previewStamp(){
+    const stamps=await Promise.all(['grants.json','view.sqlite'].map(async name=>{
+      try{
+        const file=await fs.lstat(path.join(this.home,name),{bigint:true});
+        return [file.dev,file.ino,file.birthtimeNs,file.mtimeNs].join(':');
+      }catch(e){if(e.code==='ENOENT')return '-';throw e;}
+    }));
+    return stamps.join('/');
+  }
+  async report({year,annual=false,includeCommands=false}={}){
+    if(typeof includeCommands!=='boolean')throw Error('Invalid command ranking option');
+    reportYear(year);
     return this.withLock(async()=>{
       const db=await this.database();
-      try{return {sessions:db.prepare('SELECT COUNT(*) AS n,COALESCE(SUM(users),0) AS userInputs FROM sessions').get(),sources:db.prepare('SELECT source,COUNT(*) AS sessions,SUM(users) AS userInputs FROM sessions GROUP BY source ORDER BY sessions DESC').all(),projects:db.prepare('SELECT project,project_id,COUNT(*) AS sessions,SUM(users) AS userInputs FROM sessions GROUP BY project_id,project ORDER BY sessions DESC LIMIT 100').all(),months:db.prepare('SELECT substr(first_at,1,7) AS month,COUNT(*) AS sessions FROM sessions WHERE first_at IS NOT NULL GROUP BY month ORDER BY month').all()};}finally{db.close();}
+      try{
+        if(annual||year!==undefined||includeCommands){
+          const report=annualReport(db,year);
+          const {sources}=await this.config();
+          const group=local.scanPlan(db,sources).find(plan=>plan.content&&plan.since);
+          return {...report,...commandStats(db,group?.key,report.year,includeCommands)};
+        }
+        return {sessions:db.prepare('SELECT COUNT(*) AS n,COALESCE(SUM(users),0) AS userInputs FROM sessions').get(),sources:db.prepare('SELECT source,COUNT(*) AS sessions,SUM(users) AS userInputs FROM sessions GROUP BY source ORDER BY sessions DESC').all(),projects:db.prepare('SELECT project,project_id,COUNT(*) AS sessions,SUM(users) AS userInputs FROM sessions GROUP BY project_id,project ORDER BY sessions DESC LIMIT 100').all(),months:db.prepare('SELECT substr(first_at,1,7) AS month,COUNT(*) AS sessions,SUM(users) AS userInputs FROM sessions WHERE first_at IS NOT NULL GROUP BY month ORDER BY month').all()};}finally{db.close();}
+    });
+  }
+  async galaxy(opts={}){
+    const valid=validateGalaxyOptions(opts);
+    return this.withLock(async()=>{
+      const p=path.join(this.home,'view.sqlite');
+      if(!await exists(p))return buildEmptyGalaxy(valid);
+      const db=await this.database();
+      try{context.ensureLocal(db);return buildGalaxyData(db,valid);}finally{db.close();}
     });
   }
   async memoryAdd({evidence,text}){
@@ -175,6 +207,14 @@ export class Studio {
   async contextProposalHistory(id){return this.withContext(db=>context.proposalHistory(db,id));}
   async contextEditProposal(edit){return this.withContext(db=>context.editProposal(db,edit));}
   async contextReview(review){return this.withContext(db=>context.review(db,review),{create:true});}
+  async reflectConsolidate(opts={}){return this.withContext(db=>context.reflectConsolidate(db,opts),{create:true});}
+  async reflectObservations(opts={}){return this.withContext(db=>context.reflectObservations(db,opts),{create:true});}
+  async reflectConflicts(opts={}){return this.withContext(db=>context.reflectConflicts(db,opts),{create:true});}
+  async reflectResolveConflict(args={}){return this.withContext(db=>context.reflectResolveConflict(db,args),{create:true});}
+  async reflectDirectives(opts={}){return this.withContext(db=>context.reflectDirectives(db,opts),{create:true});}
+  async reflectMentalModels(opts={}){return this.withContext(db=>context.reflectMentalModels(db,opts),{create:true});}
+  async reflectRebuildModels(opts={}){return this.withContext(db=>context.reflectRebuildModels(db,opts),{create:true});}
+  async reflectExportDirectives(outDir,opts={}){return this.withContext(db=>context.reflectExportDirectives(db,outDir,opts),{create:true});}
   async contextBundle(q,opts={}){
     const maxBytes=bounded(opts.maxBytes,512,128000,16000);
     const found=await this.contextSearch(q,{...opts,limit:50});
