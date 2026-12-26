@@ -51,12 +51,14 @@ test('year-scoped reports isolate sessions, inputs, sources, projects and calend
   const current = await studio.report({ year: 2026 });
   assert.deepEqual({ ...current.sessions }, { n: 2, userInputs: 5 });
   assert.deepEqual(counts(current.sources, 'source'), [['codex', 2, 5]]);
+  assert.deepEqual(current.projectDistribution,[0,2,0,0]);
   assert.deepEqual(counts(current.projects, 'project'), [['orchid-new', 1, 2], ['orchid-shared', 1, 3]]);
   assert.deepEqual(current.months.map(m => [m.month, m.sessions]), [['2026-01', 1], ['2026-03', 1]]);
 
   const previous = await studio.report({ year: 2025 });
   assert.deepEqual({ ...previous.sessions }, { n: 3, userInputs: 4 });
   assert.deepEqual(counts(previous.sources, 'source'), [['claude', 3, 4]]);
+  assert.deepEqual(previous.projectDistribution,[1,1,0,0]);
   assert.deepEqual(counts(previous.projects, 'project'), [['orchid-old', 2, 3], ['orchid-shared', 1, 1]]);
   assert.deepEqual(previous.months.map(m => [m.month, m.sessions]), [['2025-03', 1], ['2025-12', 2]]);
   assert.deepEqual({ ...(await studio.report()).sessions }, { n: 5, userInputs: 9 });

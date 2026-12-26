@@ -1,4 +1,4 @@
-"""Build, inspect and combine only the expected alpha.7 npm archives. Run from repo root."""
+"""Build, inspect and combine only the expected alpha.8 npm archives. Run from repo root."""
 import base64
 import hashlib
 import json
@@ -12,7 +12,7 @@ import tarfile
 
 CLI = 'contextstudio'
 SDK = CLI + '-kernel'
-VERSION = '0.2.0-alpha.7'
+VERSION = '0.2.0-alpha.8'
 ABI = '0.1.1'
 TARGETS = {
     'darwin-arm64': ('macos-15', 'aarch64-apple-darwin'),
@@ -50,7 +50,7 @@ SHARED = {
         package.json README.md LICENSE THIRD_PARTY_NOTICES.txt bin/contextstudio-kernel.cjs
         lib/index.cjs lib/index.mjs lib/resolve.cjs adapters/botstudio.cjs'''.split()),
 }
-SUMS = 'SHA256SUMS.alpha.7'
+SUMS = 'SHA256SUMS.alpha.8'
 LOCK = Path('crates/kernel/Cargo.lock')
 NOTICES = 'THIRD_PARTY_NOTICES.txt'
 NPM = 'npm.cmd' if os.name == 'nt' else 'npm'

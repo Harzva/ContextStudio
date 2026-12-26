@@ -5,7 +5,7 @@ function accents(id) {
     case 'agents':
       return steps(D.agents.length, Math.min(0.23, 3 / Math.max(1, D.agents.length)), 0.66);
     case 'projects':
-      return steps(Math.max(D.portfolio.rows.length, 1), 0.31, 0.8);
+      return steps(Math.max(projectRows().length || D.portfolio.distribution?.length || 1, 1), 0.31, 0.8);
     case 'clock':
       return steps(24, 0.092, 0.56);
     case 'lengths':
@@ -64,6 +64,14 @@ function accentStamp(label, at, width = 440, y = 1095) {
   drawAt(360, y, -0.032, k, k, () => cap(label, 0, 0, width, RED, INK, 30));
   burst(at, 360, y, 190, [INK, RED, ASH], 13, 0.48);
 }
+const movieMarks = new Map();
+function drawBrand(name, left, center, size, at) {
+  const image = movieMarks.get(name);
+  if (!image) return;
+  // Use the same entrance clock as the counter and its sound.
+  const edge = size * (0.72 + 0.28 * spring(t, at, 0.36));
+  c.drawImage(image, left + (size - edge) / 2, center - edge / 2, edge, edge);
+}
 function agentScene() {
   const agents = D.agents,
     n = agents.length,
@@ -80,24 +88,60 @@ function agentScene() {
     star(248, -60, 18, RED, t * 0.37);
     star(-226, 46, 13, INK, -t * 0.41);
   });
-  const gap = Math.min(102, 502 / rows);
-  const y0 = 580 + (502 - (rows - 1) * gap) / 2;
+  const spacious = n <= 3;
+  const gap = Math.min(n === 2 ? 196 : spacious ? 166 : 112, 505 / rows);
+  const y0 = (n < 3 ? 552 : 575) + (500 - (rows - 1) * gap) / 2;
   agents.forEach(({ name, count }, i) => {
-    const x = pair ? 42 + 327 * Math.floor(i / rows) : 68;
+    const x = pair ? 38 + 332 * Math.floor(i / rows) : 58;
     const y = y0 + (i % rows) * gap;
-    const w = pair ? 309 : 584,
-      k = out(prog(t, start[i], 0.5)),
+    const w = pair ? 312 : 604;
+    const k = out(prog(t, start[i], 0.5)),
       hi = i === 0;
     fade(k, () => {
-      const dy = y + 21 * (1 - k);
-      txt(name, x, dy - 12, pair ? 26 : 32, hi ? RED : INK, hi ? 830 : 645, 'left', w * (pair ? 0.71 : 0.77));
-      txt(num(count * k), x + w, dy - 12, pair ? 25 : 31, hi ? RED : ASH, 730, 'right', w * 0.27);
-      rr(x, dy + 12, w, 7, 3, RULE);
-      rr(x, dy + 12, Math.max(4, (w * count) / lead.count) * k, 7, 3, hi ? RED : INK);
+      const dy = y + 18 * (1 - k);
+      const size = spacious ? 89 : pair ? Math.min(43, gap - 9) : Math.min(62, gap - 12);
+      const inset = movieMarks.has(name) ? size + (spacious ? 22 : pair ? 10 : 16) : 0;
+      const left = x + inset,
+        span = w - inset;
+      const baseline = dy - (spacious ? 22 : 11);
+      const numberWidth = pair ? 78 : spacious ? 174 : 159;
+      drawBrand(name, x, dy + (spacious ? 8 : -6), size, start[i]);
+      txt(
+        name,
+        left,
+        baseline,
+        spacious ? 38 : pair ? 26 : 32,
+        hi ? RED : INK,
+        hi ? 830 : 675,
+        'left',
+        span - numberWidth - 10,
+      );
+      txt(
+        num(count * k),
+        x + w,
+        baseline,
+        spacious ? 39 : pair ? 25 : 31,
+        hi ? RED : ASH,
+        755,
+        'right',
+        numberWidth,
+      );
+      const bar = dy + (spacious ? 11 : 12);
+      const thickness = spacious ? 9 : 6;
+      rr(left, bar, span, thickness, 3, RULE);
+      rr(left, bar, Math.max(4, (span * count) / lead.count) * k, thickness, 3, hi ? RED : INK);
+      if (spacious) {
+        fade(out(prog(t, start[i] + 0.18, 0.29)), () => {
+          txt('占全年输入 ' + pct(count, D.total), left, dy + 48, 25, ASH, 570, 'left', span);
+        });
+      }
     });
   });
   const win = start.at(-1) + 0.62;
-  accentStamp(lead.name + '  ·  ' + pct(lead.count, D.total) + ' 的输入', win, 482, 1120);
+  const stamp = spacious
+    ? '年度搭档  ·  ' + lead.name
+    : lead.name + '  ·  ' + pct(lead.count, D.total) + ' 的输入';
+  accentStamp(stamp, win, 482, 1120);
   bottom('只统计这一年有输入记录的智能体。');
 }
 function folderIcon(x, y, z, color) {
@@ -117,10 +161,46 @@ function folderIcon(x, y, z, color) {
     line(-29, 6, -1, 6, color, 4);
   });
 }
+function projectRows() {
+  return D.portfolio.named && cut.includeProjects !== false ? D.portfolio.rows : [];
+}
+// Size the name against the final number so it stays still as the counter rolls.
+const projectCaptions = new WeakMap();
+function projectCaption(row) {
+  if (projectCaptions.has(row)) return projectCaptions.get(row);
+  c.font = '785 34px ' + latin;
+  const width = Math.min(492, 574 - Math.min(159, c.measureText(num(row.inputs)).width));
+  const { name } = row;
+  c.font = '735 34px ' + latin;
+  let lines = [name];
+  if (c.measureText(name).width > width * 1.2) {
+    c.font = '735 28px ' + latin;
+    let cost = Infinity;
+    for (let i = 1; i < name.length; i++) {
+      const a = name.slice(0, i),
+        b = name.slice(i);
+      const size = Math.max(c.measureText(a).width, c.measureText(b).width);
+      // Prefer word breaks. Keep each separator and the entire original name.
+      const penalty = /[_. -]$/.test(a) ? 0 : 52;
+      if (size + penalty < cost) {
+        cost = size + penalty;
+        lines = [a, b];
+      }
+    }
+  }
+  const layout = { width, lines };
+  projectCaptions.set(row, layout);
+  return layout;
+}
 function projectScene() {
-  const { count, rows, named } = D.portfolio,
+  const { count, distribution } = D.portfolio,
+    rows = projectRows(),
+    named = rows.length > 0,
     starts = accents('projects');
-  pageTitle('这一年，我做过什么？', named ? '我的几个代表项目' : '输入分布在哪些工程里？');
+  pageTitle(
+    named ? '这一年，我做过什么？' : '这一年，做得有多深？',
+    named ? '我的几个代表项目' : distribution ? '按每个工程的输入次数分组' : '这一年留下的工程足迹',
+  );
   const k = spring(t, 0.31, 0.51);
   drawAt(360, 436, 0, k, k, () => {
     folderIcon(-219, -4, 1.28, RED);
@@ -128,7 +208,44 @@ function projectScene() {
     txt('条工程记录', 236, 20, 28, INK, 720, 'center', 158);
   });
   line(52, 529, 668, 529, INK, 3);
-  txt(named ? '工程' : '工程序号', 58, 578, 24, ASH, 640, 'left');
+  if (!named) {
+    if (distribution) {
+      txt('每个工程的输入次数', 58, 578, 24, ASH, 640, 'left');
+      txt('工程记录数', 658, 578, 24, ASH, 640, 'right');
+      const labels = ['1 次', '2 – 9 次', '10 – 49 次', '至少 50 次'];
+      const high = Math.max(...distribution),
+        best = distribution.indexOf(high);
+      distribution.forEach((n, i) => {
+        const at = starts[i],
+          y = 670 + 106 * i,
+          col = i === best ? RED : INK;
+        const e = out(prog(t, at, 0.54));
+        fade(e, () => {
+          txt(labels[i], 57, y - 13, 33, col, 735, 'left');
+          txt(num(n * e), 658, y - 13, 34, col, 785, 'right');
+          rr(57, y + 15, 600, 9, 4, RULE);
+          if (n) rr(57, y + 15, Math.max(3, (600 * n) / high) * e, 9, 4, col);
+        });
+      });
+      accentStamp(
+        '输入至少 10 次的工程  ·  ' + num(distribution[2] + distribution[3]) + ' 条',
+        starts[3] + 0.7,
+        534,
+        1115,
+      );
+      bottom('同一项目可能对应多条工程记录。');
+    } else {
+      cat(360, 778 + 13 * Math.sin(2 * t), 294, 'toolbox', 0.08 * Math.sin(t * 2));
+      const show = out(prog(t, starts[0], 0.51));
+      fade(show, () => {
+        txt(num(D.total * show) + ' 次输入', 360, 1008, 50, INK, 820);
+        txt(num(D.sessions) + ' 场对话  ·  ' + num(D.days) + ' 个活跃日', 360, 1096, 30, ASH, 660);
+      });
+      bottom('这份年报只展示工程总数。');
+    }
+    return;
+  }
+  txt('工程名称', 58, 578, 24, ASH, 640, 'left');
   txt('输入次数', 658, 578, 24, ASH, 640, 'right');
   const step = Math.min(107, 504 / Math.max(1, rows.length));
   rows.forEach((r, i) => {
@@ -137,17 +254,18 @@ function projectScene() {
     const col = i ? INK : RED;
     fade(e, () => {
       const x = 56 - 58 * (1 - e);
-      txt(named ? r.name : '工程 ' + pad(i + 1), x, y - 13, 34, col, 735, 'left', 421);
+      const { width, lines } = projectCaption(r);
+      if (lines.length === 1) txt(lines[0], x, y - 13, 34, col, 735, 'left', width);
+      else {
+        txt(lines[0], x, y - 31, 28, col, 735, 'left', width);
+        txt(lines[1], x, y - 1, 28, col, 735, 'left', width);
+      }
       txt(num(r.inputs * out(prog(t, starts[i], 0.53))), 656, y - 13, 34, col, 785, 'right', 159);
       rr(57, y + 21, 598, 6, 3, RULE);
       rr(57, y + 21, ((598 * r.inputs) / rows[0].inputs) * out(prog(t, starts[i], 0.63)), 6, 3, col);
     });
   });
-  if (!rows.length) {
-    cat(360, 812 + 13 * Math.sin(2 * t), 304, 'toolbox', 0.08 * Math.sin(t * 2));
-    txt('这一页，只留下工程总数。', 360, 1076, 30, INK, 680);
-  }
-  bottom(named ? '按工程记录统计，图中为部分代表项目。' : '分享版已隐藏工程名。');
+  bottom('仅显示工程短名，按输入次数排序。');
 }
 function clockScene() {
   const h = D.hours,
@@ -333,9 +451,11 @@ function usageScene() {
     const y = y0 + i * Math.min(97, 502 / families.length);
     const rise = out(prog(t, times[i], 0.59));
     fade(rise, () => {
-      txt(r.name, 56, y, 31, i ? INK : RED, 750, 'left', 183);
-      rr(252, y - 12, 270, 24, 4, RULE);
-      rr(252, y - 12, (rise * 270 * r.count) / families[0].count, 24, 4, i ? ASH : RED);
+      const left = movieMarks.has(r.name) ? 116 : 56;
+      drawBrand(r.name, 55, y, 46, times[i]);
+      txt(r.name, left, y, 31, i ? INK : RED, 750, 'left', 274 - left);
+      rr(293, y - 12, 231, 24, 4, RULE);
+      rr(293, y - 12, (rise * 231 * r.count) / families[0].count, 24, 4, i ? ASH : RED);
       txt(num(rise * r.count) + ' 场', 660, y, 30, INK, 700, 'right', 124);
     });
   });

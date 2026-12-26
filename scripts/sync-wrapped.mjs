@@ -27,6 +27,10 @@ function extract(start,stop) {
   if(i<0||j<i)throw Error('Unexpected Context Wrapped vocabulary');
   return insights.slice(i,j).replace(/^  /gm,'');
 }
+// The movie's two-line layout can fit longer basenames. Adapt only the
+// length bound in this derived file, retaining all other upstream filters.
+const projectRules = extract('const PROJECT_ALLOW_RE =','const PROJECT_DIR_PATTERNS =');
+if (!projectRules.split('\n')[0].includes('{0,31}')) throw Error('Unexpected project name limit');
 const vocabulary = [
   '// Generated from Context Wrapped '+version+' local/insights.js (MIT, see ../LICENSE).',
   '// Run scripts/sync-wrapped.mjs to regenerate.',
@@ -34,7 +38,8 @@ const vocabulary = [
   extract('const tools =','const familyIndex ='),
   extract('const domains =','const wordGroups ='),
   extract('const lexicon =','const kwSet ='),
-  extract('const PROJECT_ALLOW_RE =','const PROJECT_DIR_PATTERNS ='),
+  '// Movie captions allow 48 characters. The original report still uses 32.',
+  projectRules.replace('{0,31}', '{0,47}'),
   extract('const keys =','function cloud('),
   extract('const mask =','function classify('),
   'export { domains, intents, keywords, lexicon, mask, models, sanitizeProject, tools, topics };','',

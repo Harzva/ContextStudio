@@ -72,10 +72,14 @@ export function annualReport(db, requestedYear) {
     }
   }
   for (const n of sizes.values()) depth[n===1 ? 0 : n<=5 ? 1 : n<=20 ? 2 : 3]++;
+  const projectDistribution = [0,0,0,0];
+  for(const {userInputs:n} of projects.values()) {
+    projectDistribution[n===1 ? 0 : n<10 ? 1 : n<50 ? 2 : 3]++;
+  }
   const ranked = map => [...map.values()].sort((a,b) => b.sessions-a.sessions || b.userInputs-a.userInputs);
   return {
     year, availableYears, sessions: { n:sizes.size, userInputs }, estimatedInputs,
-    projectCount: projects.size, sources: ranked(sources), projects: ranked(projects).slice(0,100),
+    projectCount: projects.size, projectDistribution, sources: ranked(sources), projects: ranked(projects).slice(0,100),
     months: [...months.values()], daily, hours, depth, longest, granularity:'day',
   };
 }

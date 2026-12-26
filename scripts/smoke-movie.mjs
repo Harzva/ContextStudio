@@ -25,7 +25,7 @@ try {
     Array.from({ length: i ? 2 : 8 }, (_, j) => ({
       type: 'user',
       sessionId: 'synthetic',
-      cwd: '/fiction/ProjectNeverShared',
+      cwd: '/fiction/CalendarApp',
       timestamp: new Date(year, i ? 0 : 1, i ? 1 : 29, 13, j).toISOString(),
       message: { role: 'user', content: (i ? '看看' : '继续') + ' ' + marker },
     })),
@@ -33,6 +33,10 @@ try {
   await writeFile(
     join(dir, 'fixture.jsonl.zst'),
     zstdCompressSync(Buffer.from(rows.map((x) => JSON.stringify(x)).join('\n') + '\n')),
+  );
+  await writeFile(
+    join(dir, 'second.jsonl'),
+    JSON.stringify({ ...rows.at(-1), sessionId: 'another', cwd: '/fiction/ProjectNeverShared' }) + '\n',
   );
   await studio.add(dir, { content: true });
   await studio.scan();
@@ -55,6 +59,10 @@ try {
       assert.ok(await page.locator(sel).isHidden());
   };
   await idle();
+  assert.ok(await page.locator('#movieNames').isChecked());
+  assert.equal(await page.locator('#movieExamples').innerText(), 'CalendarApp · ProjectNeverShared');
+  await page.uncheck('#movieNames');
+  assert.doesNotMatch(await page.locator('#movieExamples').innerText(), /ProjectNeverShared/);
   await page.click('#movieEdit');
   await page.waitForSelector('dialog.film-editor');
   assert.equal(await page.locator('.fe-scenes input').count(), 0);
@@ -72,6 +80,9 @@ try {
   await job();
   await page.selectOption('#wrappedYear', '2024');
   await idle();
+  assert.ok(!(await page.locator('#movieNames').isChecked()));
+  await page.check('#movieNames');
+  assert.equal(await page.locator('#movieExamples').innerText(), 'CalendarApp');
   await page.check('#wrappedCommands');
   await page.fill('#wrappedName', 'Demo');
   const pending = page.waitForEvent('download', { timeout: 180000 });
@@ -101,7 +112,10 @@ try {
   const html = await readFile(file, 'utf8');
   assert.ok(!html.includes(secret));
   assert.doesNotMatch(html, /SyntheticPrivateMemo|ProjectNeverShared/);
-  const { year, byline, ranking, active } = JSON.parse(html.match(/const D=(.*?),S=\{/)[1]);
+  const { year, byline, ranking, active, portfolio } = JSON.parse(html.match(/const D=(.*?),S=\{/)[1]);
+  assert.ok(portfolio.named);
+  assert.deepEqual(portfolio.rows, [{ name: 'CalendarApp', inputs: 8 }]);
+  assert.deepEqual(portfolio.distribution, [0, 1, 0, 0]);
   assert.deepEqual(
     { year, byline, ranking, active },
     {
@@ -117,10 +131,32 @@ try {
     if (/^https?:/i.test(r.url())) errors.push('network');
   });
   await offline.goto(pathToFileURL(file).href);
+  await offline.waitForFunction(
+    () => D.agents.length && D.agents.every((a) => movieMarks.has(a.name)),
+    null,
+    { timeout: 5000 },
+  );
+  const renderedMarks = await offline.evaluate(() => {
+    const icons = D.agents.map((row) => movieMarks.get(row.name));
+    const seen = new Set();
+    const draw = c.drawImage;
+    try {
+      c.drawImage = function (image, ...rest) {
+        if (icons.includes(image) && image instanceof HTMLCanvasElement && image.width === 160)
+          seen.add(image);
+        return draw.call(this, image, ...rest);
+      };
+      filmFrame(montage.chapters.find((ch) => ch.id === 'agents').end - 0.6);
+    } finally {
+      c.drawImage = draw;
+      filmFrame(3.42);
+    }
+    return icons.every((img) => seen.has(img));
+  });
+  assert.ok(renderedMarks);
+
   assert.deepEqual(
-    await offline.evaluate(() =>
-      [0, 1, 30, 25000, 99970, 99999, 100000].map((n) => pct(n, 100000)),
-    ),
+    await offline.evaluate(() => [0, 1, 30, 25000, 99970, 99999, 100000].map((n) => pct(n, 100000))),
     ['0%', '<0.01%', '0.03%', '25%', '99.97%', '>99.99%', '100%'],
   );
   const timing = await offline.evaluate(() => ({
@@ -150,6 +186,11 @@ try {
   // can be cut down, with pictures, without contacting Studio or a server.
   await offline.click('#customize');
   assert.equal(await offline.locator('.fe-studio').count(), 0);
+  assert.ok(await offline.getByLabel('显示工程短名').isChecked());
+  await offline.getByLabel('显示工程短名').uncheck();
+  await offline.click('.fe-apply');
+  await offline.waitForFunction(() => cut.includeProjects === false && projectRows().length === 0);
+  await offline.click('#customize');
   assert.equal(await offline.locator('.fe-scenes input').count(), 0);
   await offline.click('.fe-presets [value=short]');
   assert.match(await offline.locator('.fe-apply').innerText(), /6 幕.*32 秒/);
@@ -174,6 +215,22 @@ try {
     mimeType: 'image/png',
     buffer: Buffer.from(pixel, 'base64'),
   };
+  // Replacement uses the same user gesture as the workbench. File names are never labels.
+  await offline.click('.fe-icons summary');
+  const choose = async (file) => {
+    const picker = offline.waitForEvent('filechooser');
+    await offline.locator('.fe-icon-list button').first().click();
+    await (await picker).setFiles(file);
+  };
+  await choose({ name: 'not-an-icon.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
+  await offline.waitForSelector('.fe-error:not(:empty)');
+  assert.equal(await offline.locator('.fe-icon-list img').count(), 0);
+  await choose(picture);
+  await offline.waitForSelector('.fe-icon-list img');
+  await offline.locator('.fe-icon-list button').nth(1).click();
+  assert.equal(await offline.locator('.fe-icon-list img').count(), 0);
+  await choose(picture);
+  await offline.waitForSelector('.fe-icon-list img');
   await offline.setInputFiles('.fe-picker', Array(7).fill(picture));
   await offline.waitForSelector('.fe-error:not(:empty)');
   assert.equal(await offline.locator('.fe-strip img').count(), 0);
@@ -185,6 +242,18 @@ try {
   await offline.fill('.fe-strip input', '合成示例');
   await offline.click('.fe-apply');
   await offline.waitForFunction(() => names.length === 4 && calendarIndex < 0);
+  assert.ok(
+    await offline.evaluate(() => {
+      const img = movieMarks.get(D.agents[0].name);
+      return (
+        img instanceof Image &&
+        img.naturalWidth === 160 &&
+        img.naturalHeight === 160 &&
+        cut.icons[D.agents[0].name] === img.src &&
+        !JSON.stringify(cut.icons).includes('private-filename')
+      );
+    }),
+  );
   const custom = await offline.evaluate(() => ({
     chapters: montage.chapters.map((ch) => ch.id),
     duration: S.duration,
@@ -229,6 +298,8 @@ try {
     await button.tap();
   };
   await narrow.waitForSelector('#movieGenerate:enabled');
+  await tap('#movieNames');
+  assert.ok(!(await narrow.locator('#movieNames').isChecked()));
   await tap('#movieGenerate');
   await narrow.waitForSelector('#movieMessage[data-error=true]');
   assert.ok(await narrow.locator('#movieDownload').isHidden());
@@ -242,7 +313,8 @@ try {
     ranking: empty,
     total,
   } = JSON.parse((await readFile(archived, 'utf8')).match(/const D=(.*?),S=\{/)[1]);
-  assert.deepEqual([chosen, empty, total], [2025, [], 2]);
+  assert.deepEqual([chosen, empty, total], [2025, [], 3]);
+  assert.doesNotMatch(await readFile(archived, 'utf8'), /ProjectNeverShared|工程序号|CalendarApp/);
   await narrow.close();
   await studio.remove(dir);
   await page.click('#movieDownload');

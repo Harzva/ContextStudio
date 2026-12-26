@@ -12,3 +12,9 @@ The player is an offline, self-contained Canvas and Web Audio composition. It us
 | webm-muxer@5.1.4 | build/webm-muxer.js | sha512-ditzgFVFbfqPaugkIr4mGhAdob5K9HY6Rzlh7TRsA368yA1sp/m5O7nQCcMLdgFDeNGtFPg8B+MeXLtpzKWX6Q== |
 
 To verify, run npm pack with --ignore-scripts and each exact package version, compare the integrity value, then compare the bytes of build/*.js and LICENSE. The upstream author superseded both packages with Mediabunny. Recheck muxing, timing and the offline release allowlist before changing versions.
+
+## Ranking artwork
+
+ContextStudio draws its own letter tabs on a canvas with system fonts. They are simple labels for recorded tools and model families. This package contains no third-party product logo files, trademark artwork packs, icon CDN links or icon downloads. The product names are used to describe reported activity. No sponsorship or endorsement is implied.
+
+Images can be chosen explicitly in the editor. Only select images you have permission to use and share. Neither a report nor a URL supplies icons. Selected images are decoded and rasterized locally, then embedded only for rankings included in the export. Images in a downloaded HTML file stay in that original file even if hidden in a subsequent video.

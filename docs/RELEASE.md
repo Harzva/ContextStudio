@@ -1,8 +1,8 @@
 # Release gates
 
-## 0.2.0-alpha.7 · Private GitHub prerelease
+## 0.2.0-alpha.8 · Private GitHub prerelease
 
-The CLI requires `contextstudio-kernel@0.1.1` and one matching 0.1.1 native package. The [package workflow](../.github/workflows/package.yml) assembles one candidate containing seven tarballs, `SHA256SUMS.alpha.7` and `manifest.json`. Keep this prerelease within the private repository. Public distribution, npm publication and visibility changes require separate approval. The workflow never publishes packages.
+The CLI requires `contextstudio-kernel@0.1.1` and one matching 0.1.1 native package. The [package workflow](../.github/workflows/package.yml) assembles one candidate containing seven tarballs, `SHA256SUMS.alpha.8` and `manifest.json`. Keep this prerelease within the private repository. Public distribution, npm publication and visibility changes require separate approval. The workflow never publishes packages.
 
 Use the exact source revision and Actions run recorded in the release notes. Confirm the run completed for macOS arm64/x64, Linux musl arm64/x64 and Windows x64. Review the Windows ACL report, the signature checks and the upgrade results. An unsigned package can pass CI. Report any missing publisher signatures explicitly.
 
@@ -16,7 +16,7 @@ Set `GITHUB_RUN_ID` to the trusted Actions run ID. Verify the artifact digest ag
 
 ```sh
 export GITHUB_RUN_ID
-gh run download "${GITHUB_RUN_ID:?Set the verified Actions run ID}" --name contextstudio-0.2.0-alpha.7 --dir candidate
+gh run download "${GITHUB_RUN_ID:?Set the verified Actions run ID}" --name contextstudio-0.2.0-alpha.8 --dir candidate
 python3 scripts/release.py verify candidate
 python3 scripts/release.py dry-run candidate
 node scripts/smoke-install.mjs candidate fixtures
@@ -35,10 +35,11 @@ Use synthetic fixtures and explicit package allowlists. Keep credentials, privat
 2. Install the new CLI, SDK and matching native package together in a fresh project. Test an isolated copy first. Check grants, metadata restrictions, external revision watermarks, search, memory and review history. A new parser may refresh existing cache entries. Grant archived directories explicitly. If an archive fails to decode, repair the source and retry the scan. Review any changed evidence before approving a replacement.
 3. To roll back, stop writers again and move upgraded state aside. Reconcile any revocations, grants and edits made after the backup. Restore the verified backup into an empty private directory. Run the old CLI and kernel only on the restored copy. Verify SQLite integrity, source visibility, search and review history before resuming.
 
-Rehearse with separate, verified release directories. Each needs its CLI, SDK, host tarball and corresponding SHA-256 list. The first argument is always the new alpha.7 directory (kernel 0.1.1). The second is the previous release (kernel 0.1.1 for alpha.6 and alpha.5, 0.1.0 for alpha.4 and alpha.2). The default starting version is alpha.6.
+Rehearse with separate, verified release directories. Each needs its CLI, SDK, host tarball and corresponding SHA-256 list. The first argument is always the new alpha.8 directory (kernel 0.1.1). The second is the previous release (kernel 0.1.1 for alpha.7, alpha.6 and alpha.5, 0.1.0 for alpha.4 and alpha.2). The default starting version is alpha.7.
 
 ```sh
-node scripts/verify-migration.mjs candidate previous-alpha6
+node scripts/verify-migration.mjs candidate previous-alpha7
+node scripts/verify-migration.mjs candidate previous-alpha6 alpha.6
 node scripts/verify-migration.mjs candidate previous-alpha5 alpha.5
 node scripts/verify-migration.mjs candidate previous-alpha4 alpha.4
 ```
@@ -55,11 +56,13 @@ To test a clean install with a local copy of Playwright, desktop Chrome and ffpr
 node scripts/smoke-movie.mjs /path/to/node_modules/contextstudio
 ```
 
+Test the icon editor with a locally generated synthetic PNG. Exercise the default index tabs, replacement, reset, a rejected SVG and deselection of an entire ranking. Verify that no third-party logos, account files or previous personal reports appear in the Git tree, npm contents, quickstart bundle or synthetic release examples. See [the artwork inventory](MOVIE-ARTWORK.md).
+
 ## Before public distribution
 
 - Confirm the reviewed revision, trusted run and intended audience. Keep the exact tested tarballs.
 - Sign each applicable executable **before** `pack.mjs --native-only`. Verify the publisher identity and extracted signature on each target. Any executable change requires a fresh package, manifest, checksums and repeat of all acceptance tests.
-- Confirm npm identity, package ownership, version availability and explicit publication authority. Stop on any integrity mismatch. Publish the five `contextstudio-kernel-<platform>-<arch>@0.1.1` packages first, then `contextstudio-kernel@0.1.1`, then `contextstudio@0.2.0-alpha.7` with the `next` dist-tag.
+- Confirm npm identity, package ownership, version availability and explicit publication authority. Stop on any integrity mismatch. Publish the five `contextstudio-kernel-<platform>-<arch>@0.1.1` packages first, then `contextstudio-kernel@0.1.1`, then `contextstudio@0.2.0-alpha.8` with the `next` dist-tag.
 - Run `node scripts/smoke-install.mjs candidate fixtures public` on each target with fresh state and an empty npm cache. This installs the CLI by name from the public registry and compares integrity with the downloaded manifest.
 - Include the final checksums, platform results, [changelog](../CHANGELOG.md), known limitations and rollback instructions in the authorized release. Track live host integration, production migration and model evaluation separately in the [roadmap](ROADMAP.md).
 

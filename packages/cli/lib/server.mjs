@@ -2,9 +2,9 @@ import http from 'node:http';
 import {randomBytes} from 'node:crypto';
 import fs from 'node:fs/promises';
 import {candidateSources} from './studio.mjs';
-import {renderMovieHtml,wrappedMovieSource} from './annual-movie.mjs';
+import {renderMovieHtml,wrappedMovieSource,movieProjectRows} from './annual-movie.mjs';
 import {reportYear} from './annual-report.mjs';
-import {getWrappedMeta,buildWrappedReport,renderWrappedShareHtml} from './wrapped-bridge.mjs';
+import {getWrappedMeta,buildWrappedReport,renderWrappedShareHtml,mapSourceToTool} from './wrapped-bridge.mjs';
 const files=Object.freeze({'/':['index.html','text/html; charset=utf-8'],'/movie-editor.js':['movie-editor.js','text/javascript; charset=utf-8'],'/movie-plan.js':['movie-plan.js','text/javascript; charset=utf-8'],'/movie-editor.css':['movie-editor.css','text/css; charset=utf-8'],'/annual-movie.js':['annual-movie.js','text/javascript; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8'],'/galaxy-engine.js':['galaxy-engine.js','text/javascript; charset=utf-8'],'/galaxy-view.js':['galaxy-view.js','text/javascript; charset=utf-8']});
 export const STATIC_FILES=files;
 export async function serve(studio,{port=0,embedder,wrappedDir}={}){
@@ -44,7 +44,7 @@ export async function serve(studio,{port=0,embedder,wrappedDir}={}){
       if(req.method==='POST'){
         if(!String(req.headers['content-type']).startsWith('application/json')){send(415,{error:'JSON required'});return;}
         const chunks=[];let n=0;
-        for await(const c of req){n+=c.length;if(n>(url.pathname==='/api/provider/import'?8*1024*1024:url.pathname==='/api/wrapped/movie'?5*1024*1024:65536)){send(413,{error:'Request too large'});return;}chunks.push(c);}
+        for await(const c of req){n+=c.length;if(n>(url.pathname==='/api/provider/import'?8*1024*1024:url.pathname==='/api/wrapped/movie'?8*1024*1024:65536)){send(413,{error:'Request too large'});return;}chunks.push(c);}
         data=JSON.parse(Buffer.concat(chunks).toString('utf8'));
         if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Expected JSON object');
       }
@@ -52,17 +52,25 @@ export async function serve(studio,{port=0,embedder,wrappedDir}={}){
       switch(req.method+' '+url.pathname){
         case 'GET /api/status':result=await studio.status();break;
         case 'GET /api/candidates':result=await candidateSources();break;
-        case 'GET /api/report':result=await studio.report({year:url.searchParams.get('year')??undefined,annual:url.searchParams.get('annual')==='1'});break;
+        case 'GET /api/report':{
+          const annual=url.searchParams.get('annual')==='1';
+          result=await studio.report({year:url.searchParams.get('year')??undefined,annual});
+          if(annual) result={...result,
+            movieProjects:movieProjectRows(result.projects,result.sessions?.userInputs),
+            movieAgents:(result.sources??[]).map(row=>mapSourceToTool(row.source))
+          };
+          break;
+        }
         case 'GET /api/wrapped/meta':result=getWrappedMeta({wrappedDir});break;
         case 'POST /api/wrapped/movie':{
           const year=reportYear(data.year);
-          const {name,includeCommands=false,includeInsights=false,includeProjects=false,preset,scenes,images,labels,wrapped}=data;
+          const {name,includeCommands=false,includeInsights=false,includeProjects=false,preset,scenes,images,labels,icons,wrapped}=data;
           if(typeof includeInsights!=='boolean'||typeof includeProjects!=='boolean')throw Error('请选择有效的分析和工程范围。');
           if(!year || typeof includeCommands!=='boolean') throw Error('请选择报告年份和榜单范围。');
           const stamp=await studio.previewStamp();
           const source=wrapped!==undefined ? wrappedMovieSource(wrapped)
             : await studio.report({year,annual:true,includeCommands,...(includeInsights?{includeInsights:true}:{})});
-          const {html,nonce,summary}=renderMovieHtml(source,{year,name,includeCommands,includeProjects,includeInsights,preset,scenes,images,labels});
+          const {html,nonce,summary}=renderMovieHtml(source,{year,name,includeCommands,includeProjects,includeInsights,preset,scenes,images,labels,icons});
           if(stamp!==await studio.previewStamp())throw Error('授权或索引已变化，请重新生成视频。');
           const id=randomBytes(16).toString('hex');
           if(wrappedPreviews.size>=8)wrappedPreviews.delete(wrappedPreviews.keys().next().value);

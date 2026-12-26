@@ -1,4 +1,4 @@
-import { moviePlan, pictureLabel } from './movie-plan.js';
+import { moviePlan, pictureLabel, movieModelRows, movieIconNames, movieTab } from './movie-plan.js';
 // Shared by Studio and the standalone player. Imported HTML is treated as
 // inert text. Never open a user file in a frame or execute its scripts.
 export function movieSummary(text) {
@@ -46,13 +46,11 @@ export function movieSummary(text) {
     estimatedInputs: r.estimatedInputs,
     portfolio: {
       totalProjects: pf?.totalProjects ?? i.projects,
-      projects: (Array.isArray(projects) ? projects : [])
-        .slice(0, 100)
-        .map((p) => ({
-          name: typeof p?.name === 'string' ? p.name.slice(0, 64) : '',
-          inputs: p?.inputs,
-          sessions: p?.sessions,
-        })),
+      projects: (Array.isArray(projects) ? projects : []).slice(0, 100).map((p) => ({
+        name: typeof p?.name === 'string' && p.name.length <= 48 ? p.name : '',
+        inputs: p?.inputs,
+        sessions: p?.sessions,
+      })),
     },
     insights: {
       commandRanking: rows(i.commandRanking),
@@ -60,7 +58,7 @@ export function movieSummary(text) {
       intents: rows(i.intents),
       topics: rows(i.topics),
       radar: rows(i.radar),
-      modelFamilies: rows(i.modelFamilies),
+      modelFamilies: movieModelRows(rows(i.modelFamilies), r.sessions, i.modelSessions),
       tokens: i.tokens,
       tokenSessions: i.tokenSessions,
       modelSessions: i.modelSessions,
@@ -87,7 +85,8 @@ export function movieSummary(text) {
 
 // Decode only known raster formats. Resize on a clean canvas and re-encode
 // as JPEG to drop filenames, original metadata and embedded location tags.
-async function prepareMoviePicture(file) {
+async function prepareMoviePicture(file, icon = false) {
+  if (icon && file.size > 5 * 1024 * 1024) throw Error('单个图标请控制在 5 MB 以内。');
   if (!file.size || file.size > 20 * 1024 * 1024) throw Error('单张图片请控制在 20 MB 以内。');
   const b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   if (
@@ -102,6 +101,17 @@ async function prepareMoviePicture(file) {
   try {
     bitmap = await createImageBitmap(file);
     const canvas = document.createElement('canvas');
+    if (icon) {
+      // Keep transparency, center without cropping and discard source metadata.
+      canvas.width = canvas.height = 160;
+      const k = 160 / Math.max(bitmap.width, bitmap.height);
+      const w = bitmap.width * k,
+        h = bitmap.height * k;
+      canvas.getContext('2d').drawImage(bitmap, (160 - w) / 2, (160 - h) / 2, w, h);
+      const url = canvas.toDataURL('image/png');
+      if (url.startsWith('data:image/png;base64,') && url.length <= 140000) return url;
+      throw Error('图标过大。');
+    }
     const ratio = Math.min(1, 1480 / Math.max(bitmap.width, bitmap.height));
     for (const scale of [ratio, ratio * 0.78, ratio * 0.58]) {
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -135,6 +145,9 @@ export function editMovie(data, current, { studio = false } = {}) {
       '<div class="fe-upload"><strong>作品图片</strong><button type="button" class="fe-add">添加图片</button>' +
       '<input type="file" class="fe-picker" multiple accept="image/png,image/jpeg,image/webp" hidden></div>' +
       '<div class="fe-strip"></div><p class="fe-photos"></p>' +
+      '<details class="fe-icons" hidden><summary>排行图标<span class="fe-icon-count"></span></summary>' +
+      '<p class="fe-icon-note"></p><div class="fe-icon-list"></div>' +
+      '<input type="file" class="fe-icon-file" accept="image/png,image/jpeg,image/webp" hidden></details>' +
       '<div class="fe-studio"><div class="fe-upload"><strong>其他智能体</strong><button type="button" class="fe-import">导入年报</button>' +
       '<input type="file" class="fe-stats" accept=".json,.html,application/json,text/html" hidden></div>' +
       '<p class="fe-help">可选用 Context Wrapped 单年统计 JSON 或年报 HTML。仅用于本次短片，不与当前索引相加。</p></div>' +
@@ -152,13 +165,17 @@ export function editMovie(data, current, { studio = false } = {}) {
       finish(null);
     };
     q('close').onclick = () => finish(null);
-    if (!studio) for (const x of dialog.querySelectorAll('.fe-studio')) x.remove();
+    if (!studio) {
+      if (data?.portfolio?.named) q('flags').parentNode.classList.remove('fe-studio');
+      for (const x of dialog.querySelectorAll('.fe-studio')) x.remove();
+    }
     const fresh = () => ({
       preset: 'highlights',
       scenes: [],
       images: [],
+      icons: {},
       labels: [],
-      includeProjects: false,
+      includeProjects: studio || Boolean(data?.portfolio?.named),
       includeInsights: false,
       includeCommands: false,
     });
@@ -166,6 +183,7 @@ export function editMovie(data, current, { studio = false } = {}) {
         ...fresh(),
         ...current,
         images: [...(current.images || [])],
+        icons: { ...current.icons },
         labels: [...(current.labels || [])],
       },
       loading = false,
@@ -185,6 +203,68 @@ export function editMovie(data, current, { studio = false } = {}) {
       short: ['精简', '保留 32 秒六幕版，加入图片后会自动延长。'],
       custom: ['自选', '至少选一幕。开场和结尾会自动保留。'],
     };
+    let iconName = '',
+      visibleIcons = [];
+    const iconButtons = new Map();
+    function syncIcons() {
+      const selected = (id) => plan?.chapters.some((ch) => ch.id === id);
+      const r = state.wrapped;
+      const names = (list) => (list ?? []).filter((x) => x?.count > 0).map((x) => x.name);
+      const agents = r ? names(r.tools) : studio ? (data?.movieAgents ?? []) : names(data.agents);
+      const models = r ? names(r.insights.modelFamilies) : names(data?.usage?.families);
+      visibleIcons = movieIconNames(selected('agents') ? agents : [], selected('models') ? models : []);
+      q('icons').hidden = !visibleIcons.length;
+      const n = visibleIcons.filter((name) => state.icons[name]).length;
+      q('icon-count').textContent = n ? '已替换 ' + n + ' 项' : '默认字母标识';
+      q('icon-note').textContent =
+        '仅选择你有权使用和分享的图片。支持 PNG、JPG、WebP，单张最多 5 MB。' +
+        (studio ? '选中的图标会写入本次视频和离线 HTML。' : '更改仅用于本次预览和视频，原 HTML 保持不变。');
+      // Keep focus on existing controls while markers or other settings change.
+      for (const [name, row] of iconButtons) {
+        if (visibleIcons.includes(name)) continue;
+        row.remove();
+        iconButtons.delete(name);
+      }
+      for (const name of visibleIcons) {
+        if (!iconButtons.has(name)) {
+          const row = document.createElement('div');
+          const label = document.createElement('span');
+          const preview = document.createElement('span');
+          const pick = document.createElement('button');
+          const clear = document.createElement('button');
+          preview.setAttribute('aria-hidden', 'true');
+          label.textContent = name;
+          pick.type = clear.type = 'button';
+          pick.textContent = '替换';
+          pick.setAttribute('aria-label', '替换 ' + name + ' 图标');
+          pick.onclick = () => {
+            iconName = name;
+            q('icon-file').click();
+          };
+          clear.textContent = '还原';
+          clear.setAttribute('aria-label', '还原 ' + name + ' 图标');
+          clear.onclick = () => {
+            delete state.icons[name];
+            q('error').textContent = '';
+            syncIcons();
+            pick.focus({ preventScroll: true });
+          };
+          row.append(preview, label, pick, clear);
+          iconButtons.set(name, row);
+          q('icon-list').append(row);
+        }
+        const [preview, , pick, clear] = iconButtons.get(name).children;
+        const src = state.icons[name];
+        if (src) {
+          const image = new Image();
+          image.alt = '';
+          image.src = src;
+          preview.replaceChildren(image);
+        } else preview.replaceChildren(movieTab(name));
+        pick.disabled = clear.disabled = loading;
+        clear.hidden = !src;
+      }
+    }
     function sync() {
       const r = state.wrapped,
         i = r?.insights;
@@ -193,7 +273,7 @@ export function editMovie(data, current, { studio = false } = {}) {
       const canAnalyze = r
         ? i.wordCloud.length || i.intents.length || i.radar.length || i.modelFamilies.length || i.tokens
         : data?.commandInputs;
-      const projects = r?.portfolio?.projects ?? data?.projects ?? [];
+      const projects = r?.portfolio?.projects ?? data?.movieProjects ?? data?.projects ?? [];
       const count = r ? r.portfolio.totalProjects || projects.length : data?.projectCount || projects.length;
       const hint = studio
         ? {
@@ -235,6 +315,7 @@ export function editMovie(data, current, { studio = false } = {}) {
           : '应用选择';
       q('apply').disabled = !plan || loading || !total;
       q('reset').disabled = loading;
+      syncIcons();
       q('description').textContent = modes[state.preset][1];
       for (const b of q('presets').children) b.setAttribute('aria-pressed', String(b.value === state.preset));
       const active = document.activeElement?.closest('.fe-scenes label')?.textContent;
@@ -299,7 +380,7 @@ export function editMovie(data, current, { studio = false } = {}) {
         : state.images.length
           ? state.images.length + ' 张图片会组成相册。点缩略图移除，点箭头调整顺序。'
           : '最多 6 张 JPG、PNG 或 WebP。不选图片就只播放年度数据。';
-      if (studio) {
+      if (studio || data?.portfolio?.named) {
         const focus = document.activeElement?.closest('.fe-flags label')?.textContent;
         q('flags').replaceChildren();
         const flag = (key, name) => {
@@ -309,11 +390,16 @@ export function editMovie(data, current, { studio = false } = {}) {
           });
           if (focus === name) q('flags').lastChild.firstChild.focus({ preventScroll: true });
         };
-        if (projects.length) flag('includeProjects', '显示工程短名');
+        const selected = plan?.chapters.some((ch) => ch.id === 'projects');
+        if (selected && (projects.length || data?.portfolio?.named)) flag('includeProjects', '显示工程短名');
+        if (!studio) {
+          q('privacy').textContent = selected ? '此开关只影响预览和新导出的视频。原 HTML 已包含工程名。' : '';
+          return;
+        }
         if (hasWords) flag('includeCommands', '加入编程语言榜');
         if (canAnalyze)
           flag('includeInsights', r ? '加入主题、热词和已有的模型统计' : '从已授权输入统计主题和热词');
-        const showNames = state.includeProjects && plan?.chapters.some((ch) => ch.id === 'projects');
+        const showNames = projects.length && state.includeProjects && selected;
         q('privacy').textContent = showNames
           ? '最多展示 6 个工程短名。请在分享前核对名称和图片，下载的 HTML 也会保留它们。'
           : '隐藏工程名和原话。所选图片会写入短片和下载的 HTML。';
@@ -349,6 +435,15 @@ export function editMovie(data, current, { studio = false } = {}) {
         if (dialog.isConnected) sync();
       }
     };
+    q('icon-file').onchange = (e) => {
+      const file = e.target.files[0],
+        name = iconName;
+      e.target.value = '';
+      if (!file || !visibleIcons.includes(name) || loading) return;
+      load(async () => {
+        state.icons[name] = await prepareMoviePicture(file, true);
+      });
+    };
     q('picker').onchange = (e) => {
       const files = [...e.target.files];
       e.target.value = '';
@@ -364,7 +459,12 @@ export function editMovie(data, current, { studio = false } = {}) {
     if (studio) {
       q('import').onclick = () => {
         if (state.wrapped) {
-          state = { ...fresh(), images: state.images, labels: state.labels };
+          state = {
+            ...fresh(),
+            images: state.images,
+            labels: state.labels,
+            includeProjects: state.includeProjects,
+          };
           sync();
         } else q('stats').click();
       };
@@ -378,6 +478,7 @@ export function editMovie(data, current, { studio = false } = {}) {
             ...fresh(),
             images: state.images,
             labels: state.labels,
+            includeProjects: state.includeProjects,
             wrapped: movieSummary(await file.text()),
           };
           q('scroll').scrollTop = 0;
@@ -385,7 +486,7 @@ export function editMovie(data, current, { studio = false } = {}) {
       };
     }
     q('reset').onclick = () => {
-      state = { ...fresh(), wrapped: state.wrapped };
+      state = { ...fresh(), wrapped: state.wrapped, includeProjects: state.includeProjects };
       q('error').textContent = '';
       sync();
     };
@@ -397,6 +498,9 @@ export function editMovie(data, current, { studio = false } = {}) {
         return;
       }
       state.labels = state.labels.map(pictureLabel);
+      state.icons = Object.fromEntries(
+        visibleIcons.filter((name) => state.icons[name]).map((name) => [name, state.icons[name]]),
+      );
       finish(state);
     };
     document.body.append(dialog);

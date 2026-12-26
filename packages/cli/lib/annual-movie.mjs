@@ -1,6 +1,8 @@
 // A small, explicit data projection. Text, credentials, internal IDs,
 // personal paths and trace archives are never embedded in the movie.
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { reportYear } from './annual-report.mjs';
 import { buildWrappedReport } from './wrapped-bridge.mjs';
@@ -9,13 +11,12 @@ const read = (name, type = 'utf8') => readFileSync(new URL('./' + name, import.m
 const motion = (file, type) => read('motion/' + file, type);
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 
-import { moviePlan, pictureLabel } from '../web/movie-plan.js';
+import { moviePlan, pictureLabel, movieModelRows, movieIconNames } from '../web/movie-plan.js';
 import {
   domains,
   intents,
   topics,
   lexicon,
-  models,
   tools,
   sanitizeProject,
 } from './vendor/context-wrapped/local/movie-vocabulary.mjs';
@@ -24,7 +25,9 @@ const positive = (n) => Number.isSafeInteger(n) && n > 0;
 const list = (v) => (Array.isArray(v) ? v : []);
 const cleanProject = (raw) =>
   typeof raw === 'string' &&
-  !/[\\/@:]|(?:^|[-_])(?:account|secret|token|password|key|bearer|credential)(?:[-_]|$)/i.test(raw)
+  !/[\\/@:]|(?:^|[_. -])(?:account|secret|token|password|key|bearer|credential|cookie|apikey|email|login|username|passwd|phone)(?:[_. -]|$)/i.test(
+    raw,
+  )
     ? sanitizeProject(raw)
     : '';
 const vocab = (rows) => rows.map(([name]) => name);
@@ -39,6 +42,27 @@ function counts(rows, allowed, limit, ceiling, keepZeros = false) {
         .filter((r) => r.count)
         .sort((a, b) => b.count - a.count)
         .slice(0, limit);
+}
+
+// Never use a machine's login name or a generated workspace id as a project title.
+const unusableLabel =
+  /^(?:unknown|project|workspace|home|工程|项目|任务|untitled|unassigned|新建文件夹|会话|codex|claude|session|thread|sandbox|temp|tmp)[_\- .\d]*$/i;
+export function movieProjectRows(projects, total) {
+  const user = basename(homedir()).toLowerCase();
+  const seen = new Set();
+  return list(projects)
+    .slice(0, 100)
+    .filter((r) => r && positive(r.userInputs ?? r.inputs) && (r.userInputs ?? r.inputs) <= total)
+    .map((r) => ({ name: cleanProject(r.project ?? r.name), inputs: r.userInputs ?? r.inputs }))
+    .sort((a, b) => b.inputs - a.inputs)
+    .filter(({ name }) => {
+      const key = name.toLowerCase();
+      if (!name || key === user || unusableLabel.test(name) || seen.has(key)) return false;
+      if (/^[0-9a-f]{7,}$|[0-9a-f]{16,}|[a-z0-9]{30,}/i.test(name)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 6);
 }
 
 // A separately selected, single-year Context Wrapped summary replaces the
@@ -102,28 +126,36 @@ function extraStats(source, report, { includeProjects = false, includeInsights =
   const all = list(source.projects)
     .slice(0, 100)
     .filter((r) => r && positive(r.userInputs ?? r.inputs) && (r.userInputs ?? r.inputs) <= total);
-  const rows = all
-    .map((r) => ({
-      name: includeProjects ? cleanProject(r.project ?? r.name) : '',
-      inputs: r.userInputs ?? r.inputs,
-    }))
-    .filter((r) => !includeProjects || r.name)
-    .sort((a, b) => b.inputs - a.inputs)
-    .slice(0, 6);
+  const rows = includeProjects ? movieProjectRows(all, total) : [];
   const count =
     positive(source.projectCount) && source.projectCount <= total ? source.projectCount : all.length;
+  // Keep a histogram, not an unlabelled ranking. An imported sample may
+  // contain only representative rows, so never infer a complete distribution.
+  const bins = [0, 0, 0, 0];
+  const coverage = all.reduce((n, r) => n + (r.userInputs ?? r.inputs), 0);
+  if (all.length === count && coverage === total) {
+    for (const r of all) {
+      const n = r.userInputs ?? r.inputs;
+      bins[n === 1 ? 0 : n < 10 ? 1 : n < 50 ? 2 : 3]++;
+    }
+  }
+  const distribution = source.projectDistribution ?? bins;
+  const complete =
+    Array.isArray(distribution) &&
+    distribution.length === 4 &&
+    distribution.every((n) => Number.isSafeInteger(n) && n >= 0) &&
+    sum(distribution) === count;
   const i = includeInsights ? source.movieInsights : null;
   const usage = i && {
-    families: counts(i.modelFamilies, vocab(models), 7, sessions),
+    families: movieModelRows(i.modelFamilies, sessions, i.modelSessions),
     modelSessions: positive(i.modelSessions) && i.modelSessions <= sessions ? i.modelSessions : 0,
     tokens: positive(i.tokens) && positive(i.tokenSessions) && i.tokenSessions <= sessions ? i.tokens : 0,
     tokenSessions: positive(i.tokenSessions) && i.tokenSessions <= sessions ? i.tokenSessions : 0,
   };
-  if (usage && !usage.modelSessions) usage.families = [];
   return {
     agents,
     hours: sum(report.hours) === total ? report.hours : [],
-    portfolio: { count, rows, named: includeProjects && rows.length > 0 },
+    portfolio: { count, rows, named: rows.length > 0, ...(complete ? { distribution } : {}) },
     ...(i
       ? {
           focus: {
@@ -256,6 +288,43 @@ const safeJson = (value) =>
     (ch) => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'),
   );
 
+// Artwork is an explicit editor option, never a field read from a report.
+// Only the labels selected for the initial cut can carry custom pixels.
+function movieIcons(icons = {}, data, ids) {
+  const fail = () => {
+    throw Error('图标无效。请在自定义短片中重新选择本机图片。');
+  };
+  if (!icons || typeof icons !== 'object' || Array.isArray(icons)) fail();
+  const agents = data.agents.map((v) => v.name);
+  const families = (data.usage?.families ?? []).map((v) => v.name);
+  const allowed = new Set(movieIconNames(ids.has('agents') ? agents : [], ids.has('models') ? families : []));
+  const result = {};
+  const keys = Object.keys(icons);
+  if (keys.length > 27) fail();
+  for (const name of keys) {
+    if (!movieIconNames([name], []).length) fail();
+    const url = icons[name];
+    if (
+      typeof url !== 'string' ||
+      url.length > 140000 ||
+      !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(url)
+    )
+      fail();
+    const raw = Buffer.from(url.slice(22), 'base64');
+    if (
+      raw.length < 57 ||
+      raw.readUInt32BE(8) !== 13 ||
+      raw.toString('latin1', 12, 16) !== 'IHDR' ||
+      raw.readUInt32BE(16) !== 160 ||
+      raw.readUInt32BE(20) !== 160 ||
+      raw.toString('latin1', raw.length - 8, raw.length - 4) !== 'IEND'
+    )
+      fail();
+    if (allowed.has(name)) result[name] = url;
+  }
+  return result;
+}
+
 // All scripts and audio are bundled at install time. Only trusted local
 // assets become executable code. Template tokens are substituted once.
 export function renderMovieHtml(source, options = {}, nonce = randomBytes(18).toString('base64')) {
@@ -267,7 +336,7 @@ export function renderMovieHtml(source, options = {}, nonce = randomBytes(18).to
   const ids = new Set(plan.chapters.map((x) => x.id));
   if (!ids.has('projects')) {
     data.portfolio.named = false;
-    data.portfolio.rows.forEach((r) => (r.name = ''));
+    data.portfolio.rows = [];
   }
   if (!ids.has('race')) data.ranking = [];
   if (data.focus && !ids.has('topics')) {
@@ -276,6 +345,7 @@ export function renderMovieHtml(source, options = {}, nonce = randomBytes(18).to
   }
   if (data.focus && !ids.has('terms')) data.focus.words = [];
   if (data.focus && !ids.has('radar')) data.focus.radar = [];
+  settings.icons = movieIcons(options.icons, data, ids);
   if (!ids.has('models')) delete data.usage;
   if (!/^[A-Za-z0-9+/]{20,40}={0,2}$/.test(nonce)) throw Error('Invalid nonce');
   const sound = JSON.parse(motion('cues.json'));

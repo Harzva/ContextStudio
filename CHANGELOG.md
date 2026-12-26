@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.8
+
+- Identify 18 tools and 10 model families with animated letter tabs. Generate them offline with the film's clock. No third-party product logo files or remote image requests are included.
+- Replace an individual tab with an authorized local PNG, JPEG or WebP in the workbench or standalone editor. Restore the default, preserve aspect ratio and transparency, and omit filenames, metadata and unselected artwork.
+- Show small agent shares precisely. Align dense rankings in two columns. Show eligible project short names in the workbench by default, preview them before exporting and switch to aggregate statistics with one checkbox. The HTTP movie API still requires an explicit opt-in for project names.
+- Keep the native SDK and kernel at 0.1.1. No rescan is required solely for this update.
+
 ## 0.2.0-alpha.7
 
 - Generate an annual highlights movie in one click. Choose a full story, the original 32-second cut or specific scenes in the workbench and the offline HTML player.

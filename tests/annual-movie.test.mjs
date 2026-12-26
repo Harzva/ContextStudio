@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Script } from 'node:vm';
+import { crc32, deflateSync } from 'node:zlib';
+import { tools, models } from '../packages/cli/lib/vendor/context-wrapped/local/movie-vocabulary.mjs';
 import { buildMovieData, calendarCues, renderMovieHtml } from '../packages/cli/lib/annual-movie.mjs';
 import { serve } from '../packages/cli/lib/server.mjs';
 
@@ -164,7 +166,7 @@ test('movie endpoint uses the authenticated annual projection and rechecks grant
 });
 
 import { wrappedMovieSource } from '../packages/cli/lib/annual-movie.mjs';
-import { moviePlan, pictureLabel } from '../packages/cli/web/movie-plan.js';
+import { moviePlan, pictureLabel, movieModelRows, movieIconNames } from '../packages/cli/web/movie-plan.js';
 import { movieSummary } from '../packages/cli/web/movie-editor.js';
 
 function multiAgentFixture() {
@@ -380,4 +382,165 @@ test('separately imported snapshots do not query the local report, labels surviv
   assert.equal(embedded(html).portfolio.named, false);
   assert.ok(!html.includes(hash.slice(1)));
   assert.doesNotMatch(html, /DoNotShare/);
+});
+
+test('opt-in project labels retain correct counts, skip placeholders, paths and duplicate labels', () => {
+  const src = source(2026, [[2, 14, 180]]);
+  src.projects = [
+    { project: 'PersonalTool', userInputs: 2 },
+    { project: 'Desktop', userInputs: 10 },
+    { project: '工程 01', userInputs: 9 },
+    { project: '2026-12-26', userInputs: 8 },
+    { project: 'project-003', userInputs: 7 },
+    { project: 'Documents/hidden', userInputs: 6 },
+    { project: 'cookie-123', userInputs: 50 },
+    { project: 'Workspace', userInputs: 36 },
+    { project: 'personaltool', userInputs: 12 },
+    { project: '月历工坊', userInputs: 40 },
+  ];
+  const named = embedded(renderMovieHtml(src, { includeProjects: true }).html);
+  assert.deepEqual(named.portfolio.rows, [
+    { name: '月历工坊', inputs: 40 },
+    { name: 'personaltool', inputs: 12 },
+  ]);
+  assert.equal(named.portfolio.count, 10);
+  const masked = renderMovieHtml(src, { includeProjects: false });
+  assert.deepEqual(embedded(masked.html).portfolio, {
+    count: 10,
+    rows: [],
+    named: false,
+    distribution: [0, 5, 4, 1],
+  });
+  assert.doesNotMatch(masked.html, /PersonalTool|personaltool|月历工坊|cookie-123|工程序号/);
+});
+
+test('a partial portfolio never implies a distribution for all project groups', () => {
+  const report = multiAgentFixture();
+  report.portfolio.totalProjects = 6;
+  const partial = wrappedMovieSource(report);
+  const p = buildMovieData(partial, { includeProjects: false }).portfolio;
+  assert.deepEqual(p, { count: 6, rows: [], named: false });
+  const hidden = buildMovieData(
+    { ...partial, projectDistribution: [1, 3, 1, 1] },
+    { includeProjects: false },
+  );
+  assert.deepEqual(hidden.portfolio.distribution, [1, 3, 1, 1]);
+  const short = embedded(renderMovieHtml(partial, { includeProjects: true, preset: 'short' }).html);
+  assert.deepEqual(short.portfolio.rows, []);
+  assert.equal(short.portfolio.named, false);
+});
+
+test('movie captions retain long project names and their own counts without exposing identifiers', () => {
+  const src = source(2026, [[3, 21, 516]]);
+  const medium = 'summer-garden-calendar-preview-r3';
+  const long = 'weather-storybook-autumn-edition-2026-test-scene';
+  assert.equal(medium.length, 33);
+  assert.equal(long.length, 48);
+  const bad = [
+    long + 's',
+    'maple-phone.project',
+    'a'.repeat(33),
+    'archive-0123456789abcdef-project-2026',
+    'spring-flowers-calendar-workshop.dB',
+    'spring-flowers-calendar-workshop.token',
+    'spring-flowers-calendar-workshop/album',
+    'summer-garden-calendar-preview-r3@work',
+  ];
+  src.projects = [medium, ...bad, long].map((project, i) => ({ project, userInputs: i + 1 }));
+  const movie = renderMovieHtml(src, { includeProjects: true });
+  assert.deepEqual(embedded(movie.html).portfolio.rows, [
+    { name: long, inputs: 10 },
+    { name: medium, inputs: 1 },
+  ]);
+  const hidden = renderMovieHtml(src);
+  assert.ok(!hidden.html.includes(medium) && !hidden.html.includes(long));
+});
+
+function squareIcon(width = 160) {
+  const chunk = (name, bytes) => {
+    const data = Buffer.concat([Buffer.from(name), bytes]);
+    const out = Buffer.alloc(8 + data.length);
+    out.writeUInt32BE(bytes.length);
+    data.copy(out, 4);
+    out.writeUInt32BE(crc32(data), data.length + 4);
+    return out;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width);
+  header.writeUInt32BE(160, 4);
+  header[8] = 8;
+  header[9] = 6;
+  const png = Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.alloc(160 * (1 + 4 * width)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+  return 'data:image/png;base64,' + png.toString('base64');
+}
+const readIcons = (html) => JSON.parse(html.match(/let cut=(.*);/)[1]).icons;
+
+test('original letter tabs cover every agent and model without bundling any logo pack', () => {
+  const families = models.map(([name]) => name);
+  assert.equal(tools.length, 18);
+  assert.equal(families.length, 10);
+  assert.deepEqual(movieIconNames([...tools, 'DoNotShare'], families), [...new Set([...tools, ...families])]);
+  const r = multiAgentFixture();
+  r.tools[0].logo = 'https://example.invalid/DoNotShare';
+  r.icons = { Codex: squareIcon() };
+  r.insights.modelFamilies[0].icon = '<svg>DoNotShare</svg>';
+  const { html } = renderMovieHtml(wrappedMovieSource(r), { preset: 'full', includeInsights: true });
+  assert.deepEqual(readIcons(html), {});
+  assert.doesNotMatch(html, /DoNotShare|example\.invalid|brand-marks\.json|icon-codex-light|brandFiles=/);
+  assert.ok(!html.includes(r.icons.Codex));
+});
+
+test('only selected editor artwork follows its ranking into the offline film', () => {
+  const source = wrappedMovieSource(multiAgentFixture());
+  const icon = squareIcon();
+  const icons = { Codex: icon, GPT: icon, 'Claude Code': icon };
+  const render = (opts) => readIcons(renderMovieHtml(source, { icons, ...opts }).html);
+  assert.deepEqual(render({}), { Codex: icon });
+  assert.deepEqual(render({ includeInsights: true, preset: 'full' }), { Codex: icon, GPT: icon });
+  assert.deepEqual(render({ preset: 'custom', scenes: ['models'], includeInsights: true }), { GPT: icon });
+  assert.deepEqual(render({ preset: 'short' }), {});
+  assert.deepEqual(render({ preset: 'custom', scenes: ['week'] }), {});
+});
+
+test('reject external icons, unrecognized labels, active content, oversized and non-square images', () => {
+  const s = wrappedMovieSource(multiAgentFixture());
+  for (const icons of [
+    null,
+    [],
+    'x',
+    { Unknown: squareIcon() },
+    { constructor: squareIcon() },
+    { Codex: squareIcon(180) },
+    { Codex: 'https://example.invalid/icon.png' },
+    { Codex: 'data:image/svg+xml;base64,PHN2Zz4=' },
+    { Codex: 'data:image/png;base64,iVBORw0KGgoAAAA' },
+    { Codex: squareIcon() + 'A'.repeat(140000) },
+    { Codex: 'file:///example' },
+    { Codex: '</script><script>alert(1)</script>' },
+  ])
+    assert.throws(() => renderMovieHtml(s, { icons }), /图标/);
+});
+
+test('icon choices match the exported model ranking including ties and missing coverage', () => {
+  const families = models.map(([name]) => name);
+  const rows = families.map((name) => ({ name, count: 1 })).reverse();
+  assert.deepEqual(movieModelRows(rows, 1, 0), []);
+  assert.deepEqual(movieModelRows(rows, 1, 2), []);
+  assert.deepEqual(
+    movieModelRows(rows, 1, 1).map((row) => row.name),
+    families.slice(0, 7),
+  );
+  for (const { name } of rows)
+    assert.deepEqual(movieModelRows([{ name, count: 1 }], 1, 1), [{ name, count: 1 }]);
+  const report = multiAgentFixture();
+  report.insights.modelFamilies = rows;
+  const src = movieSummary(JSON.stringify(report));
+  const video = buildMovieData(wrappedMovieSource(src), { includeInsights: true });
+  assert.deepEqual(src.insights.modelFamilies, video.usage.families);
+  assert.equal(video.usage.families.length, 7);
 });

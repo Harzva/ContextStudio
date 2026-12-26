@@ -313,7 +313,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m5-9v14m5-17v20m5-15v10m4-7v4"/></svg>
                 年度短片
               </h3>
-              <p id="movieHint" class="muted">年度精选 · 竖屏配乐与日历音效 · 隐藏工程名和原话</p>
+              <p id="movieHint" class="muted">年度精选 · 竖屏配乐与日历音效</p>
             </div>
             <div class="movie-actions">
               <button id="movieGenerate" type="button" class="primary-cta" aria-describedby="movieHint" disabled>一键生成视频</button>
@@ -322,6 +322,10 @@
               <button id="movieDownload" type="button" hidden>下载视频</button>
               <button id="movieHtml" type="button" hidden>下载动效 HTML</button>
             </div>
+          </div>
+          <div id="movieProjects" class="movie-projects" hidden>
+            <label class="inline" for="movieNames"><input type="checkbox" id="movieNames" checked aria-describedby="movieExamples">显示工程短名</label>
+            <span id="movieExamples" class="muted"></span>
           </div>
           <progress id="movieProgress" aria-label="视频生成进度" max="100" value="0" hidden></progress>
           <p id="movieMessage" class="muted" role="status" aria-live="polite" hidden></p>

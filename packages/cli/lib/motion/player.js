@@ -35,6 +35,29 @@
     image.src = src;
     return image.decode().then(() => image);
   }
+  // A failed local override falls back to the same index tab as a fresh export.
+  // Never apply incomplete async loads to a newer cut.
+  let generation = 0;
+  async function prepareMarks(settings) {
+    const version = ++generation;
+    const names = movieIconNames(
+      D.agents.map((x) => x.name),
+      (D.usage?.families ?? []).map((x) => x.name),
+    );
+    for (const name of names) movieMarks.set(name, movieTab(name));
+    await Promise.all(
+      names.map(async (name) => {
+        const url = settings.icons?.[name];
+        if (!url) return;
+        try {
+          const image = await getPicture(url);
+          if (generation === version) movieMarks.set(name, image);
+        } catch {
+          // Leave the default tab and the text intact.
+        }
+      }),
+    );
+  }
   function gain(i) {
     return enabled[i] ? [0.766, 1.149][i] : 0;
   }
@@ -377,6 +400,8 @@
         return;
       }
       cut = next;
+      pictureReady = prepareMarks(cut);
+      await pictureReady;
       setMontage(cut);
       soundCache = null;
       cursor = 0;
@@ -402,9 +427,12 @@
     });
   }
   chapters();
-  pictureReady = Promise.all(cut.images.map(getPicture)).then((images) => {
-    pictures = images;
-  });
+  pictureReady = Promise.all([Promise.all(cut.images.map(getPicture)), prepareMarks(cut)]).then(
+    ([images]) => {
+      pictures = images;
+      if (cursor && !active && !encoding) filmFrame(cursor, true);
+    },
+  );
   filmFrame(3.42);
   sync();
 })();

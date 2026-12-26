@@ -1723,6 +1723,9 @@ form.wrapped-controls {
 .movie-copy h3 { font-size: 16px; margin: 0; color: var(--heading); }
 .movie-copy svg { width: 21px; stroke: currentColor; fill: none; stroke-width: 2px; stroke-linecap: round; }
 .movie-tools p { margin: 5px 0 0; line-height: 1.6; font-size: 13px; }
+.movie-projects { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: center; margin-top: 6px; }
+.movie-projects .inline { min-height: 44px; margin: 0; cursor: pointer; font-size: 14px; }
+.movie-projects .muted { flex: 1 1 260px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .movie-actions button { min-height: 44px; }
 .movie-actions button:not(.primary-cta) { background: var(--selected); color: var(--heading); }
 .movie-actions button:not(.primary-cta):hover { background: var(--hover); }

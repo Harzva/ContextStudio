@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "iteration": "contextstudio-0.2.0-alpha.8",
+  "scope": "年度视频的工程短名预览、智能体与模型排行、自选图片和离线导出",
+  "problem_evidence": [
+    "工程编号无法辨识，少量输入的占比也很容易显示成零。",
+    "需要可离线识别的图标，且不得把未确认再分发许可的图标打进软件和样片。"
+  ],
+  "components": [
+    {
+      "library": "Project",
+      "component": "作品编辑器、排行图标和工程名称开关",
+      "source": "packages/cli/web/movie-editor.js",
+      "version": "0.2.0-alpha.8",
+      "mode": "adapted",
+      "mechanism": "在原生对话框内按需展开当前排名项，本机解码后再编码，支持替换、还原和取消。",
+      "implementation": [
+        "packages/cli/web/app.js",
+        "packages/cli/web/annual-movie.js",
+        "packages/cli/web/style.css",
+        "packages/cli/web/movie-editor.js",
+        "packages/cli/web/movie-editor.css",
+        "packages/cli/web/movie-plan.js"
+      ],
+      "reason": "保留一键流程。默认隐藏低频设置，工程短名另有生成前的可见预览。"
+    },
+    {
+      "library": "Project",
+      "component": "离线短片的字母标识、精度及长名称布局",
+      "source": "packages/cli/lib/motion/chapters.js",
+      "version": "0.2.0-alpha.8",
+      "mode": "adapted",
+      "mechanism": "用原生 Canvas 绘制字母标识。随同一时钟入场，小榜提供逐项占比，大榜分列。",
+      "implementation": [
+        "packages/cli/lib/annual-movie.mjs",
+        "packages/cli/lib/motion/player.js",
+        "packages/cli/lib/motion/scenes.js",
+        "packages/cli/lib/motion/sound.js",
+        "packages/cli/lib/motion/encode.js",
+        "packages/cli/lib/motion/chapters.js"
+      ],
+      "reason": "不外链第三方图像。让预览、离线重剪和导出使用同一绘制逻辑。"
+    }
+  ],
+  "aesthetic_review": [
+    {
+      "dimension": "任务效率",
+      "before": null,
+      "after": 2,
+      "evidence": "无需选图即可从工作台直接下载。还原图标、取消更改和隐藏工程短名均已验证。"
+    },
+    {
+      "dimension": "视觉层级",
+      "before": null,
+      "after": 2,
+      "evidence": "图标设置按需展开，先显示当前排行，非自选状态不展开场景清单。"
+    },
+    {
+      "dimension": "排版与密度",
+      "before": null,
+      "after": 2,
+      "evidence": "实看 2、13、18 个工具的画面。长短名换行，标识、标题与右对齐计数分列。"
+    },
+    {
+      "dimension": "视觉系统",
+      "before": null,
+      "after": 2,
+      "evidence": "复用本项目工作台浅深色、原生对话框和白色纸面。排名用项目自己的字母图形。"
+    },
+    {
+      "dimension": "交互反馈",
+      "before": null,
+      "after": 2,
+      "evidence": "SVG 被拒绝后可直接选择 PNG。还原或切换精简版会移除不再使用的图标。"
+    },
+    {
+      "dimension": "动态与性能",
+      "before": null,
+      "after": 2,
+      "evidence": "Chrome 输出 1080 × 1920、60 帧、双声道 AAC。离线核对 219 个日期音效及点击峰值日期。"
+    }
+  ],
+  "verification": [
+    {
+      "check": "npm test + browser smoke",
+      "status": "PASS",
+      "evidence": "91 个自动化测试。Chrome 生成 48 秒有声年度精选，再用导出文件离线替换、还原图标。Chrome 和 Edge 检查 1、2、3、7、8、13、18 项的智能体布局。"
+    },
+    {
+      "check": "ui-kb audit --style-advisory --strict",
+      "status": "PASS",
+      "evidence": "工作台与单文件短片在 1440×900、768×900、390×844、320×568 检查，均无硬失败和警告。工作台另测桌面深色模式。"
+    }
+  ],
+  "limitations": [
+    "桌面 Chrome 模拟 390×844 和 320×568 触控，未测手机真机。",
+    "编码器由系统和浏览器提供。合成媒体验收使用 Apple 芯片 Mac，其他平台的打包检查不代表实机视频导出测试。"
+  ]
+}

@@ -209,7 +209,7 @@ export function sanitizeByline(raw) {
   return /^[\p{L}\p{N}_-]{1,18}$/u.test(sliced) ? sliced : '';
 }
 
-function mapSourceToTool(rawSource) {
+export function mapSourceToTool(rawSource) {
   if (typeof rawSource !== 'string') return '';
   const trimmed = rawSource.trim();
   if (!trimmed) return '';

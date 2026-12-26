@@ -1,4 +1,5 @@
 import { editMovie } from './movie-editor.js';
+import { showsMovieProjects } from './movie-plan.js';
 // An opaque, script-only preview sends its finished Blob over a dedicated
 // channel. The workbench retains the capability token and owns all downloads.
 export function moviePanel(api, options, report, setCommands) {
@@ -6,7 +7,8 @@ export function moviePanel(api, options, report, setCommands) {
   const frame = $('Frame'),
     progress = $('Progress'),
     message = $('Message');
-  let settings = {},
+  let useNames = true;
+  let settings = { includeProjects: useNames },
     current,
     available = false;
 
@@ -18,12 +20,13 @@ export function moviePanel(api, options, report, setCommands) {
 
   function busy(on) {
     $('Generate').disabled = !available || on;
+    $('Names').disabled = on;
     $('Edit').hidden = $('Generate').hidden = on;
     $('Cancel').hidden = progress.hidden = !on;
   }
 
   function reset(enabled, clear = false) {
-    if (clear) settings = {};
+    if (clear) settings = { includeProjects: useNames };
     const job = current;
     current = undefined;
     if (job) {
@@ -43,12 +46,25 @@ export function moviePanel(api, options, report, setCommands) {
     const prefix = settings.wrapped ? '导入的 ' + settings.wrapped.year + ' 年报 · ' : '';
     const images = settings.images?.length ? ' · ' + settings.images.length + ' 张图片' : '';
     const showRank = settings.wrapped ? settings.includeCommands : options().includeCommands;
+    const choices = settings.wrapped?.portfolio.projects ?? report()?.movieProjects ?? [];
+    const relevant = available && showsMovieProjects(settings);
+    const names = relevant && settings.includeProjects && choices.length > 0;
+    $('Projects').hidden = !relevant || !choices.length;
+    $('Names').checked = settings.includeProjects;
+    $('Examples').textContent = $('Projects').hidden
+      ? ''
+      : names
+        ? settings.wrapped
+          ? '将显示导入年报中最多六个有效短名。'
+          : choices.map((p) => p.name).join(' · ')
+        : '仅展示统计，成片和下载的 HTML 均不含工程名。';
     $('Hint').textContent =
       prefix +
       mode +
       images +
-      ' · 竖屏配乐与日历音效 · ' +
-      (settings.includeProjects ? '显示工程短名' : '隐藏工程名') +
+      (Object.keys(settings.icons ?? {}).length ? ' · 含自选图标' : '') +
+      ' · 竖屏配乐与日历音效' +
+      (names ? ' · 请在分享前核对工程名' : '') +
       (showRank ? ' · 含固定短语统计' : '') +
       (settings.includeInsights ? ' · 含主题分析' : '');
     busy(false);
@@ -140,6 +156,11 @@ export function moviePanel(api, options, report, setCommands) {
     download(job, job.video, job.ext);
   }
 
+  $('Names').onchange = () => {
+    useNames = $('Names').checked;
+    settings.includeProjects = useNames;
+    reset(available);
+  };
   $('Edit').onclick = async () => {
     const initial = report();
     const next = await editMovie(
@@ -149,6 +170,7 @@ export function moviePanel(api, options, report, setCommands) {
     );
     if (!next || initial !== report()) return;
     settings = next;
+    useNames = next.includeProjects;
     if (!settings.wrapped) setCommands(next.includeCommands);
     reset(Boolean(initial?.sessions.n));
   };
@@ -156,7 +178,11 @@ export function moviePanel(api, options, report, setCommands) {
   $('Generate').onclick = async () => {
     if (!available || $('Generate').disabled) return;
     reset(true);
-    const params = { ...settings, ...options() };
+    const params = {
+      ...settings,
+      ...options(),
+      includeProjects: settings.includeProjects && showsMovieProjects(settings),
+    };
     if (settings.wrapped) {
       params.year = settings.wrapped.year;
       params.includeCommands = settings.includeCommands;
@@ -166,7 +192,7 @@ export function moviePanel(api, options, report, setCommands) {
         ...settings.wrapped,
         portfolio: {
           ...portfolio,
-          projects: portfolio.projects.map((p) => ({ ...p, name: settings.includeProjects ? p.name : '' })),
+          projects: portfolio.projects.map((p) => ({ ...p, name: params.includeProjects ? p.name : '' })),
         },
         insights: {
           ...(settings.includeInsights ? insights : {}),

@@ -232,3 +232,51 @@ dialog.film-editor {
     transition: none;
   }
 }
+.film-editor .fe-icons {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--fe-line);
+  border-radius: 0;
+  background: none;
+}
+.film-editor .fe-icons summary {
+  display: list-item;
+  cursor: pointer;
+  padding: 13px 0;
+  font-weight: 650;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.film-editor .fe-icon-count {
+  float: right;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--fe-low);
+}
+.film-editor .fe-icon-list > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 14px;
+}
+.film-editor .fe-icon-list span:nth-child(2) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.film-editor .fe-icon-list :is(canvas, img) {
+  display: block;
+  width: 32px;
+  height: 32px;
+  max-width: none;
+  border-radius: 0;
+}
+.film-editor .fe-icon-list button {
+  padding: 0 8px;
+  min-width: 44px;
+}
+.film-editor .fe-icons :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
