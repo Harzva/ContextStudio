@@ -2,9 +2,10 @@ import http from 'node:http';
 import {randomBytes} from 'node:crypto';
 import fs from 'node:fs/promises';
 import {candidateSources} from './studio.mjs';
+import {renderMovieHtml} from './annual-movie.mjs';
 import {reportYear} from './annual-report.mjs';
 import {getWrappedMeta,buildWrappedReport,renderWrappedShareHtml} from './wrapped-bridge.mjs';
-const files=Object.freeze({'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8'],'/galaxy-engine.js':['galaxy-engine.js','text/javascript; charset=utf-8'],'/galaxy-view.js':['galaxy-view.js','text/javascript; charset=utf-8']});
+const files=Object.freeze({'/':['index.html','text/html; charset=utf-8'],'/annual-movie.js':['annual-movie.js','text/javascript; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8'],'/galaxy-engine.js':['galaxy-engine.js','text/javascript; charset=utf-8'],'/galaxy-view.js':['galaxy-view.js','text/javascript; charset=utf-8']});
 export const STATIC_FILES=files;
 export async function serve(studio,{port=0,embedder,wrappedDir}={}){
   if(!Number.isSafeInteger(port)||port<0||port>65535)throw Error('Invalid port');
@@ -21,7 +22,7 @@ export async function serve(studio,{port=0,embedder,wrappedDir}={}){
     const url=new URL(req.url,'http://'+host);
     try{
       if(req.method==='GET'&&url.pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}
-      if(req.method==='GET'&&url.pathname.startsWith('/api/wrapped/preview/')){
+      if(['GET','HEAD'].includes(req.method)&&url.pathname.startsWith('/api/wrapped/preview/')){
         const pid=url.pathname.slice('/api/wrapped/preview/'.length);
         const item=/^[a-f0-9]{32}$/.test(pid)?wrappedPreviews.get(pid):null;
         if(!item||item.stamp!==await studio.previewStamp()){
@@ -29,7 +30,7 @@ export async function serve(studio,{port=0,embedder,wrappedDir}={}){
           send(404,{error:'Not found'});return;
         }
         res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'nonce-"+item.nonce+"'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'");
-        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(item.html);return;
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(req.method==='HEAD'?undefined:item.html);return;
       }
       if(req.method==='GET'&&Object.hasOwn(files,url.pathname)){
         const [f,type]=files[url.pathname];
@@ -53,6 +54,20 @@ export async function serve(studio,{port=0,embedder,wrappedDir}={}){
         case 'GET /api/candidates':result=await candidateSources();break;
         case 'GET /api/report':result=await studio.report({year:url.searchParams.get('year')??undefined,annual:url.searchParams.get('annual')==='1'});break;
         case 'GET /api/wrapped/meta':result=getWrappedMeta({wrappedDir});break;
+        case 'POST /api/wrapped/movie':{
+          const year=reportYear(data.year);
+          const {name,includeCommands=false}=data;
+          if(!year || typeof includeCommands!=='boolean') throw Error('请选择报告年份和榜单范围。');
+          const stamp=await studio.previewStamp();
+          const source=await studio.report({year,annual:true,includeCommands});
+          const {html,nonce,summary}=renderMovieHtml(source,{year,name,includeCommands});
+          if(stamp!==await studio.previewStamp())throw Error('授权或索引已变化，请重新生成视频。');
+          const id=randomBytes(16).toString('hex');
+          if(wrappedPreviews.size>=8)wrappedPreviews.delete(wrappedPreviews.keys().next().value);
+          wrappedPreviews.set(id,{html,nonce,stamp});
+          result={ok:true,summary,previewUrl:'/api/wrapped/preview/'+id};
+          break;
+        }
         case 'POST /api/wrapped/export':{
           const meta=getWrappedMeta({wrappedDir});
           if(!meta.available){send(503,{ok:false,available:false,error:'Context Wrapped 渲染引擎目录不可用，无法生成年度视觉报告。'});return;}

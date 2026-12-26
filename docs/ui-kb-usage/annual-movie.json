@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "iteration": "contextstudio-0.2.0-alpha.6",
+  "scope": "统计与工程 → 年度短片，含离线播放器和浏览器导出",
+  "problem_evidence": [
+    "用户过去要单独录制长期报告或在外部编辑器中配音。",
+    "通用视频需要沿用所选年份、授权和署名，还要根据每个人的日历安排动效与提示音。"
+  ],
+  "components": [
+    {
+      "library": "Project",
+      "component": "年度表单、进度和结果通知",
+      "source": "packages/cli/web/index.html",
+      "version": "0.2.0-alpha.6",
+      "mode": "adapted",
+      "mechanism": "复用年份、授权和署名。显示按帧进度，提供取消、视频和离线 HTML 下载。",
+      "implementation": [
+        "packages/cli/web/app.js",
+        "packages/cli/web/annual-movie.js",
+        "packages/cli/web/style.css"
+      ],
+      "reason": "工作台内完成，保留长报告的六套主题。"
+    },
+    {
+      "library": "Project",
+      "component": "年度短片和逐日提示音",
+      "source": "packages/cli/lib/motion/player.html",
+      "version": "0.2.0-alpha.6",
+      "mode": "custom",
+      "mechanism": "原生控件和 Canvas 使用同一时间线，支持定位日期、独立静音和离线重播。",
+      "implementation": [
+        "packages/cli/lib/annual-movie.mjs",
+        "packages/cli/lib/motion/player.js",
+        "packages/cli/lib/motion/scenes.js",
+        "packages/cli/lib/motion/sound.js",
+        "packages/cli/lib/motion/encode.js"
+      ],
+      "reason": "让预览和成片共享数据、音轨及每个日期的触发时间。"
+    }
+  ],
+  "aesthetic_review": [
+    {
+      "dimension": "任务效率",
+      "before": 0,
+      "after": 2,
+      "evidence": "在年度筛选下方直接生成，成功自动下载，保留重新下载入口。"
+    },
+    {
+      "dimension": "视觉层级",
+      "before": null,
+      "after": 2,
+      "evidence": "画面保持纯白和炭黑，仅以朱红突出峰值、当前日期和榜首。"
+    },
+    {
+      "dimension": "排版与密度",
+      "before": null,
+      "after": 2,
+      "evidence": "对照桌面和窄屏截图，日历日期、双榜和汇总没有水平溢出。"
+    },
+    {
+      "dimension": "视觉系统",
+      "before": null,
+      "after": 2,
+      "evidence": "沿用工作台原生按钮和浅深模式，播放器固定纸白背景。"
+    },
+    {
+      "dimension": "交互反馈",
+      "before": 0,
+      "after": 2,
+      "evidence": "预览期间可取消，切换年份或撤回内容授权后停用旧下载。缺少音频编码时保留离线 HTML。"
+    },
+    {
+      "dimension": "动态与性能",
+      "before": null,
+      "after": 2,
+      "evidence": "按用户操作播放，日历按活跃日点亮并发声，编码有队列上限，长年和单日均可导出。"
+    }
+  ],
+  "verification": [
+    {
+      "check": "Chrome 与本机离线安装",
+      "status": "PASS",
+      "evidence": "用合成数据生成带立体声音轨的 32 秒 H.264/AAC 和 VP8/Opus 文件，验证触控、重播、断网重开、播放定位和撤权。"
+    },
+    {
+      "check": "ui-kb audit --style-advisory",
+      "status": "PASS",
+      "evidence": "工作台和长报告均无硬失败或警告。播放器四个视口均无硬失败，分别提示一个描边控件，保留次操作的轮廓。"
+    }
+  ],
+  "limitations": [
+    "桌面 Chrome 模拟 390×844 和 320×568 触控，未测手机真机。",
+    "编码器由系统和浏览器提供。合成媒体验收使用 Apple 芯片 Mac，其他平台的打包检查不代表实机视频导出测试。"
+  ]
+}

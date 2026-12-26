@@ -1,3 +1,4 @@
+import { moviePanel } from '/annual-movie.js';
 import { createGalaxyView } from '/galaxy-view.js';
 
 const $ = (id) => document.getElementById(id);
@@ -201,6 +202,11 @@ if (themeToggle) {
 }
 
 let annualData, engine;
+const movie = moviePanel(api, () => ({
+  year: annualData?.year,
+  name: $('wrappedName').value.trim(),
+  includeCommands: $('wrappedCommands').checked && !$('wrappedCommands').disabled,
+}));
 let reportRevision = 0;
 let previewRevision = 0;
 
@@ -221,6 +227,7 @@ function clearWrappedPreview() {
 }
 
 function resetWrappedForm() {
+  movie.reset(Boolean(annualData?.sessions.n));
   clearWrappedPreview();
   const checkbox = $('wrappedCommands');
   const enabled = checkbox.checked && !checkbox.disabled;
@@ -243,6 +250,7 @@ async function loadAnnualReport() {
   const requested = select.value;
   clearWrappedPreview();
   annualData = null;
+  movie.reset(false);
   $('wrappedGenerate').disabled = checkbox.disabled = true;
   $('summary').replaceChildren();
   $('wrappedDisclaimer').textContent = '按本机日历统计';
@@ -297,6 +305,7 @@ $('wrappedTheme').onchange = $('wrappedCommands').onchange = $('wrappedName').on
 function clearEvidence() {
   ++reportRevision;
   annualData = null;
+  movie.reset(false);
   $('wrappedYear').replaceChildren();
   $('wrappedCommands').checked = false;
   $('results').replaceChildren();
@@ -391,6 +400,7 @@ function showAnnualSummary(r) {
 
 async function navigate(next) {
   const prev = page;
+  if (prev === 'report' && next !== prev) movie.reset(false);
   page = VALID_PAGES.has(next) ? next : 'galaxy';
   document.body.dataset.activePage = page;
 

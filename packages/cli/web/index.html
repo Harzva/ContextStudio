@@ -20,7 +20,7 @@
       <button type="button" data-page="memory">记忆</button>
       <button type="button" data-page="pack">Context Pack</button>
     </nav>
-    <p class="sidebar-footer">本地工作区 · Alpha 4</p>
+    <p class="sidebar-footer">本地工作区 · Alpha 6</p>
   </aside>
 
   <main>
@@ -304,6 +304,27 @@
             <span id="wrappedCommandNote" class="muted"></span>
           </div>
         </form>
+
+        <div class="movie-tools" aria-labelledby="movieHeading">
+          <div class="movie-line">
+            <div class="movie-copy">
+              <h3 id="movieHeading">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m5-9v14m5-17v20m5-15v10m4-7v4"/></svg>
+                年度短片
+              </h3>
+              <p id="movieHint" class="muted">32 秒 · 竖屏配乐与日历音效 · 隐藏工程名和原话</p>
+            </div>
+            <div class="movie-actions">
+              <button id="movieGenerate" type="button" class="primary-cta" aria-describedby="movieHint" disabled>一键生成视频</button>
+              <button id="movieCancel" type="button" hidden>取消生成</button>
+              <button id="movieDownload" type="button" hidden>下载视频</button>
+              <button id="movieHtml" type="button" hidden>下载动效 HTML</button>
+            </div>
+          </div>
+          <progress id="movieProgress" aria-label="视频生成进度" max="100" value="0" hidden></progress>
+          <p id="movieMessage" class="muted" role="status" aria-live="polite" hidden></p>
+          <iframe id="movieFrame" title="会响的日历 · 年度短片" sandbox="allow-scripts" hidden></iframe>
+        </div>
 
         <div id="wrappedPreviewShell" class="wrapped-preview-shell">
           <div id="wrappedEmpty" class="wrapped-state" role="status" aria-live="polite">

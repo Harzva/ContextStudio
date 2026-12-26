@@ -1706,3 +1706,32 @@ form.wrapped-controls {
     outline-offset: 2px;
   }
 }
+
+/* Annual movie. Always separate from the six long-form report themes. */
+.movie-tools {
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+  min-width: 0;
+}
+.movie-line, .movie-actions, .movie-copy h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.movie-line { justify-content: space-between; gap: 14px; }
+.movie-copy h3 { font-size: 16px; margin: 0; color: var(--heading); }
+.movie-copy svg { width: 21px; stroke: currentColor; fill: none; stroke-width: 2px; stroke-linecap: round; }
+.movie-tools p { margin: 5px 0 0; line-height: 1.6; font-size: 13px; }
+.movie-actions button { min-height: 44px; }
+.movie-actions button:not(.primary-cta) { background: var(--selected); color: var(--heading); }
+.movie-actions button:not(.primary-cta):hover { background: var(--hover); }
+#movieMessage { margin-top: 12px; color: var(--ink); }
+#movieMessage[data-error="true"] { color: var(--danger); }
+#movieProgress { display: block; width: 100%; height: 10px; accent-color: var(--heading); margin-top: 12px; }
+#movieFrame { display: block; width: 100%; border: 0; margin-top: 12px; height: clamp(600px, 76dvh, 820px); background: white; }
+@media(max-width: 680px) {
+  .movie-actions { width: 100%; }
+  .movie-actions button { flex: 1 1 130px; }
+  #movieFrame { height: clamp(566px, 78dvh, 740px); }
+}

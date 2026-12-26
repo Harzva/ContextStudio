@@ -1,8 +1,8 @@
 # Release gates
 
-## 0.2.0-alpha.5 · Private GitHub prerelease
+## 0.2.0-alpha.6 · Private GitHub prerelease
 
-The CLI requires `contextstudio-kernel@0.1.1` and one matching 0.1.1 native package. The [package workflow](../.github/workflows/package.yml) assembles one candidate containing seven tarballs, `SHA256SUMS.alpha.5` and `manifest.json`. Keep this prerelease within the private repository. Public distribution, npm publication and visibility changes require separate approval. The workflow never publishes packages.
+The CLI requires `contextstudio-kernel@0.1.1` and one matching 0.1.1 native package. The [package workflow](../.github/workflows/package.yml) assembles one candidate containing seven tarballs, `SHA256SUMS.alpha.6` and `manifest.json`. Keep this prerelease within the private repository. Public distribution, npm publication and visibility changes require separate approval. The workflow never publishes packages.
 
 Use the exact source revision and Actions run recorded in the release notes. Confirm the run completed for macOS arm64/x64, Linux musl arm64/x64 and Windows x64. Review the Windows ACL report, the signature checks and the upgrade results. An unsigned package can pass CI. Report any missing publisher signatures explicitly.
 
@@ -16,7 +16,7 @@ Set `GITHUB_RUN_ID` to the trusted Actions run ID. Verify the artifact digest ag
 
 ```sh
 export GITHUB_RUN_ID
-gh run download "${GITHUB_RUN_ID:?Set the verified Actions run ID}" --name contextstudio-0.2.0-alpha.5 --dir candidate
+gh run download "${GITHUB_RUN_ID:?Set the verified Actions run ID}" --name contextstudio-0.2.0-alpha.6 --dir candidate
 python3 scripts/release.py verify candidate
 python3 scripts/release.py dry-run candidate
 node scripts/smoke-install.mjs candidate fixtures
@@ -35,19 +35,30 @@ Use synthetic fixtures and explicit package allowlists. Keep credentials, privat
 2. Install the new CLI, SDK and matching native package together in a fresh project. Test an isolated copy first. Check grants, metadata restrictions, external revision watermarks, search, memory and review history. A new parser may refresh existing cache entries. Grant archived directories explicitly. If an archive fails to decode, repair the source and retry the scan. Review any changed evidence before approving a replacement.
 3. To roll back, stop writers again and move upgraded state aside. Reconcile any revocations, grants and edits made after the backup. Restore the verified backup into an empty private directory. Run the old CLI and kernel only on the restored copy. Verify SQLite integrity, source visibility, search and review history before resuming.
 
-Rehearse with separate, verified release directories. Each needs its CLI, SDK, host tarball and corresponding SHA-256 list. The first argument is always the new alpha.5 directory (kernel 0.1.1). The second is the previous release (kernel 0.1.0). The default starting version is alpha.4.
+Rehearse with separate, verified release directories. Each needs its CLI, SDK, host tarball and corresponding SHA-256 list. The first argument is always the new alpha.6 directory (kernel 0.1.1). The second is the previous release (kernel 0.1.1 for alpha.5, 0.1.0 for alpha.4 and alpha.2). The default starting version is alpha.5.
 
 ```sh
-node scripts/verify-migration.mjs candidate previous-alpha4
+node scripts/verify-migration.mjs candidate previous-alpha5
+node scripts/verify-migration.mjs candidate previous-alpha4 alpha.4
 ```
 
 The older alpha.2 schema has an additional migration and may require fresh approval after an evidence timestamp changes. To exercise that path with archived alpha.2 packages, run `node scripts/verify-migration.mjs candidate previous-alpha2 alpha.2`. Both rehearsals use isolated synthetic state, compare backup bytes and restore the previous version before checking access again.
+
+## Movie acceptance
+
+Use only synthetic logs for release tests. Check the annual form with and without prompt access, month fallback, command opt-in, cancel and a different year. Open the self-contained HTML with networking disabled. Validate both tracks of a saved video, including timing and audio. The CLI smoke test checks the installed offline movie assets on each platform. The codec chosen at runtime depends on the browser and operating system. See [asset sources](../packages/cli/lib/motion/SOURCES.md).
+
+To test a clean install with a local copy of Playwright, desktop Chrome and ffprobe, run the following from the checkout. Set `MOVIE_PLAYWRIGHT` to the module entry point if it is outside the Node search path. This developer-only test exports a real video, checks a leap-day tap offline, exercises the HTML fallback without AudioEncoder, then checks that revocation blocks subsequent downloads.
+
+```sh
+node scripts/smoke-movie.mjs /path/to/node_modules/contextstudio
+```
 
 ## Before public distribution
 
 - Confirm the reviewed revision, trusted run and intended audience. Keep the exact tested tarballs.
 - Sign each applicable executable **before** `pack.mjs --native-only`. Verify the publisher identity and extracted signature on each target. Any executable change requires a fresh package, manifest, checksums and repeat of all acceptance tests.
-- Confirm npm identity, package ownership, version availability and explicit publication authority. Stop on any integrity mismatch. Publish the five `contextstudio-kernel-<platform>-<arch>@0.1.1` packages first, then `contextstudio-kernel@0.1.1`, then `contextstudio@0.2.0-alpha.5` with the `next` dist-tag.
+- Confirm npm identity, package ownership, version availability and explicit publication authority. Stop on any integrity mismatch. Publish the five `contextstudio-kernel-<platform>-<arch>@0.1.1` packages first, then `contextstudio-kernel@0.1.1`, then `contextstudio@0.2.0-alpha.6` with the `next` dist-tag.
 - Run `node scripts/smoke-install.mjs candidate fixtures public` on each target with fresh state and an empty npm cache. This installs the CLI by name from the public registry and compares integrity with the downloaded manifest.
 - Include the final checksums, platform results, [changelog](../CHANGELOG.md), known limitations and rollback instructions in the authorized release. Track live host integration, production migration and model evaluation separately in the [roadmap](ROADMAP.md).
 

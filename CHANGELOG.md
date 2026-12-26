@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.6
+
+- Generate a 32-second vertical movie from the selected annual snapshot. Export locally to MP4 or WebM and save an interactive HTML copy with independent music and sound effects.
+- Drive calendar pages, per-date sounds, peak highlights, weekdays, dialogue depth and rankings from local statistics. When the optional fixed-vocabulary chart is off or empty, show a monthly breakdown.
+- Exclude project names, raw prompts, identifiers, log locations and fees from movies. Invalidate stale workbench previews after grant changes.
+- Keep the kernel and native SDK at 0.1.1, including streaming support for oversized entries and Zstandard archives.
+
 ## 0.2.0-alpha.5
 
 - Upgrade the SDK and all five native packages to 0.1.1. Stream Codex and Claude Code `.jsonl.zst` archives and parse records over 32 MiB in plain and compressed logs.
