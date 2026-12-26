@@ -75,7 +75,7 @@ export function annualReport(db, requestedYear) {
   const ranked = map => [...map.values()].sort((a,b) => b.sessions-a.sessions || b.userInputs-a.userInputs);
   return {
     year, availableYears, sessions: { n:sizes.size, userInputs }, estimatedInputs,
-    sources: ranked(sources), projects: ranked(projects).slice(0,100),
+    projectCount: projects.size, sources: ranked(sources), projects: ranked(projects).slice(0,100),
     months: [...months.values()], daily, hours, depth, longest, granularity:'day',
   };
 }

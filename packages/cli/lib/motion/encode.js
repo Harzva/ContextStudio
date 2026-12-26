@@ -100,7 +100,7 @@ async function encodeMovie({ progress, signal, tracks }) {
   const { mp4, video, audio, fps } = format;
   const { width, height } = video;
   const ext = mp4 ? 'mp4' : 'webm';
-  const total = fps * S.duration;
+  const total = Math.round(fps * S.duration);
   const step = mp4 ? 1024 : 960;
   const use = mp4 ? Mp4Muxer : WebMMuxer;
   const mux = new use.Muxer({

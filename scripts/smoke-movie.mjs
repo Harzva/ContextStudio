@@ -55,6 +55,15 @@ try {
       assert.ok(await page.locator(sel).isHidden());
   };
   await idle();
+  await page.click('#movieEdit');
+  await page.waitForSelector('dialog.film-editor');
+  assert.equal(await page.locator('.fe-scenes input').count(), 0);
+  assert.equal(await page.locator('.fe-presets [aria-pressed=true]').innerText(), '精选');
+  assert.equal(await page.locator('.fe-flags input:checked').count(), 0);
+  await page.click('.fe-presets button[value=custom]');
+  assert.ok((await page.locator('.fe-scenes input:checked').count()) >= 4);
+  await page.keyboard.press('Escape');
+  assert.match(await page.locator('#movieHint').innerText(), /年度精选/);
   await start();
   await job();
   await page.locator('#movieCancel').click();
@@ -80,7 +89,7 @@ try {
     audio = streams.find((s) => s.codec_type === 'audio');
   assert.ok(video.width >= 720 && video.width * 16 === video.height * 9);
   assert.equal(audio.channels, 2);
-  assert.ok(Math.abs(Number(format.duration) - 32) < 0.08);
+  assert.ok(Number(format.duration) > 32);
   assert.deepEqual(
     [video.codec_name, audio.codec_name],
     filename.endsWith('mp4') ? ['h264', 'aac'] : ['vp8', 'opus'],
@@ -108,16 +117,102 @@ try {
     if (/^https?:/i.test(r.url())) errors.push('network');
   });
   await offline.goto(pathToFileURL(file).href);
+  assert.deepEqual(
+    await offline.evaluate(() =>
+      [0, 1, 30, 25000, 99970, 99999, 100000].map((n) => pct(n, 100000)),
+    ),
+    ['0%', '<0.01%', '0.03%', '25%', '99.97%', '>99.99%', '100%'],
+  );
+  const timing = await offline.evaluate(() => ({
+    length: S.duration,
+    count: names.length,
+    time: starts[calendarIndex],
+    hasTools: montage.chapters.some((x) => x.id === 'agents'),
+    hasClock: montage.chapters.some((x) => x.id === 'clock'),
+  }));
+  assert.ok(timing.hasTools && timing.hasClock && timing.count > 6);
+  assert.ok(Math.abs(Number(format.duration) - timing.length) < 0.08);
   await offline.click('#bg');
   await offline.click('#calJump');
-  await offline.waitForFunction(() => document.getElementById('clock').textContent === '00:09', null, {
-    timeout: 4500,
-  });
+  await offline.waitForFunction(
+    (time) => Number(document.getElementById('seek').value) > time + 1.1,
+    timing.time,
+    {
+      timeout: 4500,
+    },
+  );
   await offline.click('#play');
   const rect = await offline.locator('#film').boundingBox();
   await offline.mouse.click(rect.x + (rect.width * 360) / 720, rect.y + (rect.height * 849) / 1280);
   assert.match(await offline.locator('#note').innerText(), /2 月 29 日.*8 条/);
   assert.equal(await offline.locator('#bg').getAttribute('aria-pressed'), 'false');
+  // Only the custom preset expands the checklist. A saved standalone film
+  // can be cut down, with pictures, without contacting Studio or a server.
+  await offline.click('#customize');
+  assert.equal(await offline.locator('.fe-studio').count(), 0);
+  assert.equal(await offline.locator('.fe-scenes input').count(), 0);
+  await offline.click('.fe-presets [value=short]');
+  assert.match(await offline.locator('.fe-apply').innerText(), /6 幕.*32 秒/);
+  await offline.click('.fe-presets [value=custom]');
+  const selected = offline.locator('.fe-scenes input:checked');
+  for (let left = await selected.count(); left > 0; left--) {
+    await selected.first().click();
+    assert.equal(await selected.count(), left - 1);
+  }
+  assert.ok(await offline.locator('.fe-apply').isDisabled());
+  await offline.getByLabel('智能体搭档', { exact: true }).click();
+  const pixel = await offline.evaluate(() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 48;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#b8311e';
+    g.fillRect(0, 0, 48, 48);
+    return cv.toDataURL().split(',')[1];
+  });
+  const picture = {
+    name: 'private-filename.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(pixel, 'base64'),
+  };
+  await offline.setInputFiles('.fe-picker', Array(7).fill(picture));
+  await offline.waitForSelector('.fe-error:not(:empty)');
+  assert.equal(await offline.locator('.fe-strip img').count(), 0);
+  await offline.setInputFiles('.fe-picker', picture);
+  await offline.waitForSelector('.fe-strip img');
+  await offline.fill('.fe-strip input', '~/private');
+  await offline.click('.fe-apply');
+  assert.match(await offline.locator('.fe-error').innerText(), /作品标题/);
+  await offline.fill('.fe-strip input', '合成示例');
+  await offline.click('.fe-apply');
+  await offline.waitForFunction(() => names.length === 4 && calendarIndex < 0);
+  const custom = await offline.evaluate(() => ({
+    chapters: montage.chapters.map((ch) => ch.id),
+    duration: S.duration,
+    labels: cut.labels,
+    clean:
+      cut.images[0].startsWith('data:image/jpeg;base64,') &&
+      !JSON.stringify(cut).includes('private-filename'),
+  }));
+  assert.deepEqual(custom.chapters, ['intro', 'agents', 'album', 'outro']);
+  assert.deepEqual(custom.labels, ['合成示例']);
+  assert.ok(custom.clean && custom.duration < 32);
+  assert.ok(await offline.locator('#calJump').isHidden());
+  await offline.click('#customize');
+  await offline.click('.fe-reset');
+  assert.equal(await offline.locator('.fe-strip img').count(), 0);
+  await offline.click('.fe-close');
+  assert.equal(await offline.evaluate(() => pictures.length), 1);
+  await offline.click('#bg');
+  const shorter = offline.waitForEvent('download', { timeout: 100000 });
+  await offline.click('#save');
+  const reedit = await shorter;
+  const path = join(root, reedit.suggestedFilename());
+  await reedit.saveAs(path);
+  const proof = JSON.parse(
+    execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', path]),
+  );
+  assert.ok(Math.abs(Number(proof.format.duration) - custom.duration) < 0.08);
+  assert.equal(proof.streams.length, 2);
   // A device with no audio encoder must still get a usable HTML report.
   // Center the touch target after layout settles to avoid a synthetic swipe.
   const narrow = await browser.newPage({

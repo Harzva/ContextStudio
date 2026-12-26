@@ -164,17 +164,17 @@ export class Studio {
     }));
     return stamps.join('/');
   }
-  async report({year,annual=false,includeCommands=false}={}){
-    if(typeof includeCommands!=='boolean')throw Error('Invalid command ranking option');
+  async report({year,annual=false,includeCommands=false,includeInsights=false}={}){
+    if(typeof includeCommands!=='boolean'||typeof includeInsights!=='boolean')throw Error('Invalid command ranking option');
     reportYear(year);
     return this.withLock(async()=>{
       const db=await this.database();
       try{
-        if(annual||year!==undefined||includeCommands){
+        if(annual||year!==undefined||includeCommands||includeInsights){
           const report=annualReport(db,year);
           const {sources}=await this.config();
           const group=local.scanPlan(db,sources).find(plan=>plan.content&&plan.since);
-          return {...report,...commandStats(db,group?.key,report.year,includeCommands)};
+          return {...report,...commandStats(db,group?.key,report.year,includeCommands,includeInsights)};
         }
         return {sessions:db.prepare('SELECT COUNT(*) AS n,COALESCE(SUM(users),0) AS userInputs FROM sessions').get(),sources:db.prepare('SELECT source,COUNT(*) AS sessions,SUM(users) AS userInputs FROM sessions GROUP BY source ORDER BY sessions DESC').all(),projects:db.prepare('SELECT project,project_id,COUNT(*) AS sessions,SUM(users) AS userInputs FROM sessions GROUP BY project_id,project ORDER BY sessions DESC LIMIT 100').all(),months:db.prepare('SELECT substr(first_at,1,7) AS month,COUNT(*) AS sessions,SUM(users) AS userInputs FROM sessions WHERE first_at IS NOT NULL GROUP BY month ORDER BY month').all()};}finally{db.close();}
     });

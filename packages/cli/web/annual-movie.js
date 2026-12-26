@@ -1,11 +1,13 @@
+import { editMovie } from './movie-editor.js';
 // An opaque, script-only preview sends its finished Blob over a dedicated
 // channel. The workbench retains the capability token and owns all downloads.
-export function moviePanel(api, options) {
+export function moviePanel(api, options, report, setCommands) {
   const $ = (id) => document.getElementById('movie' + id);
   const frame = $('Frame'),
     progress = $('Progress'),
     message = $('Message');
-  let current,
+  let settings = {},
+    current,
     available = false;
 
   function say(text, error = false) {
@@ -16,11 +18,12 @@ export function moviePanel(api, options) {
 
   function busy(on) {
     $('Generate').disabled = !available || on;
-    $('Generate').hidden = on;
+    $('Edit').hidden = $('Generate').hidden = on;
     $('Cancel').hidden = progress.hidden = !on;
   }
 
-  function reset(enabled) {
+  function reset(enabled, clear = false) {
+    if (clear) settings = {};
     const job = current;
     current = undefined;
     if (job) {
@@ -31,11 +34,23 @@ export function moviePanel(api, options) {
     frame.onload = null;
     frame.hidden = true;
     frame.removeAttribute('src');
-    available = enabled;
+    available = enabled || Boolean(settings.wrapped);
     $('Download').hidden = $('Html').hidden = true;
+    document.getElementById('wrappedPreviewShell').hidden = !!settings.wrapped && !report()?.sessions?.n;
+    const mode = { highlights: '年度精选', short: '精简版', full: '完整版', custom: '自选场景' }[
+      settings.preset ?? 'highlights'
+    ];
+    const prefix = settings.wrapped ? '导入的 ' + settings.wrapped.year + ' 年报 · ' : '';
+    const images = settings.images?.length ? ' · ' + settings.images.length + ' 张图片' : '';
+    const showRank = settings.wrapped ? settings.includeCommands : options().includeCommands;
     $('Hint').textContent =
-      '32 秒 · 竖屏配乐与日历音效 · ' +
-      (options().includeCommands ? '仅带入榜单词条和次数，隐藏工程名和原话' : '隐藏工程名和原话');
+      prefix +
+      mode +
+      images +
+      ' · 竖屏配乐与日历音效 · ' +
+      (settings.includeProjects ? '显示工程短名' : '隐藏工程名') +
+      (showRank ? ' · 含固定短语统计' : '') +
+      (settings.includeInsights ? ' · 含主题分析' : '');
     busy(false);
     say('');
   }
@@ -103,7 +118,7 @@ export function moviePanel(api, options) {
     const format = data.ext.toUpperCase();
     $('Download').textContent = '下载 ' + format;
     $('Download').hidden = false;
-    const note = job.noMatch ? '没有命中短语，已改用月份统计。' : '';
+    const note = job.noMatch ? '已采用月份统计。' : '';
     const fallback = data.ext === 'webm' ? '浏览器未提供 MP4 编码，已使用 WebM。' : '';
     say(
       note +
@@ -111,6 +126,10 @@ export function moviePanel(api, options) {
         '已生成 ' +
         format +
         ' · ' +
+        job.count +
+        ' 幕 · ' +
+        job.length +
+        ' 秒 · ' +
         data.width +
         ' × ' +
         data.height +
@@ -121,10 +140,40 @@ export function moviePanel(api, options) {
     download(job, job.video, job.ext);
   }
 
+  $('Edit').onclick = async () => {
+    const initial = report();
+    const next = await editMovie(
+      initial,
+      { ...settings, ...(!settings.wrapped ? { includeCommands: options().includeCommands } : {}) },
+      { studio: true },
+    );
+    if (!next || initial !== report()) return;
+    settings = next;
+    if (!settings.wrapped) setCommands(next.includeCommands);
+    reset(Boolean(initial?.sessions.n));
+  };
+
   $('Generate').onclick = async () => {
     if (!available || $('Generate').disabled) return;
     reset(true);
-    const params = options();
+    const params = { ...settings, ...options() };
+    if (settings.wrapped) {
+      params.year = settings.wrapped.year;
+      params.includeCommands = settings.includeCommands;
+      const { insights, portfolio } = settings.wrapped;
+      // Do not send excluded text-derived data or project names even to localhost.
+      params.wrapped = {
+        ...settings.wrapped,
+        portfolio: {
+          ...portfolio,
+          projects: portfolio.projects.map((p) => ({ ...p, name: settings.includeProjects ? p.name : '' })),
+        },
+        insights: {
+          ...(settings.includeInsights ? insights : {}),
+          commandRanking: settings.includeCommands ? insights.commandRanking : [],
+        },
+      };
+    }
     const job = { year: params.year };
     current = job;
     busy(true);
@@ -138,7 +187,10 @@ export function moviePanel(api, options) {
         throw Error('年报信息已变化，请刷新后重试。');
       }
       job.url = previewUrl;
-      job.noMatch = params.includeCommands && !summary.commands;
+      job.noMatch =
+        params.includeCommands && !summary.commands && summary.chapters.some((c) => c.id === 'months');
+      job.length = summary.seconds;
+      job.count = summary.chapters.length;
       frame.onload = async () => {
         if (!(await check(job)) || job.port) return;
         const { port1, port2 } = new MessageChannel();

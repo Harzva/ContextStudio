@@ -206,7 +206,13 @@ const movie = moviePanel(api, () => ({
   year: annualData?.year,
   name: $('wrappedName').value.trim(),
   includeCommands: $('wrappedCommands').checked && !$('wrappedCommands').disabled,
-}));
+ }), () => annualData, enabled => {
+  const box=$('wrappedCommands');
+  if (box.checked!==enabled) {
+    box.checked=enabled;
+    resetWrappedForm();
+  }
+});
 let reportRevision = 0;
 let previewRevision = 0;
 
@@ -250,7 +256,7 @@ async function loadAnnualReport() {
   const requested = select.value;
   clearWrappedPreview();
   annualData = null;
-  movie.reset(false);
+  movie.reset(false,true);
   $('wrappedGenerate').disabled = checkbox.disabled = true;
   $('summary').replaceChildren();
   $('wrappedDisclaimer').textContent = '按本机日历统计';
@@ -300,12 +306,13 @@ async function loadAnnualReport() {
 $('wrappedYear').onchange = () => action(loadAnnualReport);
 $('wrappedTheme').onchange = $('wrappedCommands').onchange = $('wrappedName').oninput = () => {
   if (annualData) resetWrappedForm();
+  else movie.reset(false);
 };
 
 function clearEvidence() {
   ++reportRevision;
   annualData = null;
-  movie.reset(false);
+  movie.reset(false,true);
   $('wrappedYear').replaceChildren();
   $('wrappedCommands').checked = false;
   $('results').replaceChildren();

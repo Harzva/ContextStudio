@@ -1,23 +1,26 @@
 {
   "schema": 1,
-  "iteration": "contextstudio-0.2.0-alpha.6",
-  "scope": "统计与工程 → 年度短片，含离线播放器和浏览器导出",
+  "iteration": "contextstudio-0.2.0-alpha.7",
+  "scope": "年度精选和自定义短片、作品图、跨智能体汇总、离线播放器",
   "problem_evidence": [
-    "用户过去要单独录制长期报告或在外部编辑器中配音。",
-    "通用视频需要沿用所选年份、授权和署名，还要根据每个人的日历安排动效与提示音。"
+    "原精简版遗漏智能体、工程和多种年报分布。",
+    "默认生成应保持一步操作，选图和逐幕选择应按需展开。"
   ],
   "components": [
     {
       "library": "Project",
       "component": "年度表单、进度和结果通知",
       "source": "packages/cli/web/index.html",
-      "version": "0.2.0-alpha.6",
+      "version": "0.2.0-alpha.7",
       "mode": "adapted",
-      "mechanism": "复用年份、授权和署名。显示按帧进度，提供取消、视频和离线 HTML 下载。",
+      "mechanism": "精选默认可直接生成。原生 dialog 切换版本，「自选」时才展开可用场景。文件在本机解码，可以移除、前移和取消编辑。",
       "implementation": [
         "packages/cli/web/app.js",
         "packages/cli/web/annual-movie.js",
-        "packages/cli/web/style.css"
+        "packages/cli/web/style.css",
+        "packages/cli/web/movie-editor.js",
+        "packages/cli/web/movie-editor.css",
+        "packages/cli/web/movie-plan.js"
       ],
       "reason": "工作台内完成，保留长报告的六套主题。"
     },
@@ -25,7 +28,7 @@
       "library": "Project",
       "component": "年度短片和逐日提示音",
       "source": "packages/cli/lib/motion/player.html",
-      "version": "0.2.0-alpha.6",
+      "version": "0.2.0-alpha.7",
       "mode": "custom",
       "mechanism": "原生控件和 Canvas 使用同一时间线，支持定位日期、独立静音和离线重播。",
       "implementation": [
@@ -33,7 +36,8 @@
         "packages/cli/lib/motion/player.js",
         "packages/cli/lib/motion/scenes.js",
         "packages/cli/lib/motion/sound.js",
-        "packages/cli/lib/motion/encode.js"
+        "packages/cli/lib/motion/encode.js",
+        "packages/cli/lib/motion/chapters.js"
       ],
       "reason": "让预览和成片共享数据、音轨及每个日期的触发时间。"
     }
@@ -78,14 +82,14 @@
   ],
   "verification": [
     {
-      "check": "Chrome 与本机离线安装",
+      "check": "桌面 Chrome 离线安装与本机导出",
       "status": "PASS",
-      "evidence": "用合成数据生成带立体声音轨的 32 秒 H.264/AAC 和 VP8/Opus 文件，验证触控、重播、断网重开、播放定位和撤权。"
+      "evidence": "用合成数据实测一键 48 秒、完整 17 幕和离线自选 4 幕的有声导出。已检查授权撤回、闰日触控、图片数量和标题限制、取消、切换年份及无音频编码器时的 HTML 下载。"
     },
     {
       "check": "ui-kb audit --style-advisory",
       "status": "PASS",
-      "evidence": "工作台和长报告均无硬失败或警告。播放器四个视口均无硬失败，分别提示一个描边控件，保留次操作的轮廓。"
+      "evidence": "工作台、单年长报告和独立播放器均在 1440×900、768×900、390×844、320×568 检查，无硬失败和警告。另在四种宽度检查短片编辑器，测试原生对话框焦点和滚动。"
     }
   ],
   "limitations": [

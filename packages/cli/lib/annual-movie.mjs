@@ -1,5 +1,5 @@
-// Keep the video projection separate from the rich report. No projects,
-// archives, arbitrary text, identifiers, prompt excerpts or absolute paths.
+// A small, explicit data projection. Text, credentials, internal IDs,
+// personal paths and trace archives are never embedded in the movie.
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { reportYear } from './annual-report.mjs';
@@ -9,7 +9,171 @@ const read = (name, type = 'utf8') => readFileSync(new URL('./' + name, import.m
 const motion = (file, type) => read('motion/' + file, type);
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 
-export function buildMovieData(source, { year, name, includeCommands = false } = {}) {
+import { moviePlan, pictureLabel } from '../web/movie-plan.js';
+import {
+  domains,
+  intents,
+  topics,
+  lexicon,
+  models,
+  tools,
+  sanitizeProject,
+} from './vendor/context-wrapped/local/movie-vocabulary.mjs';
+
+const positive = (n) => Number.isSafeInteger(n) && n > 0;
+const list = (v) => (Array.isArray(v) ? v : []);
+const cleanProject = (raw) =>
+  typeof raw === 'string' &&
+  !/[\\/@:]|(?:^|[-_])(?:account|secret|token|password|key|bearer|credential)(?:[-_]|$)/i.test(raw)
+    ? sanitizeProject(raw)
+    : '';
+const vocab = (rows) => rows.map(([name]) => name);
+function counts(rows, allowed, limit, ceiling, keepZeros = false) {
+  const map = new Map();
+  for (const { name, count } of list(rows).slice(0, 100).filter(Boolean))
+    if (allowed.includes(name) && positive(count) && count <= ceiling) map.set(name, count);
+  const safe = allowed.map((name) => ({ name, count: map.get(name) || 0 }));
+  return keepZeros
+    ? safe
+    : safe
+        .filter((r) => r.count)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, limit);
+}
+
+// A separately selected, single-year Context Wrapped summary replaces the
+// native report for this film. Never concatenate overlapping histories.
+export function wrappedMovieSource(r) {
+  const year = reportYear(r?.year);
+  const days = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000;
+  const valid = (values, length, n) =>
+    Array.isArray(values) &&
+    values.length === length &&
+    values.every((v) => Number.isSafeInteger(v) && v >= 0) &&
+    sum(values) === n;
+  if (
+    !year ||
+    !positive(r.total) ||
+    !positive(r.sessions) ||
+    !valid(r.daily, days, r.total) ||
+    !valid(r.depth, 4, r.sessions) ||
+    !valid(r.months, 12, r.total) ||
+    !valid(r.hours, 24, r.total) ||
+    !valid(r.weekdays, 7, r.total) ||
+    !positive(r.longest) ||
+    r.longest > r.total
+  )
+    throw Error('需要完整的单年 Context Wrapped 汇总，请检查逐日、时段与会话数据。');
+  const months = Array(12).fill(0),
+    weekdays = Array(7).fill(0);
+  r.daily.forEach((n, i) => {
+    const day = new Date(Date.UTC(year, 0, 1 + i));
+    months[day.getUTCMonth()] += n;
+    weekdays[(day.getUTCDay() + 6) % 7] += n;
+  });
+  if (months.some((n, i) => n !== r.months[i]) || weekdays.some((n, i) => n !== r.weekdays[i]))
+    throw Error('所选汇总的月份或星期与逐日记录不符。');
+  const i = r.insights || {};
+  const portfolio = r.portfolio ?? i.portfolio;
+  const projects = list(portfolio?.projects ?? r.projects);
+  return {
+    year,
+    granularity: 'day',
+    sessions: { n: r.sessions, userInputs: r.total },
+    daily: r.daily,
+    hours: r.hours,
+    longest: r.longest,
+    depth: r.depth,
+    months: r.months,
+    estimatedInputs: r.estimatedInputs,
+    tools: r.tools,
+    commandRanking: i.commandRanking,
+    commandInputs: list(i.commandRanking).length ? r.total : 0,
+    projectCount: portfolio?.totalProjects ?? i.projects ?? projects.length,
+    projects,
+    movieInsights: i,
+  };
+}
+
+function extraStats(source, report, { includeProjects = false, includeInsights = false }) {
+  const { total, sessions } = report;
+  const agents = counts(report.tools, tools, tools.length, total);
+  if (sum(agents.map((x) => x.count)) > total) throw Error('智能体输入量超过全年总数，请检查汇总。');
+  const all = list(source.projects)
+    .slice(0, 100)
+    .filter((r) => r && positive(r.userInputs ?? r.inputs) && (r.userInputs ?? r.inputs) <= total);
+  const rows = all
+    .map((r) => ({
+      name: includeProjects ? cleanProject(r.project ?? r.name) : '',
+      inputs: r.userInputs ?? r.inputs,
+    }))
+    .filter((r) => !includeProjects || r.name)
+    .sort((a, b) => b.inputs - a.inputs)
+    .slice(0, 6);
+  const count =
+    positive(source.projectCount) && source.projectCount <= total ? source.projectCount : all.length;
+  const i = includeInsights ? source.movieInsights : null;
+  const usage = i && {
+    families: counts(i.modelFamilies, vocab(models), 7, sessions),
+    modelSessions: positive(i.modelSessions) && i.modelSessions <= sessions ? i.modelSessions : 0,
+    tokens: positive(i.tokens) && positive(i.tokenSessions) && i.tokenSessions <= sessions ? i.tokens : 0,
+    tokenSessions: positive(i.tokenSessions) && i.tokenSessions <= sessions ? i.tokenSessions : 0,
+  };
+  if (usage && !usage.modelSessions) usage.families = [];
+  return {
+    agents,
+    hours: sum(report.hours) === total ? report.hours : [],
+    portfolio: { count, rows, named: includeProjects && rows.length > 0 },
+    ...(i
+      ? {
+          focus: {
+            intents: counts(i.intents, vocab(intents), 5, total),
+            topics: counts(i.topics, vocab(topics), 5, total),
+            radar: counts(i.radar, vocab(domains), 8, total, true),
+            words: counts(i.wordCloud, lexicon, 14, total),
+          },
+        }
+      : {}),
+    ...(usage && (usage.families.length || usage.tokens) ? { usage } : {}),
+  };
+}
+
+function movieSettings({ preset = 'highlights', scenes = [], images = [], labels = [] }) {
+  if (
+    !Array.isArray(scenes) ||
+    scenes.length > 20 ||
+    scenes.some((id) => typeof id !== 'string' || id.length > 20)
+  )
+    throw Error('场景选择无效。');
+  if (
+    !Array.isArray(images) ||
+    images.length > 6 ||
+    images.some(
+      (x) =>
+        typeof x !== 'string' ||
+        x.length > 700000 ||
+        !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(x),
+    )
+  )
+    throw Error('最多选择六张由本机转换的图片。');
+  if (
+    !Array.isArray(labels) ||
+    labels.length > images.length ||
+    labels.some((label) => label !== pictureLabel(label))
+  )
+    throw Error('请检查作品标题，限 22 个字，不要使用链接、路径或账号。');
+  return {
+    preset,
+    scenes: preset === 'custom' ? scenes : [],
+    images,
+    labels: images.map((_, i) => labels[i] || ''),
+  };
+}
+
+export function buildMovieData(source, options = {}) {
+  const { year, name, includeCommands = false, includeProjects = false, includeInsights = false } = options;
+  if (typeof includeProjects !== 'boolean' || typeof includeInsights !== 'boolean')
+    throw Error('Invalid movie privacy options');
   if (typeof includeCommands !== 'boolean') throw Error('Invalid command ranking option');
   if (includeCommands && !source.commandInputs) {
     throw Error('所选年份没有可统计的已授权输入。请关闭编程语言榜或重新授权并扫描。');
@@ -21,7 +185,8 @@ export function buildMovieData(source, { year, name, includeCommands = false } =
     {
       ...source,
       projects: [],
-      sources: [],
+      sources: list(source.sources).filter(Boolean),
+      tools: list(source.tools).filter(Boolean),
       commandInputs: includeCommands ? source.commandInputs : 0,
       commandRanking: includeCommands ? source.commandRanking : undefined,
     },
@@ -62,6 +227,7 @@ export function buildMovieData(source, { year, name, includeCommands = false } =
     depth,
     active,
     ranking: report.insights.commandRanking ?? [],
+    ...extraStats(source, report, { includeProjects, includeInsights }),
   };
 }
 
@@ -94,9 +260,31 @@ const safeJson = (value) =>
 // assets become executable code. Template tokens are substituted once.
 export function renderMovieHtml(source, options = {}, nonce = randomBytes(18).toString('base64')) {
   const data = buildMovieData(source, options);
+  const settings = movieSettings(options);
+  const plan = moviePlan(data, settings);
+  // Selecting fewer scenes also removes optional sensitive labels and
+  // analysis from the downloadable source, not just the rendered pixels.
+  const ids = new Set(plan.chapters.map((x) => x.id));
+  if (!ids.has('projects')) {
+    data.portfolio.named = false;
+    data.portfolio.rows.forEach((r) => (r.name = ''));
+  }
+  if (!ids.has('race')) data.ranking = [];
+  if (data.focus && !ids.has('topics')) {
+    data.focus.topics = [];
+    data.focus.intents = [];
+  }
+  if (data.focus && !ids.has('terms')) data.focus.words = [];
+  if (data.focus && !ids.has('radar')) data.focus.radar = [];
+  if (!ids.has('models')) delete data.usage;
   if (!/^[A-Za-z0-9+/]{20,40}={0,2}$/.test(nonce)) throw Error('Invalid nonce');
   const sound = JSON.parse(motion('cues.json'));
   sound.calendar = calendarCues(data.active);
+  sound.duration = plan.duration;
+  const client = (file) =>
+    read('../web/' + file)
+      .replace(/^import [^\n]+\n/, '')
+      .replace(/^export /gm, '');
   const assets = {
     NONCE: nonce,
     YEAR: String(data.year),
@@ -118,7 +306,10 @@ export function renderMovieHtml(source, options = {}, nonce = randomBytes(18).to
     DATA: safeJson(data),
     SOUND: safeJson(sound),
     METER: safeJson(JSON.parse(motion('meter.json'))),
-    FILM: motion('scenes.js'),
+    SETUP: safeJson(settings),
+    OPTIONS: client('movie-plan.js') + '\n' + client('movie-editor.js'),
+    CONTROLS: read('../web/movie-editor.css'),
+    FILM: motion('scenes.js') + '\n' + motion('chapters.js'),
     AUDIO: motion('sound.js'),
     PLAYER: motion('player.js'),
     EXPORT: motion('encode.js'),
@@ -140,6 +331,10 @@ export function renderMovieHtml(source, options = {}, nonce = randomBytes(18).to
       commands: data.ranking.length,
       estimatedInputs: data.estimatedInputs,
       seconds: sound.duration,
+      agents: data.agents.length,
+      projectCount: data.portfolio.count,
+      chapters: plan.chapters.map(({ id, start, end }) => ({ id, start, end })),
+      images: settings.images.length,
     },
   };
 }

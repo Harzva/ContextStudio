@@ -1,12 +1,22 @@
-const starts = [0, 3.8, 7.8, 17.8, 21.7, 28, 32];
-const names = [
-  '序曲',
-  '星期节奏',
-  '会响的日历',
-  '最长对话',
-  D.ranking.length ? '编程语言榜' : '每月节奏',
-  '尾声',
-];
+// The 32-second composition has local cue times. Each chapter can now
+// move independently without changing the choreography inside it.
+let montage,
+  starts,
+  names,
+  calendarIndex,
+  calendarOffset,
+  pictures = [],
+  localTime = 0,
+  still = false;
+function setMontage(settings) {
+  montage = moviePlan(D, settings);
+  S.duration = montage.duration;
+  starts = montage.chapters.map((ch) => ch.start).concat(S.duration);
+  names = montage.chapters.map((ch) => ch.name);
+  calendarIndex = montage.chapters.findIndex((ch) => ch.id === 'calendar');
+  calendarOffset = calendarIndex < 0 ? 0 : starts[calendarIndex] - 7.8;
+}
+setMontage(cut);
 const timeMarks = S.calendar;
 const peakValue = Math.max(...D.active.map((row) => row.n));
 const peakIndex = D.active.findIndex((row) => row.n === peakValue),
@@ -179,11 +189,11 @@ function paper() {
   c.fillStyle = PAPER;
   c.fillRect(0, 0, W, H);
 }
-function hdr(i) {
+function hdr() {
   dot(57, 68, 9, RED);
   dot(78, 68, 6, INK);
-  txt('Context Wrapped', 95, 69, 25, INK, 720, 'left');
-  txt(D.year + '   /   ' + pad(i + 1), 668, 69, 23, ASH, 660, 'right');
+  txt('ContextStudio', 95, 69, 25, INK, 720, 'left');
+  txt(D.year + '   /   ' + pad(sc + 1), 668, 69, 23, ASH, 660, 'right');
   line(49, 105, 671, 105, RULE, 1.8);
 }
 function cap(s, x, y, w, color, ink = INK, size = 25) {
@@ -331,8 +341,7 @@ function week() {
     y = 1022;
   const high = Math.max(...D.weekdays),
     win = D.weekdays.indexOf(high);
-  const day = '周' + '一二三四五六日'[win],
-    pct = Math.round((high * 100) / D.total);
+  const day = '周' + '一二三四五六日'[win];
   cols[win] = RED;
   for (let i = 0; i < 5; i++) {
     let yy = y - i * 129;
@@ -372,7 +381,7 @@ function week() {
   drawAt(win < 3 ? 365 : 349, 397, -0.045, w, w, () =>
     cap(day + '  ·  ' + num(high) + ' 次', 0, 0, 315, RED, INK, 31),
   );
-  bottom(day + '的输入量，占全年约 ' + pct + '%');
+  bottom(day + '的输入量，占全年约 ' + pct(high, D.total));
 }
 const months = [...new Set(D.active.map((e) => Number(e.date.slice(5, 7))))].map((m) => {
   let a = D.active
@@ -498,7 +507,7 @@ function calendar() {
   paper();
   hdr(2);
   let m = 0;
-  for (let i = 1; i < months.length; i++) if (t >= months[i].time - 0.105) m = i;
+  for (let i = 1; i < months.length; i++) if (t >= months[i].time - (still ? 0 : 0.105)) m = i;
   if (manual) m = months.findIndex((row) => row.m === manual.m);
   let at = manual ? (timeMarks[manual.idx] ?? t) : t;
   let n = manual
@@ -507,7 +516,7 @@ function calendar() {
   let now = n ? D.active[n - 1] : null;
   const obj = months[m],
     sp = prog(t, obj.time - 0.105, 0.158),
-    motion = manual ? 1 : out(sp),
+    motion = manual || still ? 1 : out(sp),
     current = m === 0 ? obj.m - 1 : mix(months[m - 1].m - 1, obj.m - 1, motion);
   const k = manual || !n || reduced ? 0 : 0.045 * pulse(at, timeMarks[n - 1], 0.114);
   txt('点亮了', 55, 182, 42, INK, 730, 'left');
@@ -801,7 +810,25 @@ function outro() {
   });
   burst(S.stamp, 359, 1165, 210, [RED, INK, ASH], 14, 0.6, 39);
 }
-const scenes = [intro, week, calendar, depth, race, outro];
+const scenes = {
+  intro,
+  week,
+  calendar,
+  depth,
+  race,
+  outro,
+  months: monthScene,
+  agents: agentScene,
+  projects: projectScene,
+  clock: clockScene,
+  heat: heatScene,
+  lengths: lengthScene,
+  topics: topicScene,
+  radar: radarScene,
+  terms: wordScene,
+  models: usageScene,
+  album: albumScene,
+};
 function wipe(a, i) {
   if (reduced || Math.abs(t - a) > 0.254) return;
   let q = (t - a) / 0.254,
@@ -813,19 +840,26 @@ function wipe(a, i) {
     for (let k = -3; k <= 3; k++) star(0, k * 194, 45, RED, (t - a) * 6 + 0.4 * k);
   });
 }
-function filmFrame(seconds) {
-  t = clamp(seconds, 0, S.duration);
+function filmFrame(seconds, paused = false) {
+  still = paused;
+  const absolute = clamp(seconds, 0, S.duration);
   sc = 0;
-  while (sc < 5 && t >= starts[sc + 1]) sc++;
+  while (sc + 1 < names.length && absolute >= starts[sc + 1]) sc++;
+  const chapter = montage.chapters[sc];
+  localTime = absolute - chapter.start;
+  t = chapter.origin + localTime;
   c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
   c.globalAlpha = 1;
   c.lineJoin = 'round';
   c.lineCap = 'round';
-  meter = reduced ? 0.25 : E[Math.min(E.length - 1, Math.floor(t * 60))] / 255;
-  const zoom = sc === 2 || reduced ? 1 : 1 + 0.008 * meter;
+  meter = reduced ? 0.25 : E[Math.min(E.length - 1, Math.floor(scorePosition(absolute) * 60))] / 255;
+  const zoom = sc === calendarIndex || reduced ? 1 : 1 + 0.008 * meter;
   drawAt(360, 640, 0, zoom, zoom, () => {
     c.translate(-360, -640);
-    scenes[sc]();
+    scenes[chapter.id]();
   });
-  for (let i = 0; i < 5; i++) wipe(starts[i + 1], i);
+  t = absolute;
+  if (still) return;
+  if (sc > 0) wipe(starts[sc], sc - 1);
+  if (sc + 1 < names.length) wipe(starts[sc + 1], sc);
 }

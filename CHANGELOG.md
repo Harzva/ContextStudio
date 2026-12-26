@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-alpha.7
+
+- Generate an annual highlights movie in one click. Choose a full story, the original 32-second cut or specific scenes in the workbench and the offline HTML player.
+- Show agent and project breakdowns, an activity heatmap, a 24-hour clock, conversation lengths and optional analysis of authorized inputs. Project names, topic analysis and the command list are opt-in.
+- Add up to six local pictures, reorder or remove them and add optional titles. Re-encode the pictures in the browser and omit filenames and original metadata.
+- Import a single-year Context Wrapped JSON summary or embedded HTML report to use additional agents and available model usage. Keep the imported story separate from the local index.
+- Retime the score, component sounds and date interactions to the chosen scenes. Keep the native SDK and kernel at 0.1.1.
+
 ## 0.2.0-alpha.6
 
 - Generate a 32-second vertical movie from the selected annual snapshot. Export locally to MP4 or WebM and save an interactive HTML copy with independent music and sound effects.

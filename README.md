@@ -4,7 +4,7 @@
 
 Recover, search and reuse authorized AI session context without uploading raw logs.
 
-ContextStudio 0.2.0-alpha.6 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. This is a private prerelease. The old personal HTML portal and user data are excluded.
+ContextStudio 0.2.0-alpha.7 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. This is a private prerelease. The old personal HTML portal and user data are excluded.
 
 ## Features
 
@@ -14,7 +14,7 @@ ContextStudio 0.2.0-alpha.6 is a portable CLI and loopback web workbench built o
 - Durable incremental scan projection, cache cursor recovery and review history.
 - Source/project/month statistics; stable IDs distinguish same-name projects.
 - Local-calendar annual reports with six bundled Context Wrapped themes, offline HTML export and an optional personal command chart. See the [annual report guide](packages/cli/README.md#年报和编程语言榜).
-- One-click 32-second portrait video with music, date-specific feedback and a standalone interactive HTML player. The browser exports MP4 or WebM locally. No microphone, uploads or external encoder required.
+- One-click portrait movies with per-day sounds and music. Start with automatic highlights, use the 32-second cut, or choose your own scenes and up to six pictures. Review the standalone HTML offline and export MP4 or WebM in the browser.
 - Evidence-backed manually approved memories and bounded Context Packs.
 - Scoped provider snapshots/deltas, typed Context Graph, opt-in local semantic retrieval and evidence-backed evolution review.
 - Bot Studio adapter candidate; disabled without a trusted host authorization binding.
@@ -25,7 +25,7 @@ ContextStudio 0.2.0-alpha.6 is a portable CLI and loopback web workbench built o
 
 Requires Node.js 22.13+. [Back up existing state before upgrading](docs/RELEASE.md#upgrade-and-rollback). Install the CLI, SDK and matching native tarball together from a verified release directory. This example uses Apple Silicon.
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.6.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.7.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
     npx --offline --no-install contextstudio --help
     npx --offline --no-install contextstudio serve
 
@@ -39,7 +39,11 @@ ContextStudio 是本地优先的 AI 上下文工作区，将授权会话组织�
 
 ### 生成自己的年度视频
 
-授权并扫描后，打开「统计与工程」，选择年份和可选署名，点「一键生成视频」。浏览器在本机生成有声竖屏短片。默认只用统计，开启编程语言榜后只带入固定词条和命中次数。可单独下载会响的日历 HTML。详见 [生成指南](packages/cli/README.md#一键生成年度短片)。
+打开「统计与工程」，选择年份，点「一键生成视频」。默认的年度精选会把智能体搭档、匿名工程、活跃时段和会响的日历剪成带配乐的竖屏短片。可以不选图片和场景。
+
+打开「自定义短片」可切换完整或精简版。选择「自选」才会展开场景列表。可选 1–6 张作品图、改标题和顺序，也可单独允许显示工程短名、短语榜或主题分析。互动 HTML 也能离线调整剪辑。详见[生成指南](packages/cli/README.md#一键生成年度短片)。
+
+原生采集支持 Codex 和 Claude Code。需要更多智能体时，可从「自定义短片」导入 Context Wrapped 单年汇总 JSON 或年报 HTML，使用其中已有的统计。每部短片只使用一份汇总，避免重复计数。分享前请检查署名、作品、逐日活动和主动选择的分析。
 
 ## Development
 

@@ -86,7 +86,7 @@ test('calendar cues have one distinct 60 Hz frame per active day and no time dri
 
 test('standalone movie is self-contained, executable and strips unsafe bylines and prompts', () => {
   const fixture = source(2030, [[12, 30, 1]]);
-  const options = { year: 2030, name: 'not-an-address@example.invalid' };
+  const options = { preset: 'short', year: 2030, name: 'not-an-address@example.invalid' };
   const { html, nonce, summary } = renderMovieHtml(fixture, options);
   assert.equal(summary.seconds, 32);
   assert.equal(embedded(html).byline, '');
@@ -161,4 +161,223 @@ test('movie endpoint uses the authenticated annual projection and rechecks grant
   assert.equal((await fetch(preview)).status, 404);
   change = true;
   assert.equal((await post({ year: 2024 })).status, 400);
+});
+
+import { wrappedMovieSource } from '../packages/cli/lib/annual-movie.mjs';
+import { moviePlan, pictureLabel } from '../packages/cli/web/movie-plan.js';
+import { movieSummary } from '../packages/cli/web/movie-editor.js';
+
+function multiAgentFixture() {
+  const src = source(2024, [[2, 29, 8]]);
+  const base = buildMovieData(src);
+  const hours = Array(24).fill(0);
+  hours[11] = 8;
+  return {
+    year: src.year,
+    total: base.total,
+    sessions: base.sessions,
+    days: 1,
+    longest: 8,
+    daily: src.daily,
+    weekdays: base.weekdays,
+    months: base.months,
+    hours,
+    depth: base.depth,
+    tools: [
+      { name: 'Codex', count: 5 },
+      { name: 'Kimi Code', count: 2 },
+      { name: 'Bot Studio', count: 1 },
+    ],
+    portfolio: {
+      totalProjects: 3,
+      projects: [
+        { name: 'Calendar', inputs: 5, sessions: 1 },
+        { name: 'bad/path', inputs: 2, sessions: 1 },
+        { name: 'private.sqlite', inputs: 1, sessions: 1 },
+      ],
+    },
+    insights: {
+      commandRanking: [
+        { name: '继续', count: 3 },
+        { name: 'DoNotShareCommand', count: 2 },
+      ],
+      radar: [{ name: '交互设计', count: 4 }],
+      intents: [{ name: '做功能', count: 3 }],
+      topics: [{ name: '界面设计', count: 4 }],
+      modelSessions: 1,
+      tokenSessions: 1,
+      tokens: 245,
+      modelFamilies: [
+        { name: 'GPT', count: 1 },
+        { name: 'DoNotShareModel', count: 1 },
+      ],
+      wordCloud: [
+        { name: '回归测试', count: 2 },
+        { name: 'DoNotSharePhrase', count: 5 },
+      ],
+      wordTraces: [{ text: 'DoNotShareTrace' }],
+    },
+    byline: 'DoNotShareName',
+    privateMemo: 'DoNotShareMemo',
+  };
+}
+
+test('one click picks highlights, full uses available scenes, custom has aligned frame and audio budgets', () => {
+  const src = wrappedMovieSource(multiAgentFixture());
+  const d = buildMovieData(src);
+  assert.deepEqual(
+    d.agents.map((x) => x.name),
+    ['Codex', 'Kimi Code', 'Bot Studio'],
+  );
+  assert.equal(d.portfolio.count, 3);
+  assert.equal(d.portfolio.named, false);
+  assert.ok(d.portfolio.rows.every((x) => !x.name));
+  assert.ok(!d.focus && !d.usage && !d.ranking.length);
+  const plan = moviePlan(d);
+  assert.equal(plan.duration, 48);
+  assert.deepEqual(
+    plan.chapters.map((x) => x.id),
+    ['intro', 'agents', 'projects', 'week', 'clock', 'calendar', 'depth', 'months', 'outro'],
+  );
+  assert.equal(moviePlan(d, { preset: 'short' }).duration, 32);
+  assert.throws(() => moviePlan(d, { preset: 'custom', scenes: [] }));
+  assert.throws(() => moviePlan(d, { preset: 'custom', scenes: ['models'] }));
+  assert.throws(() => moviePlan(d, { preset: 'custom', scenes: ['private'] }));
+  assert.throws(() => moviePlan(d, { preset: '__proto__' }));
+  for (const preset of ['short', 'highlights', 'full', 'custom'])
+    for (let n = 0; n <= 6; n++) {
+      const p = moviePlan(d, { preset, scenes: ['heat', 'heat', 'clock'], images: Array(n).fill('test') });
+      assert.equal(
+        p.chapters.some((x) => x.id === 'album'),
+        n > 0,
+      );
+      assert.equal(p.chapters[0].start, 0);
+      assert.equal(p.chapters.at(-1).end, p.duration);
+      assert.equal(new Set(p.chapters.map((x) => x.id)).size, p.chapters.length);
+      assert.ok(p.chapters.every((x, i) => x.start < x.end && (!i || p.chapters[i - 1].end === x.start)));
+      for (const unit of [60, 48000 / 960, 48000 / 1024])
+        assert.ok(Math.abs(p.duration * unit - Math.round(p.duration * unit)) < 1e-6);
+    }
+});
+
+test('single-year import accepts inert HTML and JSON, rejects ambiguous years and mismatched dates', () => {
+  const report = multiAgentFixture();
+  const json = JSON.stringify(report);
+  const parsed = movieSummary(json);
+  assert.doesNotMatch(JSON.stringify(parsed), /DoNotShareMemo|DoNotShareTrace|DoNotShareName/);
+  for (const script of ['globalThis.WrappedExample = ' + json + ';', 'window.CW_REPORTS=[' + json + ']']) {
+    const html = '<html><script>throw new Error("inert")</script><script>' + script + '</script>';
+    assert.deepEqual(movieSummary(html), parsed);
+  }
+  assert.throws(() => movieSummary('[' + json + ',' + json + ']'));
+  assert.throws(() => movieSummary('<script>window.CW_REPORTS=alert(1)</script>'));
+  assert.throws(() => movieSummary(JSON.stringify({ ...report, total: 9 })));
+  assert.throws(() => wrappedMovieSource({ ...parsed, year: 2025 }));
+  assert.throws(() => wrappedMovieSource({ ...parsed, months: [...parsed.months].reverse() }));
+  assert.throws(() => wrappedMovieSource({ ...parsed, hours: [] }));
+  assert.throws(() =>
+    buildMovieData({
+      ...wrappedMovieSource(parsed),
+      tools: [
+        { name: 'Codex', count: 8 },
+        { name: 'Kimi Code', count: 2 },
+      ],
+    }),
+  );
+});
+
+test('full film has only permitted vocabulary and selected names, removing scenes prunes the offline payload', () => {
+  const src = wrappedMovieSource(movieSummary(JSON.stringify(multiAgentFixture())));
+  const options = { preset: 'full', includeInsights: true, includeProjects: true, includeCommands: true };
+  const { html, summary } = renderMovieHtml(src, options);
+  const d = embedded(html);
+  assert.equal(summary.chapters.length, 16);
+  assert.equal(d.portfolio.named, true);
+  assert.deepEqual(d.portfolio.rows, [{ name: 'Calendar', inputs: 5 }]);
+  assert.deepEqual(d.focus.words, [{ name: '回归测试', count: 2 }]);
+  assert.deepEqual(d.usage.families, [{ name: 'GPT', count: 1 }]);
+  assert.deepEqual(d.ranking, [{ name: '继续', count: 3 }]);
+  assert.doesNotMatch(html, /DoNotShare|private\.sqlite|bad\/path/);
+  const selected = renderMovieHtml(src, { ...options, preset: 'custom', scenes: ['heat'] });
+  assert.deepEqual(
+    selected.summary.chapters.map((c) => c.id),
+    ['intro', 'heat', 'outro'],
+  );
+  const cut = embedded(selected.html);
+  assert.ok(!cut.usage && !cut.focus.words.length && !cut.ranking.length && !cut.portfolio.named);
+  assert.doesNotMatch(JSON.stringify(cut), /Calendar|回归测试|GPT|继续/);
+});
+
+test('artwork titles, formats, counts and privacy options are bounded', () => {
+  const s = source(2026, [[1, 1, 2]]);
+  for (const title of [
+    'mailto:me',
+    'foo@example.invalid',
+    '/root/path',
+    'secret_0000',
+    'a'.repeat(25),
+    '<>',
+    '1234567890123',
+  ])
+    assert.equal(pictureLabel(title), '');
+  assert.equal(pictureLabel('  猫咪 · 三月  '), '猫咪 · 三月');
+  const url = 'data:image/jpeg;base64,/9j/2Q==';
+  for (const data of [
+    { images: ['data:image/svg+xml;base64,AAAA'] },
+    { images: ['https://example.invalid'] },
+    { images: Array(7).fill(url) },
+    { labels: ['extra'] },
+    { images: [url], labels: ['no/path'] },
+    { includeProjects: 'true' },
+    { includeInsights: 1 },
+    { images: [url + 'A'.repeat(700000)] },
+  ])
+    assert.throws(() => renderMovieHtml(s, data));
+  const { html, summary } = renderMovieHtml(s, { images: [url], labels: ['海报'], scenes: ['DoNotShare'] });
+  assert.equal(summary.images, 1);
+  assert.deepEqual(JSON.parse(html.match(/let cut=(.*);/)[1]).labels, ['海报']);
+  assert.ok(!html.includes('DoNotShare'));
+});
+
+test('separately imported snapshots do not query the local report, labels survive the API round trip', async (t) => {
+  const { server, url } = await serve({
+    async report() {
+      throw Error('must not blend snapshots');
+    },
+    async previewStamp() {
+      return 'synthetic';
+    },
+  });
+  t.after(() => {
+    server.close();
+    server.closeAllConnections();
+  });
+  const { origin, hash } = new URL(url);
+  const post = (payload) =>
+    fetch(origin + '/api/wrapped/movie', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + hash.slice(1) },
+      body: JSON.stringify(payload),
+    });
+  const wrapped = multiAgentFixture();
+  assert.equal((await post({ year: 2025, wrapped })).status, 400);
+  assert.equal((await post({ year: 2024, wrapped, includeInsights: 'yes' })).status, 400);
+  const data = {
+    year: 2024,
+    wrapped,
+    preset: 'full',
+    images: ['data:image/jpeg;base64,/9j/2Q=='],
+    labels: ['作品集'],
+    includeInsights: true,
+    includeCommands: true,
+  };
+  const res = await post(data);
+  assert.equal(res.status, 200);
+  const { previewUrl, summary } = await res.json();
+  assert.equal(summary.chapters.length, 17);
+  const html = await (await fetch(origin + previewUrl)).text();
+  assert.deepEqual(JSON.parse(html.match(/let cut=(.*);/)[1]).labels, data.labels);
+  assert.equal(embedded(html).portfolio.named, false);
+  assert.ok(!html.includes(hash.slice(1)));
+  assert.doesNotMatch(html, /DoNotShare/);
 });

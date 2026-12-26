@@ -1,7 +1,7 @@
 {
   "name":"contextstudio-workspace",
   "private":true,
-  "version":"0.2.0-alpha.6",
+  "version":"0.2.0-alpha.7",
   "type":"module",
   "scripts":{"test":"node --test tests/*.test.mjs","pack:check":"node scripts/check-packs.mjs","pack:cli":"npm pack ./packages/cli --ignore-scripts --pack-destination .release"},
   "engines":{"node":">=22.13.0"}

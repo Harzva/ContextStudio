@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-@@NONCE@@'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>@@TITLE@@ · 我的 @@YEAR@@ | 会响的日历</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-@@NONCE@@'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>@@TITLE@@ · 我的 @@YEAR@@ · AI 年度手账</title>
 <style>
 *{box-sizing:border-box}
 :root{font:16px/1.5 "Helvetica Neue","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#ffffff;color:#17191c;--yellow:#bd321d;--low:#535961;--ui:#f2f3f4;--fg:#16191c;--mark:0%;--vh:100vh;--pad:36px}
@@ -24,15 +24,6 @@ button{background:0;border:0;border-radius:11px;display:flex;align-items:center;
 button:hover{background:#f0f0f0}
 button:active{transform:scale(.97)}
 :focus-visible{outline:3px solid #b43b2b;outline-offset:3px}
-nav{display:grid;border-block:1px solid #dadde0;padding:10px 0;margin:0 0 14px;}
-nav button{gap:16px;justify-content:flex-start;min-height:clamp(44px,5.2vh,56px);padding:0 10px 0 9px;letter-spacing:.015em;font-size:16px}
-nav button span{color:#61666c;font:500 13px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.02em}
-nav button time{color:var(--low);font-variant-numeric:tabular-nums;font-size:14px;margin-left:auto}
-nav button[aria-current=true]{color:var(--yellow);background:#fff4f0}
-nav button[aria-current=true] span, nav button[aria-current=true] time{color:inherit}
-nav button svg{display:none;width:16px;height:16px}
-nav button[aria-current=true] span{display:none}
-nav button[aria-current=true] svg{display:block}
 .transport,.timeline{display:flex;align-items:center;gap:10px}
 .transport button{background:var(--ui);flex:1;padding:0 9px;position:relative;min-height:48px}
 .transport button:hover{background:#e1e3e4}
@@ -50,78 +41,72 @@ input[type=range]::-moz-range-track{height:4px;background:var(--line);border-rad
 input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;margin-top:-5px;background:var(--yellow);box-shadow:0 0 0 6px #bc351419}
 input[type=range]::-moz-range-thumb{background:var(--yellow);width:14px;height:14px;border-radius:50%;border:none}
 #note{font-size:14px;min-height:26px;margin-top:13px;color:var(--low);text-align:center}
-.compact{display:none}
+
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-height:754px){:root{--pad:16px}nav{margin-bottom:3px;padding-block:5px}header{margin-bottom:9px}h1{font-size:31px;margin-block:6px}}
-@media(max-width:760px),(max-height:575px){
+[hidden]{display:none!important}
+body.busy main{pointer-events:none}
+body.busy .transport,body.busy .compact{opacity:.58}
+body.busy #save{pointer-events:auto}
+header{margin-bottom:36px}
+header p{font-variant-numeric:tabular-nums}
+.compact{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 5px;}
+#chapters{font-size:16px;min-height:46px;border:0;max-width:60%;padding-right:3px;background:transparent;font-weight:680;color:var(--fg)}
+#calJump{color:var(--yellow);padding-inline:6px}
+#calJump svg{stroke-width:2}
+.actions{margin-top:20px;display:flex;gap:9px}
+.actions button{flex:1;background:var(--ui);padding:5px 10px}
+.actions #save{background:var(--fg);color:#fff;flex:1.3}
+.actions button:hover{filter:brightness(.94)}
+#note{min-height:42px;margin-top:13px;color:var(--low);max-width:100%;overflow-wrap:anywhere;line-height:1.5}
+#pulse{width:100%;height:80px;margin-bottom:18px;display:block}
+@media(max-height:700px){:root{--pad:14px}header{margin-bottom:8px}h1{font-size:32px;margin-block:6px}#pulse{height:55px}}
+@media(max-width:760px),(max-height:550px){
 :root{--pad:8px}
-main{flex-direction:column;gap:2px;padding:var(--pad) 0 max(var(--pad),env(safe-area-inset-bottom))}
-canvas{width:min(calc(100vw - 12px),calc((var(--vh) - 172px - env(safe-area-inset-bottom)) * .5625),485px);min-width:184px;border-radius:10px}
+main{flex-direction:column;gap:1px;padding:var(--pad) 0 max(var(--pad),env(safe-area-inset-bottom))}
+#film{width:min(calc(100vw - 16px),calc((var(--vh) - 185px - env(safe-area-inset-bottom)) * .5625),485px);min-width:153px;border-radius:10px}
+body.standalone #film{max-width:calc((var(--vh) - 235px - env(safe-area-inset-bottom)) * .5625)}
 section{width:min(calc(100% - 24px),485px)}
-header,nav{display:none}
-.compact{display:flex;align-items:center;justify-content:space-between;margin:2px 0 0;gap:5px}
-select{border:0;border-radius:7px;background:transparent;font-size:14px;min-height:44px;max-width:46%;color:var(--yellow);font-weight:650}
-.compact button{min-height:44px;font-size:14px;color:var(--yellow);padding-inline:4px}
-#note{font-size:12px;margin:0;min-height:18px;white-space:nowrap}
+header,#pulse{display:none}
+.compact{margin:0;gap:5px}
+#chapters{font-size:14px;min-height:44px;max-width:60%}
+.compact button{min-height:44px;font-size:14px;padding-inline:4px}
+#note{font-size:12px;margin:4px 0 0;min-height:19px}
 .timeline{gap:8px}
-.transport{gap:7px}
-.transport button{font-size:14px;min-height:44px;padding:0 6px;gap:5px}
+.transport,.actions{gap:7px}
+.transport button,.actions button{font-size:14px;min-height:44px;padding:0 5px;gap:4px}
+.actions{margin-top:6px}
 }
-@media(max-height:510px) and (orientation:landscape){
-main{flex-direction:row;gap:6vw}
-canvas{width:calc((var(--vh) - 22px) * .5625);min-width:135px}
-section{width:min(53vw,332px)}
+@media(max-height:550px) and (orientation:landscape){
+main{flex-direction:row;gap:5vw}
+#film,body.standalone #film{width:calc((var(--vh) - 22px) * .5625);max-width:42vw;min-width:130px}
+section{width:min(51vw,332px)}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
-#save{width:100%;margin:6px 0 0;border:1px solid #cdd0d4}
-#save[hidden]{display:none}
-body.busy main{pointer-events:none}
-body.busy nav,body.busy .transport{opacity:.6}
-body.busy #save{pointer-events:auto}
-body.standalone canvas{max-width:min(calc((var(--vh) - 68px)*.5625),46vw)}
-@media (max-width:760px),(max-height:575px){
-body.standalone canvas{max-width:calc((var(--vh) - 224px - env(safe-area-inset-bottom))*.5625)}
-#save{font-size:14px;min-height:44px}
-#note{white-space:normal}
-}
-@media(max-height:510px) and (orientation:landscape){
-body.standalone canvas{max-width:calc((var(--vh) - 22px)*.5625)}
-}
+@@CONTROLS@@
 </style>
 </head>
 <body>
-<noscript><style>main{display:none}article{max-width:33rem;margin:auto;padding:40px 22px}article p{margin-top:1em}#save{width:100%;margin:6px 0 0;border:1px solid #cdd0d4}
-#save[hidden]{display:none}
-body.busy main{pointer-events:none}
-body.busy nav,body.busy .transport{opacity:.6}
-body.busy #save{pointer-events:auto}
-body.standalone canvas{max-width:min(calc((var(--vh) - 68px)*.5625),46vw)}
-@media (max-width:760px),(max-height:575px){
-body.standalone canvas{max-width:calc((var(--vh) - 224px - env(safe-area-inset-bottom))*.5625)}
-#save{font-size:14px;min-height:44px}
-#note{white-space:normal}
-}
-@media(max-height:510px) and (orientation:landscape){
-body.standalone canvas{max-width:calc((var(--vh) - 22px)*.5625)}
-}
-</style>
+<noscript><style>main{display:none}article{max-width:33rem;margin:auto;padding:40px 22px}article p{margin-top:1em}</style>
 <article><h1>@@TITLE@@的 @@YEAR@@</h1><p>@@TOTAL@@ 条输入，@@SESSIONS@@ 场对话，@@DAYS@@ 个活跃日。最长连续 @@STREAK@@ 天，单场最多 @@LONGEST@@ 条输入。</p><p>请在启用 JavaScript 的浏览器中打开，播放有声动画。</p></article></noscript>
 <main>
 <canvas width="1080" height="1920" id="film" aria-label="@@TITLE@@的 @@YEAR@@ 年度动画。点画面播放或暂停，暂停后可点日历格子。">全年 @@TOTAL@@ 次输入，@@SESSIONS@@ 场对话，@@DAYS@@ 个活跃日。</canvas>
 <section aria-label="短片播放器">
 <header>
-<small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9v6m5-9v12m5-16v20m5-15v10m5-8v6"/></svg>Context Wrapped · @@YEAR@@</small>
-<h1>会响的日历</h1><p>@@TITLE@@的 @@DAYS@@ 个活跃日，浓缩成 32 秒。</p>
+<small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9v6m5-9v12m5-16v20m5-15v10m5-8v6"/></svg>ContextStudio · @@YEAR@@</small>
+<h1 id="hero">会响的日历</h1><p id="edition"></p>
 </header>
-<nav aria-label="选择章节"></nav>
-<div class="timeline"><time id="clock">00:00</time><input id="seek" type="range" min="0" max="32" value="0" step=".01" aria-label="播放进度"><time>00:32</time></div>
+<svg id="pulse" aria-hidden="true" viewBox="0 0 380 80" preserveAspectRatio="none"></svg>
+<div class="compact"><select id="chapters" aria-label="选择章节"></select><button id="calJump"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18m-13 4h2m4 0h2"/></svg>听日历</button></div>
+
+<div class="timeline"><time id="clock">00:00</time><input id="seek" type="range" min="0" max="1" value="0" step=".01" aria-label="播放进度"><time id="total"></time></div>
 <div class="transport">
 <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L20 12L6 20Z"/></svg><span>播放</span></button>
 <button id="bg" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17.5" r="3"/><circle cx="17" cy="14.5" r="3"/><path d="M9 17V6l11-3v11"/><path class="strike" d="M2 2l20 20"/></svg>配乐</button>
 <button id="fx" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-13v8m4-6v4"/><path class="strike" d="M2 2l20 20"/></svg>音效</button>
 </div>
-<div class="compact"><select id="chapters" aria-label="选择章节"></select><button id="calJump"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18m-13 4h2m4 0h2"/></svg>听日历</button></div>
-<button id="save" hidden>导出有声视频</button>
+<div class="actions" hidden>
+<button id="customize" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>自定义短片</button>
+<button id="save">导出有声视频</button></div>
 <p id="note" role="status">暂停后，点日历上的日期试试。</p>
 <div class="sr">@@TOTAL@@ 条输入，@@SESSIONS@@ 场对话，@@DAYS@@ 个活跃日。最长连续 @@STREAK@@ 天，单场最多 @@LONGEST@@ 条输入。</div>
 </section></main>
@@ -133,6 +118,8 @@ body.standalone canvas{max-width:calc((var(--vh) - 22px)*.5625)}
 <script nonce="@@NONCE@@">
 'use strict';
 const D=@@DATA@@,S=@@SOUND@@,E=@@METER@@;
+let cut=@@SETUP@@;
+@@OPTIONS@@
 @@FILM@@
 const stems=['@@MUSIC@@','@@FX@@'];
 @@AUDIO@@

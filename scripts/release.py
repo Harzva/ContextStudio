@@ -1,4 +1,4 @@
-"""Build, inspect and combine only the expected alpha.6 npm archives. Run from repo root."""
+"""Build, inspect and combine only the expected alpha.7 npm archives. Run from repo root."""
 import base64
 import hashlib
 import json
@@ -12,7 +12,7 @@ import tarfile
 
 CLI = 'contextstudio'
 SDK = CLI + '-kernel'
-VERSION = '0.2.0-alpha.6'
+VERSION = '0.2.0-alpha.7'
 ABI = '0.1.1'
 TARGETS = {
     'darwin-arm64': ('macos-15', 'aarch64-apple-darwin'),
@@ -26,7 +26,8 @@ SHARED = {
     CLI: (Path('packages/cli'), '''
         package.json README.md LICENSE bin/contextstudio.mjs
         web/app.js web/index.html web/style.css web/galaxy-engine.js web/galaxy-view.js
-        web/annual-movie.js lib/annual-movie.mjs
+        web/annual-movie.js web/movie-plan.js web/movie-editor.js web/movie-editor.css lib/annual-movie.mjs
+        lib/vendor/context-wrapped/local/movie-vocabulary.mjs lib/motion/chapters.js
         lib/motion/SOURCES.md lib/motion/cues.json lib/motion/encode.js lib/motion/meter.json lib/motion/music.mp3 lib/motion/player.html lib/motion/player.js lib/motion/scenes.js lib/motion/sound.js lib/motion/ui.mp3
         lib/motion/vendor/mp4-muxer.LICENSE lib/motion/vendor/mp4-muxer.js lib/motion/vendor/webm-muxer.LICENSE lib/motion/vendor/webm-muxer.js
         lib/annual-report.mjs lib/belief-conflicts.mjs lib/botstudio.mjs lib/command-ranking.mjs
@@ -49,7 +50,7 @@ SHARED = {
         package.json README.md LICENSE THIRD_PARTY_NOTICES.txt bin/contextstudio-kernel.cjs
         lib/index.cjs lib/index.mjs lib/resolve.cjs adapters/botstudio.cjs'''.split()),
 }
-SUMS = 'SHA256SUMS.alpha.6'
+SUMS = 'SHA256SUMS.alpha.7'
 LOCK = Path('crates/kernel/Cargo.lock')
 NOTICES = 'THIRD_PARTY_NOTICES.txt'
 NPM = 'npm.cmd' if os.name == 'nt' else 'npm'

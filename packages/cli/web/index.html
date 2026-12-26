@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ContextStudio · 续境工作台</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/movie-editor.css">
 </head>
 <body>
   <aside class="sidebar">
@@ -20,7 +21,7 @@
       <button type="button" data-page="memory">记忆</button>
       <button type="button" data-page="pack">Context Pack</button>
     </nav>
-    <p class="sidebar-footer">本地工作区 · Alpha 6</p>
+    <p class="sidebar-footer">本地工作区 · Alpha 7</p>
   </aside>
 
   <main>
@@ -312,10 +313,11 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m5-9v14m5-17v20m5-15v10m4-7v4"/></svg>
                 年度短片
               </h3>
-              <p id="movieHint" class="muted">32 秒 · 竖屏配乐与日历音效 · 隐藏工程名和原话</p>
+              <p id="movieHint" class="muted">年度精选 · 竖屏配乐与日历音效 · 隐藏工程名和原话</p>
             </div>
             <div class="movie-actions">
               <button id="movieGenerate" type="button" class="primary-cta" aria-describedby="movieHint" disabled>一键生成视频</button>
+              <button type="button" id="movieEdit" aria-haspopup="dialog">自定义短片</button>
               <button id="movieCancel" type="button" hidden>取消生成</button>
               <button id="movieDownload" type="button" hidden>下载视频</button>
               <button id="movieHtml" type="button" hidden>下载动效 HTML</button>

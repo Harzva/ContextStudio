@@ -1,17 +1,137 @@
-// The same sample clock drives listening, individual taps and the movie.
-// The score and transition sounds are original, non-personal stereo stems.
-// Calendar chirps are synthesized here from the current report only.
-const rate = 48000;
+// One clock drives the frames, calendar and both audio stems. The extended
+// score repeats eight bars of the original 112 BPM instrumental with an
+// equal-power splice. Keep the 32-second mix intact for the compact cut.
+const rate = 48000,
+  loopSeconds = (32 * 60) / 112,
+  joinAt = 26.68;
+function scorePosition(sec) {
+  if (S.duration <= 32 || sec < joinAt) return sec;
+  return joinAt - loopSeconds + ((sec - joinAt) % loopSeconds);
+}
+function soundtrack(score, fx, plan) {
+  const samples = Math.round(plan.duration * rate);
+  const make = () => new AudioBuffer({ numberOfChannels: 2, sampleRate: rate, length: samples });
+  const music = make(),
+    effects = make();
+  if (score.length < 32 * rate - 2048 || fx.length < 32 * rate - 2048) throw Error('内置音频不完整。');
+  for (let ch = 0; ch < 2; ch++) {
+    const raw = score.getChannelData(ch),
+      target = music.getChannelData(ch);
+    const dst = effects.getChannelData(ch),
+      src = fx.getChannelData(ch);
+    if (plan.duration === 32) target.set(raw.subarray(0, samples));
+    else
+      for (let i = 0; i < samples; i++) {
+        const sec = i / rate,
+          at = scorePosition(sec);
+        let value = raw[Math.round(at * rate)] || 0;
+        const splice = at - joinAt + 0.29;
+        if (plan.duration > 32 && splice > 0) {
+          const k = ((splice / 0.29) * Math.PI) / 2;
+          value = value * Math.cos(k) + raw[Math.round((at - loopSeconds) * rate)] * Math.sin(k);
+        }
+        target[i] = value * smooth(plan.duration - sec, 0, 1.34);
+      }
+    const copy = (from, to, start, scale = 1) => {
+      const len = Math.round((to - from) * rate);
+      const first = Math.round(from * rate),
+        out = Math.round(start * rate);
+      for (let i = 0; i < len && first + i < src.length && out + i < samples; i++)
+        dst[out + i] += src[first + i] * scale * Math.min(1, i / 194, (len - i) / 194);
+    };
+    for (const part of plan.chapters) {
+      const { id, start, origin } = part;
+      const segment = {
+        intro: [0, 3.58],
+        week: [4.06, 7.42],
+        calendar: [7.93, 17.46],
+        depth: [18.04, 21.33],
+        race: [21.96, 27.63],
+        outro: [28.18, 32],
+      }[id];
+      if (segment) copy(...segment, start + segment[0] - origin);
+      if (start) copy(3.602, 4.025, start - 0.18, 0.76);
+    }
+  }
+  const L = effects.getChannelData(0),
+    R = effects.getChannelData(1);
+  function tick(at, frequency, power, pan, tail = 0.095, body = 0.25) {
+    const pos = Math.round(at * rate),
+      len = Math.round(tail * rate);
+    const l = Math.sqrt(1 - pan),
+      r = Math.sqrt(1 + pan);
+    for (let i = 0; i < len && pos + i < samples; i++) {
+      const u = i / rate;
+      const phase = TAU * frequency * (u - body * 0.008 * (1 - Math.exp(-u / 0.008)));
+      const amp =
+        power * (1 - Math.exp(-u / 0.0014)) * Math.exp((-6 * i) / len) * Math.min(1, (len - i) / 80);
+      const tone = amp * (Math.sin(phase) + 0.26 * Math.sin(phase * 1.96));
+      L[pos + i] += l * tone;
+      R[pos + i] += r * tone;
+    }
+  }
+  for (const part of plan.chapters) {
+    const { id, start } = part;
+    if (id === 'months') {
+      for (let i = 0; i < 12; i++) tick(start + 0.49 + i * 0.1875, 507 + i * 24, 0.18, ((i % 3) - 1) * 0.27);
+      tick(start + 3.23, 1240, 0.22, 0, 0.24);
+      tick(start + 3.31, 1630, 0.15, 0, 0.18);
+      S.highlights.forEach((a, i) => tick(start + a - 21.7, 714 + i * 107, 0.17, 0));
+      continue;
+    }
+    const events = accents(id);
+    if (!events.length) continue;
+    const f0 = {
+      agents: 795,
+      projects: 371,
+      album: 280,
+      clock: 1320,
+      heat: 641,
+      lengths: 457,
+      topics: 677,
+      radar: 912,
+      terms: 582,
+      models: 399,
+    }[id];
+    events.forEach((time, i) => {
+      const pan = 0.48 * (i / Math.max(1, events.length - 1) - 0.5);
+      const soft = id === 'clock' || id === 'heat';
+      tick(start + time, f0 * (1 + 0.081 * (i % 5)), soft ? 0.112 : 0.184, pan, soft ? 0.059 : 0.126, 0.33);
+      if (id === 'album' || id === 'projects') tick(start + time + 0.033, 156, 0.25, pan, 0.116, -0.42);
+      if (id === 'topics') tick(start + time + 0.15, 1164, 0.142, -pan, 0.105);
+    });
+    const surprise = {
+      agents: events.at(-1) + 0.62,
+      heat: 3.12,
+      clock: 2.94,
+      lengths: 2.09,
+      radar: 2.92,
+      models: 2.61,
+      terms: 0.71,
+    }[id];
+    if (surprise) {
+      tick(start + surprise, 990, 0.194, 0, 0.21);
+      tick(start + surprise + 0.064, 1650, 0.124, 0.19, 0.26);
+    }
+  }
+  return [music, effects];
+}
+
 let soundCache;
 function audioStems() {
   if (!soundCache) {
     const decoder = new OfflineAudioContext(2, rate, rate);
+    const plan = montage,
+      shift = calendarOffset;
     soundCache = Promise.all(
       stems.map((str) => decoder.decodeAudioData(Uint8Array.from(atob(str), (x) => x.charCodeAt(0)).buffer)),
     )
-      .then(([score, effects]) => {
+      .then(([original, ui]) => {
+        const [score, effects] = soundtrack(original, ui, plan);
+        if (!plan.chapters.some((c) => c.id === 'calendar')) return [score, effects];
         const left = effects.getChannelData(0),
           right = effects.getChannelData(1);
+
         for (let i = 0; i < D.active.length; i++) {
           const { n, day, date } = D.active[i],
             peak = i === peakIndex;
@@ -19,7 +139,7 @@ function audioStems() {
           const pressure = Math.log1p(n) / Math.log1p(peakValue);
           const pitch = 665 + 450 * pressure + 83 * pressure * pressure + 42 * Math.sin(day * 4.9);
           const pan = ((new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7) * 0.1 - 0.3;
-          const at = Math.round(timeMarks[i] * rate);
+          const at = Math.round((timeMarks[i] + shift) * rate);
           const gap = (timeMarks[i + 1] ?? 17) - timeMarks[i];
           const speed = Math.min(1, Math.max(0.38, gap / 0.074));
           const gain = (0.255 + 0.13 * pressure + 0.045 * first) * Math.sqrt(speed);
@@ -62,7 +182,7 @@ function audioStems() {
   return soundCache;
 }
 function mixSound([music, effects], [bg, fx]) {
-  const len = rate * S.duration;
+  const len = Math.round(rate * S.duration);
   const mix = new AudioBuffer({ numberOfChannels: 2, sampleRate: rate, length: len });
   for (let ch = 0; ch < 2; ch++) {
     const a = music.getChannelData(ch),

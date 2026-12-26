@@ -18,3 +18,25 @@ for (const [file,bytes] of source) {
 fs.writeFileSync(path.join(DEFAULT_WRAPPED_DIR,'SOURCE.txt'),
   'Context Wrapped '+version+' (MIT)\nhttps://github.com/Harzva/context-wrapped/tree/'+revision+'\n');
 console.log('Synced',files.length,'reader files from',version);
+
+// Only the pinned classifier, known labels and project sanitization are needed
+// in the movie. No collectors, examples, source discovery or external renderer.
+const insights = execFileSync('git',['-C',checkout,'show',revision+':local/insights.js'],{encoding:'utf8'});
+function extract(start,stop) {
+  const i=insights.indexOf('  '+start), j=insights.indexOf('  '+stop,i);
+  if(i<0||j<i)throw Error('Unexpected Context Wrapped vocabulary');
+  return insights.slice(i,j).replace(/^  /gm,'');
+}
+const vocabulary = [
+  '// Generated from Context Wrapped '+version+' local/insights.js (MIT, see ../LICENSE).',
+  '// Run scripts/sync-wrapped.mjs to regenerate.',
+  extract('const intents =','const phrases ='),
+  extract('const tools =','const familyIndex ='),
+  extract('const domains =','const wordGroups ='),
+  extract('const lexicon =','const kwSet ='),
+  extract('const PROJECT_ALLOW_RE =','const PROJECT_DIR_PATTERNS ='),
+  extract('const keys =','function cloud('),
+  extract('const mask =','function classify('),
+  'export { domains, intents, keywords, lexicon, mask, models, sanitizeProject, tools, topics };','',
+].join('\n');
+fs.writeFileSync(path.join(DEFAULT_WRAPPED_DIR,'local/movie-vocabulary.mjs'),vocabulary);
