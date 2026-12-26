@@ -2,7 +2,7 @@
 
 A local-first workspace for authorized AI session metadata and human-prompt evidence. No automatic scans, cloud uploads or automatic model calls. Local semantic embeddings are explicitly opt-in.
 
-Requires Node.js 22.13+ with built-in SQLite and the matching ContextStudio Kernel native package. Public npm publication is pending. For a verified offline release, install the CLI tarball, kernel SDK and native package together into a new private project.
+Requires Node.js 22.13+ with built-in SQLite and ContextStudio Kernel 0.1.1 (SDK and native package). Public npm publication is pending. For a verified offline release, install the CLI tarball, kernel SDK and native package together into a new private project.
 
 ## Quick start
 
@@ -38,7 +38,15 @@ Pack limits are UTF-8 bytes of compact JSON, not exact model tokens. Pack text i
 
 Exposes legacy context_report, context_search, context_pack and new context_query, context_read, context_graph, context_bundle over stdio. MCP defaults to local/personal. Pin an external provider with --provider NAME --scope ID; legacy local-only tools are then omitted. To allow original prompt text, explicitly start the process with --allow-text and set includeText: true in each tool call. Text access is disabled by default. Only use a trusted client with the required workspace scope. Host/SDK integration and optional app plugins are separate.
 
+## Archived sessions
+
+Grant each log directory separately. To include Codex archives, add the selected `archived_sessions` directory and run `contextstudio scan`. The kernel reads `.jsonl` and `.jsonl.zst` in place, including records larger than 32 MiB. When both `name.jsonl` and `name.jsonl.zst` exist together, the plain file takes precedence.
+
+Inspect `archivesSeen`, `archivesDecoded`, `shadowedArchives` and `oversizedRecords` in the scan statistics. An unchanged archive can be reused without decompression. Run `contextstudio scan --verify digest` after restoring files with preserved timestamps. If an archive fails to decode, the scan stops and the previous view stays available. Repair the source and scan again.
+
 ## 中文
+
+普通日志和归档日志都支持直接读取，单行超过 32 MiB 也能处理。Codex 的归档目录需单独授权。若压缩归档损坏，工作台保留上次成功的结果，修复归档后重新扫描。
 
 先选择数据源，明确授权，手动扫描，然后在工作台查看会话统计、全文检索、证据记忆和上下文包。年报可在「统计与工程」中选择年份、主题、署名并下载离线 HTML。默认使用最近有记录的年份。下载的报告可能包含工程名，分享前请预览。
 

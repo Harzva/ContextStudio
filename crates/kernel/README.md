@@ -7,7 +7,7 @@
 本地发行包包含一个通用 SDK 压缩包和按操作系统、CPU 分发的二进制包。将当前平台的两份 tarball 放在一起安装，例如在 Apple Silicon 上执行：
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-kernel-0.1.0.tgz ./contextstudio-kernel-darwin-arm64-0.1.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
 npx --no-install contextstudio-kernel version
 ```
 
@@ -40,9 +40,13 @@ console.log(all.stats);
 | reports | 可传单个名称组成的数组或多选；默认 discovery。discovery、profile、roles 读取会话元数据与计数；wrapped、personal 额外请求可识别的直接用户输入。 |
 | verify | 默认 stat，依赖文件系统元数据跳过未变文件。digest 重新读取内容校验摘要，适合归档核验或外部同步保留时间戳的场景。 |
 
-当前输入适配 Codex 和 Claude 的 JSONL。结果 sessions 包含来源 source、会话 id、文件 path、工作目录 cwd、起止时间及角色计数。仅申请原话时才投影 inputs。SDK 支持 AbortSignal、maxOutputBytes 和自备可信二进制的绝对路径 binaryPath。请求上限 64 MiB，SDK 默认响应上限 128 MiB。
+内核 0.1.1 支持 Codex 和 Claude 的 `.jsonl` 与 `.jsonl.zst`。内置 Zstandard 流式解码，直接读取连续压缩帧，无需安装命令行工具或写出解压副本。单行超过 32 MiB 时仍提取会话所需字段。同目录存在同名未压缩文件时优先扫描未压缩文件。压缩流解码失败会中止本次扫描并回滚对应的缓存事务，修复后再扫描。
 
-stats 中 filesSeen、filesRead、filesReused、filesAppended 和 bytesRead 区分目录遍历、磁盘读取和解析复用。深度升级可能重新读取已有文件以提取之前没有保存的内容；一次请求五类报告可以在首遍取得所需字段。增长的文件会校验旧前缀，再解析新内容。只要有一个文件发生改变，其他未变文件仍可命中缓存。真实日志存在多种生产者和版本，工具回传、转发与委派标记的识别以本版解析器支持的格式为准。统计、年报排版、脱敏分享以及角色解释由上层应用完成，历史报告有各自的时间范围与筛选口径。
+统计字段 `archivesSeen`、`archivesDecoded`、`shadowedArchives`、`oversizedRecords` 分别记录发现的归档数、本次解码的归档数、因同名普通日志跳过的归档数，以及本次解析的超长记录数。归档按实际读取的压缩字节计入 `bytesRead`，解析量和输入偏移按解压后的字节计算。默认校验可直接复用未变的归档，变更的归档从头解码。
+
+结果 sessions 包含来源 source、会话 id、文件 path、工作目录 cwd、起止时间及角色计数。仅申请原话时才投影 inputs。SDK 支持 AbortSignal、maxOutputBytes 和自备可信二进制的绝对路径 binaryPath。请求上限 64 MiB，SDK 默认响应上限 128 MiB。
+
+stats 中 filesSeen、filesRead、filesReused、filesAppended 和 bytesRead 区分目录遍历、磁盘读取和解析复用。深度升级可能重新读取已有文件以提取之前没有保存的内容；一次请求五类报告可以在首遍取得所需字段。增长的未压缩文件会校验旧前缀，再解析新内容。只要有一个文件发生改变，其他未变文件仍可命中缓存。真实日志存在多种生产者和版本，工具回传、转发与委派标记的识别以本版解析器支持的格式为准。统计、年报排版、脱敏分享以及角色解释由上层应用完成，历史报告有各自的时间范围与筛选口径。
 
 ### 只刷新变化的会话
 

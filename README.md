@@ -4,11 +4,12 @@
 
 Recover, search and reuse authorized AI session context without uploading raw logs.
 
-ContextStudio 0.2.0-alpha.4 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.0, not yet a stable release. The old personal HTML portal and user data are excluded.
+ContextStudio 0.2.0-alpha.5 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. This is a private prerelease. The old personal HTML portal and user data are excluded.
 
 ## Features
 
-- Explicit Codex/Claude Code JSONL grants; metadata-only by default.
+- Separate directory grants for Codex, Codex archives and Claude Code. Scans start with metadata only.
+- Native streaming reads for `.jsonl` and `.jsonl.zst`, including records larger than 32 MiB. The kernel includes the Zstandard decoder.
 - Opt-in human-prompt text, SQLite FTS5, CJK lexical search and compound identifiers.
 - Durable incremental scan projection, cache cursor recovery and review history.
 - Source/project/month statistics; stable IDs distinguish same-name projects.
@@ -21,9 +22,9 @@ ContextStudio 0.2.0-alpha.4 is a portable CLI and loopback web workbench built o
 
 ## Install (offline alpha)
 
-Requires Node.js 22.13+. Install the CLI, SDK and matching native tarball together from a verified release directory:
+Requires Node.js 22.13+. [Back up existing state before upgrading](docs/RELEASE.md#upgrade-and-rollback). Install the CLI, SDK and matching native tarball together from a verified release directory. This example uses Apple Silicon.
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.4.tgz ./contextstudio-kernel-0.1.0.tgz ./contextstudio-kernel-darwin-arm64-0.1.0.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.5.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
     npx --offline --no-install contextstudio --help
     npx --offline --no-install contextstudio serve
 
@@ -33,7 +34,7 @@ See [Context protocol](docs/CONTEXT-PROTOCOL.md), [Bot Studio coordination](docs
 
 ## 中文
 
-ContextStudio 是本地优先的 AI 上下文工作区，将授权会话组织为可检索、可追溯、可撤销的上下文资产。初次使用先授权日志目录；元数据和原话权限分开。Context Pack 用于跨工具交接，导出前仍须人工检查。原生扫描当前仅覆盖 Codex/Claude JSONL；外部数据通过授权 Context 协议接入。新增混合检索、关系图与知识候选审核。Bot Studio 宿主联调仍待其并行升级完成。
+ContextStudio 是本地优先的 AI 上下文工作区，将授权会话组织为可检索、可追溯、可撤销的上下文资产。初次使用先授权日志目录；元数据和原话权限分开。Context Pack 用于跨工具交接，导出前仍须人工检查。扫描支持 Codex 和 Claude 的 `.jsonl` 与 `.jsonl.zst`，无需手动解压。要统计已归档的 Codex 会话，请单独授权归档目录并扫描。外部数据通过授权 Context 协议接入。新增混合检索、关系图与知识候选审核。Bot Studio 宿主联调仍待其并行升级完成。
 
 ## Development
 

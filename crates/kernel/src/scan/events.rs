@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
@@ -73,9 +74,9 @@ fn child_source(source: &Value) -> bool {
         .any(|k| !source[k].is_null())
 }
 
-fn extract_text(content: &Value) -> Option<String> {
+fn extract_text(content: &Value) -> Option<Cow<'_, str>> {
     if let Some(s) = content.as_str() {
-        return Some(s.to_owned());
+        return Some(Cow::Borrowed(s));
     }
     let blocks = content.as_array()?;
     if blocks
@@ -84,14 +85,18 @@ fn extract_text(content: &Value) -> Option<String> {
     {
         return None;
     }
-    Some(
-        blocks
-            .iter()
-            .filter(|b| matches!(b["type"].as_str(), Some("text" | "input_text")))
-            .filter_map(|b| b["text"].as_str())
-            .collect::<Vec<_>>()
-            .join("\n"),
-    )
+    let mut texts = blocks
+        .iter()
+        .filter(|b| matches!(b["type"].as_str(), Some("text" | "input_text")))
+        .filter_map(|b| b["text"].as_str());
+    // Borrow single text blocks, including very large prompts, until the
+    // decision to retain input text has been made.
+    let mut raw = Cow::Borrowed(texts.next()?);
+    for text in texts {
+        raw.to_mut().push('\n');
+        raw.to_mut().push_str(text);
+    }
+    Some(raw)
 }
 
 fn clean_input(raw: &str) -> Option<&str> {

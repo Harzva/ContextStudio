@@ -1,6 +1,6 @@
 {
   "name": "contextstudio-kernel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local Rust session scanner and graph kernel for Node.js, Electron and CLI consumers",
   "license": "MIT",
   "main": "./lib/index.cjs",
@@ -12,10 +12,10 @@
   "engines": { "node": ">=18" },
   "files": ["lib", "bin", "adapters", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.txt"],
   "optionalDependencies": {
-    "contextstudio-kernel-darwin-arm64": "0.1.0",
-    "contextstudio-kernel-darwin-x64": "0.1.0",
-    "contextstudio-kernel-linux-arm64": "0.1.0",
-    "contextstudio-kernel-linux-x64": "0.1.0",
-    "contextstudio-kernel-win32-x64": "0.1.0"
+    "contextstudio-kernel-darwin-arm64": "0.1.1",
+    "contextstudio-kernel-darwin-x64": "0.1.1",
+    "contextstudio-kernel-linux-arm64": "0.1.1",
+    "contextstudio-kernel-linux-x64": "0.1.1",
+    "contextstudio-kernel-win32-x64": "0.1.1"
   }
 }

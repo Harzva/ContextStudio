@@ -18,8 +18,17 @@ export function defaultHome(){
 }
 export async function candidateSources(){
   const out=[];
-  for(const [label,p] of [['Codex',path.join(process.env.CODEX_HOME||path.join(os.homedir(),'.codex'),'sessions')],['Claude Code',path.join(os.homedir(),'.claude','projects')]]){
-    try{if((await fs.stat(p)).isDirectory())out.push({label,path:await fs.realpath(p)});}catch(e){if(!['ENOENT','EACCES','ENOTDIR'].includes(e.code))throw e;}
+  const codex=process.env.CODEX_HOME||path.join(os.homedir(),'.codex');
+  for(const [label,p] of [
+    ['Codex',path.join(codex,'sessions')],
+    ['Codex Archive',path.join(codex,'archived_sessions')],
+    ['Claude Code',path.join(os.homedir(),'.claude','projects')],
+  ]){
+    try{
+      if(!(await fs.stat(p)).isDirectory())continue;
+      const real=await fs.realpath(p);
+      if(!out.some(item=>item.path===real))out.push({label,path:real});
+    }catch(e){if(!['ENOENT','EACCES','ENOTDIR','ELOOP','EPERM'].includes(e.code))throw e;}
   }
   return out;
 }

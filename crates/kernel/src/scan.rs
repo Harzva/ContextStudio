@@ -1,5 +1,6 @@
 mod delta;
 mod events;
+mod records;
 
 use events::Session;
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
@@ -9,7 +10,7 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::error::Error;
 use std::fs::{self, File, Metadata};
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
+use std::io::{BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -53,6 +54,12 @@ struct Stats {
     bytes_read: u64,
     bytes_parsed: u64,
     invalid_lines: u64,
+    // Physical traffic is counted by bytes_read; parsed sizes and input
+    // positions are always logical (uncompressed) JSONL bytes.
+    archives_seen: usize,
+    archives_decoded: usize,
+    oversized_records: u64,
+    shadowed_archives: usize,
 }
 
 fn canonical_dir(root: &Path) -> ResultBox<PathBuf> {
@@ -62,7 +69,20 @@ fn canonical_dir(root: &Path) -> ResultBox<PathBuf> {
     Ok(root.canonicalize()?)
 }
 
-fn collect(roots: &BTreeSet<PathBuf>, cache: &Path) -> ResultBox<BTreeSet<PathBuf>> {
+fn archive(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("zst"))
+        && path
+            .file_stem()
+            .and_then(|s| Path::new(s).extension())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("jsonl"))
+}
+
+fn collect(
+    roots: &BTreeSet<PathBuf>,
+    cache: &Path,
+    stats: &mut Stats,
+) -> ResultBox<BTreeSet<PathBuf>> {
     let mut found = BTreeSet::new();
     let mut visited = BTreeSet::new();
     let mut pending: Vec<_> = roots.iter().cloned().collect();
@@ -80,13 +100,27 @@ fn collect(roots: &BTreeSet<PathBuf>, cache: &Path) -> ResultBox<BTreeSet<PathBu
             if typ.is_dir() {
                 pending.push(path);
             } else if typ.is_file()
-                && path
-                    .extension()
-                    .is_some_and(|e| e.eq_ignore_ascii_case("jsonl"))
+                && (archive(&path)
+                    || path
+                        .extension()
+                        .is_some_and(|e| e.eq_ignore_ascii_case("jsonl")))
             {
                 found.insert(path);
             }
         }
+    }
+    // During rotation the active file and its compressed sibling can coexist.
+    // Never follow a symlink in deciding which source to index.
+    let mut shadowed = Vec::new();
+    for path in found.iter().filter(|p| archive(p)) {
+        stats.archives_seen += 1;
+        if found.contains(&path.with_extension("")) {
+            shadowed.push(path.clone());
+        }
+    }
+    stats.shadowed_archives = shadowed.len();
+    for path in shadowed {
+        found.remove(&path);
     }
     Ok(found)
 }
@@ -210,48 +244,71 @@ struct Row {
     digest: [u8; 32],
 }
 
-// The chained per-record SHA-256 is resumable at any LF boundary. It also
-// detects prefix rewrites on files that grow, without parsing old JSON again.
+// The chained digest covers complete logical records, including skipped
+// fields. Uncompressed files support resuming from a verified LF boundary.
 fn read_records(
     file: &mut File,
     size: u64,
     start: u64,
-    mut digest: [u8; 32],
-    mut session: Option<&mut Session>,
+    digest: [u8; 32],
+    session: Option<&mut Session>,
     full: bool,
+    stats: &mut Stats,
 ) -> ResultBox<([u8; 32], bool)> {
     file.seek(SeekFrom::Start(start))?;
-    let mut reader = BufReader::new(file.take(size - start));
-    let mut offset = start;
-    let mut closed = true;
-    let mut line = Vec::new();
-    while offset < size {
-        line.clear();
-        let n = Read::by_ref(&mut reader)
-            .take(MAX_LINE + 1)
-            .read_until(b'\n', &mut line)? as u64;
-        if n == 0 {
-            return Err("source shortened during scan".into());
-        }
-        if n > MAX_LINE {
-            return Err("JSONL record exceeds 32 MiB".into());
-        }
-        closed = line.last() == Some(&b'\n');
-        digest = Sha256::new()
-            .chain_update(digest)
-            .chain_update(&line)
-            .finalize()
-            .into();
-        if let Some(data) = session.as_deref_mut() {
-            match serde_json::from_slice(&line) {
-                Ok(row) => data.observe(&row, offset, full),
-                Err(_) if closed && !line.iter().all(u8::is_ascii_whitespace) => data.invalid += 1,
-                _ => (), // An actively written final partial record is retried when the file changes.
-            }
-        }
-        offset += n;
+    let reader = BufReader::with_capacity(128 * 1024, file.take(size - start));
+    let parsing = session.is_some();
+    let (digest, closed, read, large) = records::read(reader, start, digest, session, full)?;
+    if read != size - start {
+        return Err("source shortened during scan".into());
+    }
+    if parsing {
+        stats.oversized_records += large;
     }
     Ok((digest, closed))
+}
+
+struct Decoded {
+    stamp: String,
+    size: u64,
+    data: Session,
+    digest: [u8; 32],
+    closed: bool,
+    logical: u64,
+    large: u64,
+}
+
+// A zstd frame boundary is not a record boundary. Decode the complete stream,
+// including concatenated frames, validating the final frame before committing.
+// An archive is never extended from a compressed byte offset or written out.
+fn decode_archive(path: &Path, full: bool) -> ResultBox<Decoded> {
+    let (current, size) = checked_stamp(path)?;
+    let file = File::open(path)?;
+    if stamp(&file.metadata()?)? != current {
+        return Err("archive changed before scan; retry".into());
+    }
+    if size == 0 {
+        return Err("empty Zstandard archive".into());
+    }
+    let mut data = Session::from_path(path);
+    let mut decoder = zstd::Decoder::new((&file).take(size))?;
+    decoder.window_log_max(27)?;
+    let reader = BufReader::with_capacity(128 * 1024, decoder);
+    let (digest, closed, logical, large) = records::read(reader, 0, [0; 32], Some(&mut data), full)
+        .map_err(|e| format!("invalid Zstandard archive: {e}"))?;
+    if stamp(&file.metadata()?)? != current || checked_stamp(path)?.0 != current {
+        return Err("archive changed during scan; retry".into());
+    }
+    data.remove_delegated();
+    Ok(Decoded {
+        stamp: current,
+        size,
+        data,
+        digest,
+        closed,
+        logical,
+        large,
+    })
 }
 
 fn checked_stamp(path: &Path) -> ResultBox<(String, u64)> {
@@ -262,6 +319,40 @@ fn checked_stamp(path: &Path) -> ResultBox<(String, u64)> {
     Ok((stamp(&meta)?, meta.len()))
 }
 
+// A running client can append to its own log while we are parsing it.
+// Keep the original stamp and size so the next delta sees the suffix.
+// Accept growth only after hashing the bounded prefix again. Rewrites,
+// truncation, link changes and replacement still abort the transaction.
+fn verify_plain_snapshot(
+    path: &Path,
+    file: &mut File,
+    initial_stamp: &str,
+    size: u64,
+    digest: [u8; 32],
+    stats: &mut Stats,
+) -> ResultBox<()> {
+    let stable = |handle: &File| -> ResultBox<_> {
+        let meta = handle.metadata()?;
+        let now = stamp(&meta)?;
+        if checked_stamp(path)?.0 != now {
+            return Err("source changed during scan; retry".into());
+        }
+        Ok((now, meta.len()))
+    };
+    let (now, current_size) = stable(file)?;
+    if now == initial_stamp {
+        return Ok(());
+    }
+    if current_size > size {
+        let (prefix, _) = read_records(file, size, 0, [0; 32], None, false, stats)?;
+        stats.bytes_read += size;
+        if prefix == digest && stable(file)?.0 == now {
+            return Ok(());
+        }
+    }
+    Err("source changed during scan; retry".into())
+}
+
 fn scan_file(
     tx: &Transaction<'_>,
     path: &Path,
@@ -269,6 +360,7 @@ fn scan_file(
     verify: &Verify,
     stats: &mut Stats,
     previous: Option<&delta::Entry>,
+    decoded: Option<Decoded>,
 ) -> ResultBox<(Option<Session>, [u8; 32])> {
     let name = path.to_str().ok_or("non-UTF-8 JSONL path")?;
     let (current_stamp, size) = checked_stamp(path)?;
@@ -310,6 +402,33 @@ fn scan_file(
         return cached_payload(cached.digest);
     }
 
+    if archive(path) {
+        let decoded = match decoded {
+            Some(d) => d,
+            None => decode_archive(path, full)?,
+        };
+        if decoded.stamp != current_stamp || decoded.size != size {
+            return Err("archive changed before commit; retry".into());
+        }
+        stats.archives_decoded += 1;
+        stats.bytes_read += size;
+        stats.oversized_records += decoded.large;
+        let digest = decoded.digest;
+        if suitable.is_some_and(|row| row.digest == digest) {
+            tx.execute(
+                "UPDATE entries SET stamp=?1,size=?2 WHERE path=?3",
+                params![current_stamp, size, name],
+            )?;
+            stats.files_reused += 1;
+            return cached_payload(digest);
+        }
+        stats.files_read += 1;
+        stats.bytes_parsed += decoded.logical;
+        tx.execute("INSERT OR REPLACE INTO entries(path,stamp,size,depth,closed,digest,payload) VALUES (?1,?2,?3,?4,?5,?6,?7)",
+            params![name,current_stamp,size,full,decoded.closed,&digest[..],serde_json::to_vec(&decoded.data)?])?;
+        return Ok((Some(decoded.data), digest));
+    }
+
     let mut file = File::open(path)?;
     if stamp(&file.metadata()?)? != current_stamp {
         return Err("source changed before reading; retry".into());
@@ -319,13 +438,11 @@ fn scan_file(
     let mut data = None;
     let mut read_full = full;
     if let Some(cached) = suitable.filter(|r| r.size <= size && (r.size == size || r.closed)) {
-        let (prefix, _) = read_records(&mut file, cached.size, 0, [0; 32], None, false)?;
+        let (prefix, _) = read_records(&mut file, cached.size, 0, [0; 32], None, false, stats)?;
         stats.bytes_read += cached.size;
         if prefix == cached.digest {
             if cached.size == size {
-                if checked_stamp(path)?.0 != current_stamp {
-                    return Err("source changed during verification; retry".into());
-                }
+                verify_plain_snapshot(path, &mut file, &current_stamp, size, prefix, stats)?;
                 tx.execute(
                     "UPDATE entries SET stamp=?1 WHERE path=?2",
                     params![current_stamp, name],
@@ -349,11 +466,16 @@ fn scan_file(
         }
     }
     let mut data = data.unwrap_or_else(|| Session::from_path(path));
-    let (digest, closed) =
-        read_records(&mut file, size, start, digest, Some(&mut data), read_full)?;
-    if stamp(&file.metadata()?)? != current_stamp || checked_stamp(path)?.0 != current_stamp {
-        return Err("source changed during scan; retry".into());
-    }
+    let (digest, closed) = read_records(
+        &mut file,
+        size,
+        start,
+        digest,
+        Some(&mut data),
+        read_full,
+        stats,
+    )?;
+    verify_plain_snapshot(path, &mut file, &current_stamp, size, digest, stats)?;
     data.remove_delegated();
     stats.files_read += 1;
     stats.bytes_read += size - start;
@@ -382,12 +504,10 @@ fn execute(req: Request) -> ResultBox<Value> {
         return Err("source root cannot be the private index".into());
     }
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let paths = collect(&roots, &cache)?;
+    let mut stats = Stats::default();
+    let paths = collect(&roots, &cache, &mut stats)?;
     let full = req.reports.contains("wrapped") || req.reports.contains("personal");
-    let mut stats = Stats {
-        files_seen: paths.len(),
-        ..Stats::default()
-    };
+    stats.files_seen = paths.len();
     let mut changes = req
         .delta
         .as_ref()
@@ -402,31 +522,75 @@ fn execute(req: Request) -> ResultBox<Value> {
         snapshot.update([0]);
     }
     snapshot.update([0]);
-    for path in &paths {
-        let name = path.to_str().ok_or("non-UTF-8 JSONL path")?;
-        let prior = changes.as_ref().and_then(|c| c.previous(name));
-        let (session, digest) = scan_file(&tx, path, full, &req.verify, &mut stats, prior)
-            .map_err(|e| format!("{name}: {e}"))?;
-        let entry = if let Some(previous) = prior.filter(|e| e.digest == digest) {
-            previous.clone()
-        } else {
-            let session = session.ok_or("internal error: missing changed session")?;
-            let item = session.project(name, full);
-            let recognized = item.is_some();
-            sessions.extend(item);
-            delta::Entry {
-                digest,
-                recognized,
-                invalid: session.invalid,
+    // Bound simultaneous decoder work and preserve deterministic manifest order.
+    // Only the main thread accesses the SQLite transaction.
+    let parallelism = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+    let ordered: Vec<_> = paths.iter().collect();
+    for group in ordered.chunks(parallelism) {
+        let mut pending = Vec::new();
+        if group.len() > 1 {
+            for &p in group.iter().filter(|p| archive(p)) {
+                let (stamp, _) = checked_stamp(p)?;
+                let name = p.to_str().ok_or("non-UTF-8 JSONL path")?;
+                if req.verify != Verify::Stat || !tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM entries WHERE path=?1 AND stamp=?2 AND depth>=?3)",
+                    params![name,stamp,full], |r| r.get::<_,bool>(0))? {
+                    pending.push(p);
+                }
             }
-        };
-        stats.invalid_lines += entry.invalid;
-        if let Some(changes) = &mut changes {
-            changes.record(name, entry);
         }
-        snapshot.update(name.as_bytes());
-        snapshot.update([0]);
-        snapshot.update(digest);
+        let mut ready = std::collections::BTreeMap::new();
+        if pending.len() > 1 {
+            std::thread::scope(|scope| -> ResultBox<()> {
+                let jobs: Vec<_> = pending
+                    .into_iter()
+                    .map(|p| {
+                        (
+                            p,
+                            scope.spawn(move || decode_archive(p, full).map_err(|e| e.to_string())),
+                        )
+                    })
+                    .collect();
+                for (p, job) in jobs {
+                    let d = job.join().map_err(|_| "archive worker failed")??;
+                    ready.insert(p, d);
+                }
+                Ok(())
+            })?;
+        }
+        for &path in group {
+            let name = path.to_str().ok_or("non-UTF-8 JSONL path")?;
+            let prior = changes.as_ref().and_then(|c| c.previous(name));
+            let (session, digest) = scan_file(
+                &tx,
+                path,
+                full,
+                &req.verify,
+                &mut stats,
+                prior,
+                ready.remove(path),
+            )?;
+            let entry = if let Some(previous) = prior.filter(|e| e.digest == digest) {
+                previous.clone()
+            } else {
+                let session = session.ok_or("internal error: missing changed session")?;
+                let item = session.project(name, full);
+                let recognized = item.is_some();
+                sessions.extend(item);
+                delta::Entry {
+                    digest,
+                    recognized,
+                    invalid: session.invalid,
+                }
+            };
+            stats.invalid_lines += entry.invalid;
+            if let Some(changes) = &mut changes {
+                changes.record(name, entry);
+            }
+            snapshot.update(name.as_bytes());
+            snapshot.update([0]);
+            snapshot.update(digest);
+        }
     }
     // Evict missing files within the successfully enumerated roots only.
     let mut query = tx.prepare("SELECT path FROM entries")?;

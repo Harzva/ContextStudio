@@ -1,4 +1,4 @@
-"""Build, inspect and combine only the expected alpha.4 npm archives. Run from repo root."""
+"""Build, inspect and combine only the expected alpha.5 npm archives. Run from repo root."""
 import base64
 import hashlib
 import json
@@ -12,8 +12,8 @@ import tarfile
 
 CLI = 'contextstudio'
 SDK = CLI + '-kernel'
-VERSION = '0.2.0-alpha.4'
-ABI = '0.1.0'
+VERSION = '0.2.0-alpha.5'
+ABI = '0.1.1'
 TARGETS = {
     'darwin-arm64': ('macos-15', 'aarch64-apple-darwin'),
     'darwin-x64': ('macos-15-intel', 'x86_64-apple-darwin'),
@@ -46,7 +46,7 @@ SHARED = {
         package.json README.md LICENSE THIRD_PARTY_NOTICES.txt bin/contextstudio-kernel.cjs
         lib/index.cjs lib/index.mjs lib/resolve.cjs adapters/botstudio.cjs'''.split()),
 }
-SUMS = 'SHA256SUMS.alpha.4'
+SUMS = 'SHA256SUMS.alpha.5'
 LOCK = Path('crates/kernel/Cargo.lock')
 NOTICES = 'THIRD_PARTY_NOTICES.txt'
 NPM = 'npm.cmd' if os.name == 'nt' else 'npm'
@@ -119,8 +119,11 @@ def inspect_package(directory, name):
     if name == SDK:
         notices = content[NOTICES].decode().splitlines()
         deps = re.findall(r'\[\[package\]\]\s+name = "([^"]+)"\s+version = "([^"]+)"\s+source = ', LOCK.read_text())
-        check(len(deps) == 38 and all(f'{n} {v}' in notices for n, v in deps)
-              and 'SQLite amalgamation' in notices, 'Review lockfile and third-party notices')
+        check(len(deps) == 44 and all(f'{n} {v}' in notices for n, v in deps)
+              and 'SQLite amalgamation' in notices
+              and 'Zstandard 1.6.0' in notices
+              and 'BSD 2-Clause License' in notices and 'BSD 3-Clause License' in notices,
+              'Review lockfile and third-party notices')
     if name in NATIVES:
         binary = content[exe]
         info['kernelSha256'] = sha(binary)

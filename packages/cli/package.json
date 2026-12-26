@@ -1,6 +1,6 @@
 {
   "name": "contextstudio",
-  "version": "0.2.0-alpha.4",
+  "version": "0.2.0-alpha.5",
   "description": "Local-first AI session explorer, search, evidence and context packs",
   "license": "MIT",
   "type": "module",
@@ -34,6 +34,6 @@
     "LICENSE"
   ],
   "dependencies": {
-    "contextstudio-kernel": "0.1.0"
+    "contextstudio-kernel": "0.1.1"
   }
 }

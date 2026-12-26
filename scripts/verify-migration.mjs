@@ -1,4 +1,4 @@
-// Usage: node scripts/verify-migration.mjs [alpha.4 directory] [alpha.2 directory]
+// Usage: node scripts/verify-migration.mjs CANDIDATE_DIR PREVIOUS_DIR [alpha.4|alpha.2]
 // Exercise installed packages, never a user's state. Only synthetic, private data
 // created here is copied, upgraded, restored and removed.
 import assert from 'node:assert/strict';
@@ -10,7 +10,11 @@ import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {npm} from '../crates/kernel/scripts/npm.mjs';
 
-const [candidate = '.release', previous = '.release'] = process.argv.slice(2);
+const [candidate, previous, from = 'alpha.4'] = process.argv.slice(2);
+if (!candidate || !previous || !['alpha.4', 'alpha.2'].includes(from) || process.argv.length > 5) {
+  throw Error('Usage: node scripts/verify-migration.mjs CANDIDATE_DIR PREVIOUS_DIR [alpha.4|alpha.2]');
+}
+const legacy = from === 'alpha.2';
 const platform = process.platform + '-' + process.arch;
 const base = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'contextstudio-migrate-'));
 const state = path.join(base, 'state');
@@ -21,10 +25,10 @@ function directory(name) {
   fs.mkdirSync(dir, {mode: 0o700});
   return dir;
 }
-function install(folder, alpha) {
+function install(folder, alpha, kernel) {
   const version = '0.2.0-' + alpha;
-  const files = ['contextstudio-' + version + '.tgz', 'contextstudio-kernel-0.1.0.tgz',
-    'contextstudio-kernel-' + platform + '-0.1.0.tgz'];
+  const files = ['contextstudio-' + version + '.tgz', 'contextstudio-kernel-' + kernel + '.tgz',
+    'contextstudio-kernel-' + platform + '-' + kernel + '.tgz'];
   const tarballs = files.map(file => path.resolve(folder, file));
   const hashes = Object.fromEntries(files.map((file, i) => [file, sha256(tarballs[i])]));
   const sums = ['SHA256SUMS.' + alpha, 'SHA256SUMS'].map(file => path.resolve(folder, file)).find(fs.existsSync);
@@ -42,7 +46,7 @@ function install(folder, alpha) {
   Object.assign(process.env, {
     HOME: home, USERPROFILE: home, XDG_DATA_HOME: path.join(home, 'data'),
     LOCALAPPDATA: path.join(home, 'local'), CODEX_HOME: path.join(home, '.codex'),
-    NPM_CONFIG_CACHE: directory('cache-' + alpha), NPM_CONFIG_USERCONFIG: path.join(home, '.npmrc'),
+    NPM_CONFIG_UPDATE_NOTIFIER: 'false', NPM_CONFIG_CACHE: directory('cache-' + alpha), NPM_CONFIG_USERCONFIG: path.join(home, '.npmrc'),
     NPM_CONFIG_GLOBALCONFIG: path.join(home, 'global-npmrc')
   });
   fs.writeFileSync(path.join(app, 'package.json'), '{"private":true}\n');
@@ -100,8 +104,8 @@ function checkDatabase(migrated) {
 }
 
 try {
-  const old = install(previous, 'alpha.2');
-  const next = install(candidate, 'alpha.4');
+  const old = install(previous, from, '0.1.0');
+  const next = install(candidate, 'alpha.5', '0.1.1');
   const logs = directory('logs');
   const metadata = directory('metadata');
   const row = (id, second, content) => JSON.stringify({
@@ -118,27 +122,28 @@ try {
     schema: 'context.batch/1', provider: 'fixture', scope: 'sample', scopeRevision: 7,
     sequence: 1, mode: 'snapshot', nodes: [{kind: 'Project', id: 'p', title: 'ExternalMarker'}], edges: []
   }));
-  const a2 = old.cli, a3 = next.cli;
-  a2('source', 'add', logs, '--content');
-  a2('source', 'add', metadata);
-  const cold = a2('scan');
+  const oldCli = old.cli, newCli = next.cli;
+  oldCli('source', 'add', logs, '--content');
+  oldCli('source', 'add', metadata);
+  const cold = oldCli('scan');
   assert.equal(cold.sessions, 2);
   assert.equal(cold.inputs, 2);
-  a2('provider', 'grant', 'fixture', 'sample', '7');
-  assert.equal(a2('provider', 'import', batch).nodes, 1);
-  const grants = a2('provider', 'list');
+  oldCli('provider', 'grant', 'fixture', 'sample', '7');
+  assert.equal(oldCli('provider', 'import', batch).nodes, 1);
+  const grants = oldCli('provider', 'list');
   assert.equal(grants[0].lastSequence, 1);
-  const sources = a2('status').sources;
-  const input = a2('search', 'Latest', '--content').inputs[0];
-  a2('memory', 'add', input.id, 'Synthetic retained memory');
-  const memories = a2('memory', 'list');
+  const sources = oldCli('status').sources;
+  const input = oldCli('search', 'Latest', '--content').inputs[0];
+  oldCli('memory', 'add', input.id, 'Synthetic retained memory');
+  const memories = oldCli('memory', 'list');
   assert.equal(memories.length, 1);
   const proposals = ['Earlier', 'Latest'].map(term => {
-    const evidence = a2('context', 'search', term, '--kind', 'Evidence', '--content').hits[0].node;
-    const draft = a2('evolution', 'suggest', evidence.id);
-    const approved = a2('evolution', 'review', draft.id, '1', 'approve', 'Synthetic reviewer');
+    const evidence = oldCli('context', 'search', term, '--kind', 'Evidence', '--content').hits[0].node;
+    const draft = oldCli('evolution', 'suggest', evidence.id);
+    const approved = oldCli('evolution', 'review', draft.id, '1', 'approve', 'Synthetic reviewer');
     assert.equal(approved.state, 'approved');
-    return {evidence, approved};
+    const history = legacy ? null : oldCli('evolution', 'history', approved.id).events;
+    return {evidence, approved, history};
   });
 
   function verifyCommon(cli) {
@@ -151,41 +156,48 @@ try {
     assert.equal(cli('search', 'Latest', '--content').inputs[0].id, input.id);
     assert.equal(cli('report').sessions.n, 2);
   }
-  verifyCommon(a2);
-  checkDatabase(false);
+  verifyCommon(oldCli);
+  checkDatabase(!legacy);
   const before = snapshot(state);
   copyPrivate(state, backup, before);
 
-  const first = a3('scan');
-  assert.equal(first.projection.mode, 'migration');
+  const first = newCli('scan');
+  if (legacy) assert.equal(first.projection.mode, 'migration');
+  else assert.ok(['full', 'delta'].includes(first.projection.mode), 'expected an existing projection');
   assert.equal(first.sessions, 2);
   assert.equal(first.inputs, 2);
-  verifyCommon(a3);
-  const warm = a3('scan');
+  verifyCommon(newCli);
+  const warm = newCli('scan');
   assert.equal(warm.projection.mode, 'delta');
   assert.equal(warm.projection.changedSessions, 0);
   assert.equal(warm.stats.reduce((n, s) => n + s.bytesRead, 0), 0);
   checkDatabase(true);
-  const reviews = proposals.map(({evidence, approved}) => {
-    const node = a3('context', 'read', evidence.id, '--content');
+  const reviews = proposals.map(({evidence, approved, history}) => {
+    const node = newCli('context', 'read', evidence.id, '--content');
     assert.equal(node.body, evidence.body);
     const changed = node.digest !== evidence.digest;
-    const {proposal, events} = a3('evolution', 'history', approved.id);
-    assert.equal(events[0].revision, approved.revision);
-    assert.equal(events[0].state, 'approved');
-    assert.equal(events[0].note, 'Synthetic reviewer');
-    assert.deepEqual(events.map(e => e.action), changed ? ['legacy-checkpoint', 'evidence-changed'] : ['legacy-checkpoint']);
+    const {proposal, events} = newCli('evolution', 'history', approved.id);
+    if (legacy) {
+      assert.equal(events[0].revision, approved.revision);
+      assert.equal(events[0].state, 'approved');
+      assert.equal(events[0].note, 'Synthetic reviewer');
+      assert.deepEqual(events.map(e => e.action), changed ? ['legacy-checkpoint', 'evidence-changed'] : ['legacy-checkpoint']);
+    } else {
+      assert.equal(changed, false, 'unchanged JSONL evidence must retain its digest');
+      assert.deepEqual(events, history);
+      assert.deepEqual(events.map(e => e.action), ['propose', 'approve']);
+    }
     assert.equal(proposal.state, changed ? 'stale' : 'approved');
     let replacement;
     if (changed) {
-      assert.throws(() => a3('context', 'read', approved.nodeId, '--content'), /Context not found/);
-      const draft = a3('evolution', 'suggest', node.id);
+      assert.throws(() => newCli('context', 'read', approved.nodeId, '--content'), /Context not found/);
+      const draft = newCli('evolution', 'suggest', node.id);
       assert.notEqual(draft.id, approved.id);
       assert.equal(draft.state, 'pending');
-      replacement = a3('evolution', 'review', draft.id, String(draft.revision), 'approve', 'Rechecked synthetic input');
-      assert.equal(a3('context', 'read', replacement.nodeId, '--content').status, 'approved');
-      assert.deepEqual(a3('evolution', 'history', approved.id).events, events);
-    } else assert.equal(a3('context', 'read', approved.nodeId, '--content').status, 'approved');
+      replacement = newCli('evolution', 'review', draft.id, String(draft.revision), 'approve', 'Rechecked synthetic input');
+      assert.equal(newCli('context', 'read', replacement.nodeId, '--content').status, 'approved');
+      assert.deepEqual(newCli('evolution', 'history', approved.id).events, events);
+    } else assert.equal(newCli('context', 'read', approved.nodeId, '--content').status, 'approved');
     return {timeBefore: evidence.occurredAt, timeAfter: node.occurredAt, bodyUnchanged: true,
       digestChanged: changed, state: proposal.state, actions: events.map(e => e.action),
       replacementAfterExplicitReview: replacement?.state};
@@ -196,16 +208,16 @@ try {
   assert.deepEqual(snapshot(backup), before);
   fs.renameSync(state, path.join(base, 'upgraded'));
   copyPrivate(backup, state, before);
-  checkDatabase(false);
-  verifyCommon(a2);
-  assert.equal(a2('scan').inputs, 2);
-  for (const {approved} of proposals) assert.equal(a2('context', 'read', approved.nodeId, '--content').status, 'approved');
-  checkDatabase(false);
+  checkDatabase(!legacy);
+  verifyCommon(oldCli);
+  assert.equal(oldCli('scan').inputs, 2);
+  for (const {approved} of proposals) assert.equal(oldCli('context', 'read', approved.nodeId, '--content').status, 'approved');
+  checkDatabase(!legacy);
   assert.deepEqual([sha256(source), sha256(restricted)], sourceHashes);
 
   console.log(JSON.stringify({
     at: new Date().toISOString(), platform, node: process.version, synthetic: true,
-    previous: old.hashes, candidate: next.hashes, backupFiles: Object.keys(before).length,
+    from, to: 'alpha.5', previous: old.hashes, candidate: next.hashes, backupFiles: Object.keys(before).length,
     migration: first.projection.mode, sessions: first.sessions, inputs: first.inputs,
     metadataRestricted: true, memoryRetained: true, externalScopeRetained: true,
     warmChangedSessions: warm.projection.changedSessions, warmBytesRead: 0, reviews,

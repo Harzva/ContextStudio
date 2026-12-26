@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-alpha.5
+
+- Upgrade the SDK and all five native packages to 0.1.1. Stream Codex and Claude Code `.jsonl.zst` archives and parse records over 32 MiB in plain and compressed logs.
+- Offer the Codex archive directory as a separate opt-in source. Prefer the plain file when both forms are present in the same directory.
+- If an active JSONL file grows during parsing, verify its original bytes before accepting the snapshot. The next scan picks up the suffix.
+- Report archive reuse and decoding, skipped duplicates and oversized records. Preserve the last successful view if decompression fails.
+- Rehearse [upgrade and rollback](docs/RELEASE.md#upgrade-and-rollback) with the previous 0.1.0 SDK and native package. The scanner protocol remains v1.
+
 ## 0.2.0-alpha.4
 
 - Scope the annual report, projects, tools, daily activity and downloads to one local calendar year. Split multi-year conversations by dated inputs. The CLI supports `report --year YYYY`.

@@ -1586,7 +1586,7 @@ form.wrapped-controls {
     padding: 10px 12px;
   }
 
-  .sidebar nav button, .topbar button, #report button,
+  .sidebar nav button, .topbar button, #sources button, #report button,
   #report .wrapped-field select, #report .wrapped-field input {
     min-height: 44px;
   }

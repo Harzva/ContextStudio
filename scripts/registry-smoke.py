@@ -1,4 +1,4 @@
-"""Exercise real npm resolution against only the seven verified files on loopback."""
+"""Exercise npm resolution on loopback using verified release tarballs."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -9,8 +9,16 @@ from threading import Thread
 
 from release import verify
 
+if len(sys.argv) < 2 or sys.argv[2:] not in ([], ['--host-only']):
+    raise SystemExit('Usage: python3 scripts/registry-smoke.py DIRECTORY [--host-only]')
 directory = Path(sys.argv[1])
-packages = verify(directory, 'candidate')['packages']
+kind = 'candidate'
+if '--host-only' in sys.argv[2:]:
+    # Local staging can exercise one platform. Release acceptance always
+    # uses the full seven-package candidate, including optional lock entries.
+    kind = subprocess.check_output(
+        ['node', '-p', 'process.platform + "-" + process.arch'], text=True).strip()
+packages = verify(directory, kind)['packages']
 routes = {}
 
 
