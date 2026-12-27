@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="看 harzva 和 13 种智能体的真实年报。复制提示词给 Codex 或 Claude Code，在本机做互动年报、分享图、文案和有声短片。搜索六款年报皮肤。">
+<meta property="og:title" content="我的年度编程语言是「继续」 · ContextStudio">
+<meta property="og:description" content="harzva 的 2026 AI 年报。看看自己的年度口头禅、工程和日历。">
+<meta property="og:image" content="https://harzva.github.io/ContextStudio/art/banner-16x9.png">
+<meta property="og:type" content="website">
+<title>这一年，你和 AI 做了什么？ · ContextStudio</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script src="main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#start">跳到内容</a>
+<header class="wrap mast">
+  <a href="#start" class="brand" aria-label="ContextStudio 首页"><i></i>ContextStudio</a>
+  <nav aria-label="主导航">
+    <a href="#share">分享素材</a>
+    <a href="#skins">皮肤广场</a>
+    <a href="https://github.com/Harzva/ContextStudio#readme" class="git">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="wrap" id="start">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="intro">
+      <p class="smallline"><b>harzva</b><span>2026 个人年报</span></p>
+      <h1 id="hero-title">我的年度编程语言<br>是<em>「继续」</em></h1>
+      <p class="lead">跟 13 种智能体聊了 2,917 场。我一直以为自己最常说的是「帮我」，结果它连前三都没进。</p>
+      <figure class="ranking">
+        <figcaption>短语榜 <span>命中的输入条数</span></figcaption>
+        <ol>
+          <li><span>继续</span><i></i><strong>852</strong></li>
+          <li><span>看看</span><i></i><strong>282</strong></li>
+          <li><span>再就是</span><i></i><strong>221</strong></li>
+        </ol>
+      </figure>
+      <div class="actions">
+        <button class="primary" data-prompt="all"><span class="copyicon"></span>复制年报提示词</button>
+        <a class="read" href="report.html?theme=toybox" data-read>读互动年报 <span>↗</span></a>
+      </div>
+      <p class="hint">粘贴给本机的 Codex 或 Claude Code。<button class="link" data-view="all">查看提示词</button></p>
+    </div>
+    <div class="theatre" id="video">
+      <div class="screen">
+        <video controls muted playsinline preload="metadata" width="720" height="1280" poster="media/cover.jpg" src="media/harzva-2026.mp4" aria-label="harzva 的年度短片，含背景音乐和日历音效" aria-describedby="film-caption"></video>
+        <button class="middle" aria-label="播放视频" hidden><span></span></button>
+      </div>
+      <div class="transport" hidden>
+        <button class="play" id="toggle" aria-label="播放视频" title="播放视频"></button>
+        <input type="range" aria-label="视频进度" min="0" max="44.8" step="0.1" value="0" id="seek">
+        <output id="time" aria-hidden="true">00:00</output>
+        <button class="sound" id="audio" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="M16 10l5 5m0-5-5 5"/></svg><span>开声音</span></button>
+        <button id="expand" aria-label="全屏播放" title="全屏播放"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
+      </div>
+      <p id="film-caption"><button class="link" id="calendar">听会响的日历</button><span>44.8 秒</span><a class="link" href="media/harzva-2026.mp4" download>下载短片 ↓</a></p>
+    </div>
+  </section>
+  <noscript>可以直接播放或下载短片，<a href="prompt.txt">阅读生成提示词</a>，也可以在<a href="https://github.com/Harzva/ContextStudio#readme">仓库首页</a>复制提示词。</noscript>
+  <section id="share" class="rule" aria-labelledby="sharing">
+    <div class="section-head"><h2 id="sharing">想怎么分享？</h2>
+      <div class="tabs" role="tablist" aria-label="选择分享形式">
+        <button role="tab" id="tab-images" aria-selected="true" aria-controls="images">图片</button>
+        <button role="tab" id="tab-copy" aria-selected="false" aria-controls="copy" tabindex="-1">文案</button>
+        <button role="tab" id="tab-motion" aria-selected="false" aria-controls="motion" tabindex="-1">Vibe Motion</button>
+      </div>
+    </div>
+    <article id="images" role="tabpanel" aria-labelledby="tab-images">
+      <p>把四张图放进剪辑工具就能做视频。下面是 harzva 的原图，复制提示词可以换成你的数据。</p>
+      <div class="prints">
+        <a href="art/poster-9x16.png" data-print><img src="art/poster-9x16.png" alt="harzva 的 2026 环形输入轨迹"><b>竖版海报</b><small>9:16</small></a>
+        <a href="art/card-1x1.png" data-print><img src="art/card-1x1.png" alt="111 个活跃日的月度柱状图"><b>方形卡片</b><small>1:1</small></a>
+        <a href="art/banner-16x9.png" data-print><img src="art/banner-16x9.png" alt="11,350 次输入和全年轨迹"><b>横版封面</b><small>16:9</small></a>
+        <a href="art/calendar-4x5.png" data-print><img src="art/calendar-4x5.png" alt="按日显示输入次数的 12 个月热力年历"><b>活跃年历</b><small>4:5</small></a>
+      </div>
+      <div class="actions"><button class="primary" data-prompt="images"><span class="copyicon"></span>复制做图提示词</button><a href="art/harzva-images.zip" download>下载四张原图 ↓</a><button class="link" data-view="images">查看提示词</button></div>
+    </article>
+    <article id="copy" role="tabpanel" aria-labelledby="tab-copy" hidden>
+      <p>直接复制 harzva 的配文，或让自己的智能体根据你的年报写一版。</p>
+      <div class="phrases">
+        <div><h3>朋友圈</h3><p>跟 AI 聊了 2,917 场。我一直以为我最常说的是「帮我」，结果它连前三都没进。
+
+「继续」「看看」「再就是」。
+连起来读一遍，熟悉我的人应该已经听到我的声音了。😂</p><button class="link" data-caption>复制朋友圈文案</button></div>
+        <div><h3>短视频</h3><p>我最常用的编程语言，只有两个字。
+
+第 24 秒记得开声音。日历每亮一天就响一下，11 月居然响满了 30 天。第 39 秒揭晓我的年度口头禅。
+
+#AI年度报告 #VibeCoding #ContextStudio</p><button class="link" data-caption>复制短视频文案</button></div>
+        <div><h3>发给朋友</h3><p>我用 ContextStudio 做了份 AI 年报。你也跑一次呗，别发聊天记录，回我一个第一名就行。看看咱俩谁更爱说「继续」😂
+
+https://harzva.github.io/ContextStudio/</p><button class="link" data-caption>复制私聊文案</button></div>
+      </div>
+      <div class="actions"><button class="primary" data-prompt="copy"><span class="copyicon"></span>复制写作提示词</button><button class="link" data-view="copy">查看提示词</button></div>
+    </article>
+    <article id="motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
+      <p>用现成的动效、配乐和日历音效做竖屏短片。生成后，打开 motion.html 可以换场景、配图片、重新导出。</p>
+      <div class="cues" aria-label="跳到短片里的对应章节">
+        <button data-seek="4.4"><small>00:04</small>智能体搭档</button>
+        <button data-seek="11.4"><small>00:11</small>代表工程</button>
+        <button data-seek="16.7"><small>00:16</small>作品相册</button>
+        <button data-seek="24.3"><small>00:24</small>会响的日历</button>
+        <button data-seek="34.8"><small>00:35</small>口头禅榜</button>
+      </div>
+      <div class="actions"><button class="primary" data-prompt="motion"><span class="copyicon"></span>复制视频提示词</button><a href="https://github.com/Harzva/ContextStudio/blob/main/docs/ANNUAL.md#motion">看组件与用法 ↗</a><button class="link" data-view="motion">查看提示词</button></div>
+    </article>
+  </section>
+  <section id="skins" class="rule" aria-labelledby="skinTitle">
+    <div class="section-head">
+      <h2 id="skinTitle">皮肤广场</h2>
+      <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 6 6"/></svg><input id="query" type="search" aria-label="搜索年报皮肤" placeholder="搜索皮肤、风格或英文名" maxlength="48" autocomplete="off"><button id="clear" aria-label="清空搜索" hidden>×</button></div>
+    </div>
+    <p>同一份真实年报，六种读法。选好皮肤，年报提示词会带上它。短片沿用白底红字。</p>
+    <div class="filterline"><span id="count" role="status"></span><span>已选 <strong id="selected">漫游手账</strong></span></div>
+    <div class="swatches" id="swatches"></div>
+    <div id="empty" hidden>没有匹配的皮肤。<button class="link" id="reset">查看全部六款</button></div>
+    <div class="actions"><button class="primary" data-prompt="all"><span class="copyicon"></span><span id="useSkin">复制漫游手账提示词</span></button><a data-read href="report.html?theme=toybox">预览所选年报 ↗</a></div>
+  </section>
+  <section id="about" class="rule">
+    <h2>做自己的年报</h2>
+    <details><summary>复制提示词之后，怎么做？</summary><p>在有本机文件访问能力的 Codex 或 Claude Code 中粘贴并发送。它会在本机运行仓库里的生成器。需要 Node.js 22.13 或更新版本。使用近期桌面版 Chrome 或 Edge，可直接导出 PNG 和有声 MP4，浏览器不支持时尝试 WebM。没有浏览器仍可保留 SVG 和 HTML。</p></details>
+    <details><summary>会读哪些记录？</summary><p>年报命令读取本机的 Codex 会话、Codex 归档和 Claude Code 项目记录。在临时工作区索引你的输入，按本机日历拆分年份，统计后清理索引。只打开本网页不会读取你电脑上的记录。生成的成品可能包含工程短名，分享前可以使用 <code>--hide-projects</code> 隐藏。<a href="https://github.com/Harzva/ContextStudio/blob/main/docs/ANNUAL.md">查看生成选项 ↗</a></p></details>
+    <details><summary>为什么示例里有 13 种智能体？</summary><p>harzva 的记录覆盖 2026 年 6 月 12 日到 12 月 26 日，含导入的 Context Wrapped 单年汇总、自选作品和图标。默认采集 Codex 和 Claude Code。其他工具可在工作台「自定义短片」中导入已有年报。产品图标须自行选入。</p></details>
+    <details><summary>「继续」是怎么算出来的？</summary><p>右侧排行榜按固定短语在短指令中命中的输入条数排序。同一条输入多次提到同一短语只记一次。2018 年的左榜是趣味示意。</p></details>
+  </section>
+</main>
+<footer class="wrap"><span>ContextStudio · 续境</span><a href="https://github.com/Harzva/ContextStudio">GitHub ↗</a><a href="https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.9">离线工具 ↗</a></footer>
+<dialog id="viewer" aria-labelledby="viewerTitle">
+  <div class="dialoghead"><h2 id="viewerTitle">提示词</h2><button id="close" type="button" aria-label="关闭">×</button></div>
+  <textarea id="promptText" readonly aria-label="可复制文字"></textarea>
+  <img id="original" hidden alt="">
+  <div class="actions"><button id="copyText" class="primary">复制文字</button><a class="primary" id="download" download hidden>下载 PNG ↓</a><span id="help" role="status"></span></div>
+</dialog>
+<div class="notice" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

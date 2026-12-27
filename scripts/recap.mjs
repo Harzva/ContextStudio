@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+import {parseArgs} from 'node:util';
+import {homedir,tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {mkdir,mkdtemp,realpath,rm,writeFile} from 'node:fs/promises';
+import {Studio,candidateSources} from '../packages/cli/lib/studio.mjs';
+import {buildMovieData,renderMovieHtml} from '../packages/cli/lib/annual-movie.mjs';
+import {buildWrappedReport,ALLOWED_THEME_IDS} from '../packages/cli/lib/wrapped-bridge.mjs';
+import {shareCards,shareCardSvg} from './recap/cards.mjs';
+import {kernelFor} from './recap/kernel.mjs';
+import {render} from './recap/render.mjs';
+import {socialCopy,storyHtml} from './recap/story.mjs';
+
+const help = [
+  'ContextStudio · 我的 AI 年报',
+  'node scripts/recap.mjs --local --year 2026 --theme toybox',
+  '  --local        本次在临时工作区本地索引 Codex、归档和 Claude Code 的输入，用于逐日统计和固定短语榜。',
+  '  --source DIR   只处理指定记录目录，可重复。替代 --local 的目录范围。',
+  '  --metadata     只统计元数据。跨年缺少逐条时间的输入会跳过，不统计短语。',
+  '  --theme ID     HTML 皮肤 '+ALLOWED_THEME_IDS.join(', '),
+  '  --format MODE  all（默认）、images、copy、motion、report',
+  '  --name NAME    自选署名，默认不使用系统用户名。',
+  '  --hide-projects  隐藏年报和短片中的工程名。',
+  '  --out DIR      在此目录中新建独立输出文件夹，默认为下载目录。',
+  '  --offline ZIP  指定 v0.2.0-alpha.9 官方离线包，默认使用仓库内的副本。',
+].join('\n');
+
+let stage='检查参数';
+async function main(){
+  const {values:v}=parseArgs({options:{
+    local:{type:'boolean'},source:{type:'string',multiple:true},offline:{type:'string'},
+    year:{type:'string'},theme:{type:'string',default:'toybox'},format:{type:'string',default:'all'},
+    name:{type:'string'},'hide-projects':{type:'boolean'},metadata:{type:'boolean'},
+    out:{type:'string'},help:{type:'boolean',short:'h'}
+  }});
+  if(v.help || !(v.local||v.source?.length)){console.log(help);return;}
+  const year=Number(v.year||new Date().getFullYear());
+  if(!Number.isInteger(year)||year<2000||year>2099 || !ALLOWED_THEME_IDS.includes(v.theme) ||
+    !['images','motion','copy','report','all'].includes(v.format)) throw Error('Invalid options');
+  const want=key=>v.format==='all'||v.format===key;
+  const content=!v.metadata;
+  const includeProjects=!v['hide-projects'];
+  stage='查找会话目录';
+  const roots=[...new Set(v.source?.length ?
+    await Promise.all(v.source.map(path=>realpath(resolve(path)))) :
+    (await candidateSources()).map(s=>s.path))];
+  if(!roots.length){console.error('本机未找到 Codex 或 Claude Code 记录。可以用 --source 指定会话目录。');process.exitCode=2;return;}
+  const temp=await mkdtemp(join(tmpdir(),'contextstudio-annual-'));
+  try {
+    stage='载入核验过的本机采集器，请检查平台、tar、unzip 和官方离线包是否完整';
+    const kernel=await kernelFor(temp,v.offline);
+    // Index in an isolated, throwaway home. Never open the normal Studio home.
+    const home=join(temp,'index');
+    const studio=new Studio({home,kernel});
+    stage='读取本机记录，请检查目录是否可读';
+    for(const root of roots) await studio.add(root,{content});
+    console.log('正在统计 '+roots.length+' 个目录，记录留在本机。');
+    await studio.scan();
+    const source=await studio.report({year,annual:true,includeCommands:content});
+    await rm(home,{recursive:true,force:true,maxRetries:4});
+    if(!source.sessions?.userInputs){
+      console.error(year+' 年没有可统计的输入。请检查年份和目录，未使用示例数据。');
+      process.exitCode=2;return;
+    }
+    const options={year,theme:v.theme,name:v.name,includeProjects,
+      includeCommands:content && source.commandInputs>0,preset:'highlights'};
+    const stem='ContextStudio-'+year+'-';
+    const parent=resolve(v.out||join(homedir(),'Downloads'));
+    stage='创建本机输出目录';
+    await mkdir(parent,{recursive:true,mode:0o700});
+    const out=await mkdtemp(join(parent,stem));
+    const save=(file,body)=>writeFile(join(out,file),body,{flag:'wx',mode:0o600});
+    stage='生成年报';
+    if(want('report')){
+      const report=buildWrappedReport(includeProjects?source:{...source,projects:[]},options);
+      await save('report.html',storyHtml(report));
+    }
+    let movie=null;
+    const cards={};
+    if(!['report'].includes(v.format)){
+      stage='整理分享素材';
+      const data=buildMovieData(source,options);
+      if(want('copy'))await save('captions.txt',socialCopy(data));
+      if(want('images')){
+        for(const [id,card] of Object.entries(shareCards)){
+          cards[card.slug]=shareCardSvg(data,id);
+          await save(card.slug+'.svg',cards[card.slug]);
+        }
+      }
+      if(want('motion')){
+        movie=renderMovieHtml(source,options).html;
+        await save('motion.html',movie);
+      }
+    }
+    if(movie||Object.keys(cards).length){
+      stage='本机浏览器导出';
+      console.log('正在本机导出，请保持终端打开。');
+      const ok=await render({movie,cards,dir:temp,out}).catch(()=>false);
+      if(!ok) {
+        console.warn('浏览器导出未完成。'+(movie?'用桌面 Chrome 或 Edge 打开 motion.html 并点「导出有声视频」。':'')+
+          (Object.keys(cards).length?'已保留 SVG 图片。':'')+'也可设置 CONTEXTSTUDIO_CHROME 后重试。');
+        process.exitCode=3;
+      }
+    }
+    console.log('输出目录 '+out);
+  }finally{
+    await rm(temp,{recursive:true,force:true,maxRetries:5,retryDelay:250});
+  }
+}
+main().catch(()=>{
+  // Native diagnostics and error objects may contain paths or conversation text.
+  console.error('未完成。当前步骤「'+stage+'」。可运行 node scripts/recap.mjs --help 查看用法。');
+  process.exitCode=1;
+});

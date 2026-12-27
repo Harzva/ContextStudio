@@ -1,0 +1,71 @@
+# 用自己的记录做 AI 年报
+
+[看 harzva 的有声短片](https://harzva.github.io/ContextStudio/#video) · [换皮肤](https://harzva.github.io/ContextStudio/#skins) · [复制提示词](../README.md#做一份自己的)
+
+在有本机文件访问能力的 Codex 或 Claude Code 中发送首页提示词。也可以下载或克隆完整的主分支，解压后在仓库根目录执行这条命令。
+
+```sh
+node scripts/recap.mjs --local --year 2026 --theme toybox
+```
+
+需要 Node.js 22.13+。macOS 和 Linux 要有 `tar` 和 `unzip`，Windows x64 用系统的 `tar.exe`。支持 Apple 芯片和 Intel Mac、Linux arm64 和 x64、Windows x64。年报命令不需要先运行 npm install，也不用单独下载 Release。
+
+## 在哪里看成品
+
+默认在下载目录里创建独立的 `ContextStudio-2026-…` 文件夹。重跑不会覆盖上一次的内容。打开 `report.html` 就能离线阅读年报。
+
+| 选择 | 成品 | 用法 |
+| --- | --- | --- |
+| `--format report` | `report.html` | 离线阅读和切换皮肤 |
+| `--format images` | 9∶16 海报、1∶1 方图、16∶9 封面、4∶5 年历，SVG 和 PNG 各一套 | 挑几张放进剪辑软件 |
+| `--format copy` | `captions.txt` | 朋友圈、短视频和私聊三版文案 |
+| `--format motion` | `motion.html` 和 `annual.mp4` 或 `annual.webm` | 离线重剪或直接分享视频 |
+
+不加 `--format` 会全部生成。要输出 PNG 和视频，使用近期桌面版 Chrome 或 Edge。生成器使用独立临时配置，不连接日常浏览器。找不到浏览器时可以设置 `CONTEXTSTUDIO_CHROME` 指向浏览器的可执行文件，或用桌面浏览器打开已保存的 `motion.html` 后点「导出有声视频」。编码能力取决于浏览器和设备。
+
+## 换一款皮肤
+
+在[皮肤广场](https://harzva.github.io/ContextStudio/#skins)搜索「水墨」「夜空」或英文名，点击缩略图可以预览真实年报。点「选用」再复制，命令会带上选中的皮肤。六款皮肤用于互动年报，分享图和短片保持白底红字。
+
+| 皮肤 | 命令参数 | 皮肤 | 命令参数 |
+| --- | --- | --- | --- |
+| [漫游手账](https://harzva.github.io/ContextStudio/report.html?theme=toybox) | `--theme toybox` | [东方青绿](https://harzva.github.io/ContextStudio/report.html?theme=celadon) | `--theme celadon` |
+| [极光年轮](https://harzva.github.io/ContextStudio/report.html?theme=aurora) | `--theme aurora` | [暮色云海](https://harzva.github.io/ContextStudio/report.html?theme=dusk) | `--theme dusk` |
+| [瑞士撞色](https://harzva.github.io/ContextStudio/report.html?theme=swiss) | `--theme swiss` | [纸艺 Bento](https://harzva.github.io/ContextStudio/report.html?theme=paper) | `--theme paper` |
+
+## Motion
+
+下面这段可以直接发给 Codex 或 Claude Code。没有选图时会自动安排场景。
+
+```text
+用我本机的 Codex（含归档）和 Claude Code 输入，剪一支 2026 年度竖屏短片。
+从 https://github.com/Harzva/ContextStudio 获取主分支，用 Node.js 22.13+ 在根目录运行
+node scripts/recap.mjs --local --year 2026 --format motion
+用现成的 Vibe Motion 组件，保留智能体、工程、逐日音效和有数据的短语榜。
+给我有声音的视频和可重剪的 motion.html，核对时长、画面和音轨，告诉我保存位置。
+全程在本机统计，不上传对话或代发。
+```
+
+打开 `motion.html` 可以换场景、选作品图、调整顺序后再导出。也可在[工作台](../packages/cli/README.md#一键生成年度短片)选择统计年份，直接点「一键生成视频」。需要自选片段时才展开场景列表。
+
+| 想改的地方 | 组件 |
+| --- | --- |
+| 智能体、工程、日历和短语榜的数据 | [年报数据](../packages/cli/lib/annual-movie.mjs) · [场景选择](../packages/cli/web/movie-plan.js) |
+| 画面、动效与时间轴 | [场景](../packages/cli/lib/motion/scenes.js) · [章节](../packages/cli/lib/motion/chapters.js) |
+| 日历音效、配乐和播放控制 | [声音](../packages/cli/lib/motion/sound.js) · [播放器](../packages/cli/lib/motion/player.js) |
+| 导出有声视频和静态图片 | [编码器](../packages/cli/lib/motion/encode.js) · [本机导出](../scripts/recap/render.mjs) · [四款分享图](../scripts/recap/cards.mjs) |
+| 互动年报与三种配文 | [年报和配文](../scripts/recap/story.mjs) |
+
+## 记录范围和署名
+
+- `--local` 只在本次运行中处理本机可用的 Codex 会话、归档和 Claude Code 项目记录。临时索引用完清理。只访问演示页不会读取电脑记录。系统和智能体本身的文件权限仍然有效。
+- 可用 `--source "记录目录"` 代替 `--local`，重复该选项可指定多个目录。支持 `.jsonl` 和 `.jsonl.zst`。只用 `--metadata` 配合上述选项时跳过原话和短语榜，跨年且缺少逐条时间的输入无法分配到年份。
+- 可用 `--name "昵称"` 指定署名，不填不会使用系统用户名。`--hide-projects` 隐藏工程短名。`--out "目录"` 指定输出文件夹的上级目录。查看全部选项可运行 `node scripts/recap.mjs --help`。
+- 年报按本机时区划分自然年。短语榜按短指令命中的输入条数排名，同一条里的同一短语只计一次。没有记录时会提示检查年份或目录，不会套用演示数据。
+- harzva 的案例包含额外 11 种工具的单年汇总、三张自选作品和自行选入的图标。原生采集覆盖 Codex 与 Claude Code。有其他来源时可将已有 Context Wrapped 单年汇总 JSON 或年报 HTML 导入工作台。详见[图标说明](MOVIE-ARTWORK.md)。个人展示素材与第三方标志仅用于展示该案例。
+
+## 离线包来源
+
+主分支的 [年报入口](../scripts/recap.mjs) 使用仓库中随附的 [v0.2.0-alpha.9 官方离线包](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.9)。其 SHA-256 为 `6a41ee74c963932e670a98b5a61f51e49e8e18f421f6d2e5580cb1dacec87ce6`。[加载器](../scripts/recap/kernel.mjs) 先验证完整文件，再解出 SDK 和当前平台的内核。不执行安装脚本。可用 `--offline "离线包.zip"` 指定同一版本的原始文件。
+
+旧版独立 Release 中的工作台可以生成互动年报和短片。以上一条命令生成全套素材的入口随主分支提供。

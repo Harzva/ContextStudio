@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "iteration": "contextstudio-recap-gallery-2026",
+  "scope": "GitHub 首页的真实预览、分享素材、年报皮肤搜索和复制提示词",
+  "problem_evidence": [
+    "朋友需要看见真实成片，一次复制命令就能在自己的电脑上开始。",
+    "分享图、配文和带声音的短片要能单独取用，皮肤也要可搜。"
+  ],
+  "components": [
+    {
+      "library": "Project",
+      "component": "年度案例与皮肤选择",
+      "source": "packages/cli/lib/wrapped-bridge.mjs",
+      "version": "0.2.0-alpha.9",
+      "mode": "adapted",
+      "mechanism": "复用离线年报的六个主题标识。搜索结果显示实际年报的缩略图，选用时同步改写命令和预览链接。",
+      "implementation": [
+        "site/main.js",
+        "site/index.html",
+        "site/style.css",
+        "scripts/recap/story.mjs"
+      ],
+      "reason": "演示和本机导出使用同一组皮肤。"
+    },
+    {
+      "library": "Project",
+      "component": "竖屏视频、分镜定位与素材预览",
+      "source": "packages/cli/lib/motion/player.js",
+      "version": "0.2.0-alpha.9",
+      "mode": "reference",
+      "mechanism": "用原生 video 播放已经导出的案例。进度条支持键盘操作，静态图片与复制失败后的手选文字共用原生 dialog。",
+      "implementation": [
+        "site/index.html",
+        "site/main.js",
+        "site/style.css"
+      ],
+      "reason": "不要求访客安装工具就能预览。"
+    }
+  ],
+  "aesthetic_review": [
+    {
+      "dimension": "任务效率",
+      "before": null,
+      "after": 2,
+      "evidence": "首屏复制默认提示词，图片、文案和短片可分别复制，三种配文也可单独取用。"
+    },
+    {
+      "dimension": "视觉层级",
+      "before": null,
+      "after": 2,
+      "evidence": "首屏并排展示短语榜和竖屏视频，窄屏依次排列。"
+    },
+    {
+      "dimension": "排版与密度",
+      "before": null,
+      "after": 2,
+      "evidence": "检查 320、390、768 和 1440 像素宽度下的换行和缩略图布局。"
+    },
+    {
+      "dimension": "视觉系统",
+      "before": null,
+      "after": 2,
+      "evidence": "白底、红色重点和数字对齐沿用短片视觉。另测桌面深色模式。"
+    },
+    {
+      "dimension": "交互反馈",
+      "before": null,
+      "after": 2,
+      "evidence": "搜索有结果数、无匹配和重置。键盘切换标签，剪贴板不可用时保留手选文本。"
+    },
+    {
+      "dimension": "动态与性能",
+      "before": null,
+      "after": 2,
+      "evidence": "减少动态模式使用静态封面。检查播放、暂停、音量、进度与五个分镜。"
+    }
+  ],
+  "verification": [
+    {
+      "check": "ui-kb audit --style-advisory",
+      "status": "PASS",
+      "evidence": "演示页与互动年报检查均为零硬失败、零警告。"
+    },
+    {
+      "check": "Chrome browser smoke",
+      "status": "PASS",
+      "evidence": "四种宽度加桌面深色模式实测四张 PNG、ZIP、三类素材、六款皮肤、提示词、文案、键盘操作与播放器。"
+    }
+  ],
+  "limitations": [
+    "手机尺寸用桌面 Chrome 模拟，未在手机真机上测试。",
+    "导出编码依赖本机浏览器和系统。多平台内核测试不等于多平台实机视频测试。"
+  ]
+}
