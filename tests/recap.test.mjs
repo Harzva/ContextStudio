@@ -24,6 +24,8 @@ test('GitHub prompt, theme choices and local command remain in sync',async()=>{
   const readme=await text('README.md');
   const prompt=(await text('site/prompt.txt')).trim();
   assert.equal(readme.split('```text\n')[1].split('\n```')[0],prompt);
+  // A line break before <source> closes the link in GitHub's README renderer.
+  assert.match(readme,/<a href="https:\/\/harzva\.github\.io\/ContextStudio\/#video"><picture><source [^\n]*<img [^\n]*tour\.webp[^\n]*<\/picture><\/a>/);
   const gallery=await text('site/main.js');
   for(const {id,name} of WRAPPED_THEMES){
     assert.ok(gallery.includes("['"+id+"','"+name+"'"));
@@ -61,7 +63,9 @@ test('cards escape bylines and include aggregates only, captions have a metadata
 });
 
 test('standalone command uses the pinned local kernel, respects year and hidden projects',async t=>{
+  // Surface the unpacking step in CI without changing privacy-safe CLI errors.
   const dir=await scratch(t),input=join(dir,'in'),out=join(dir,'out');
+  await kernelFor(dir);
   await mkdir(input);
   const events=[{type:'session_meta',timestamp:'2025-07-01T08:00:00Z',payload:{
     id:'test-recap',cwd:join(dir,'PRIVATE-FIXTURE')}}];

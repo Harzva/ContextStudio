@@ -4,10 +4,7 @@
 
 [▶ 看 45 秒有声短片](https://harzva.github.io/ContextStudio/#video) · [读互动年报](https://harzva.github.io/ContextStudio/report.html?theme=toybox) · [搜索六款皮肤](https://harzva.github.io/ContextStudio/#skins) · [下载 MP4](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)
 
-<a href="https://harzva.github.io/ContextStudio/#video"><picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="site/media/tour.jpg">
-  <img src="site/media/tour.webp" alt="harzva 的真实年报短片预览，点击播放有声版。第 24 秒，听听日历的声音。" width="100%">
-</picture></a>
+<a href="https://harzva.github.io/ContextStudio/#video"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/media/tour.jpg"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/media/tour.webp" alt="harzva 的真实年报短片预览，点击播放有声版。第 24 秒，听听日历的声音。" width="100%"></picture></a>
 
 ## 做一份自己的
 

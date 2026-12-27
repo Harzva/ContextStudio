@@ -25,13 +25,16 @@ export async function kernelFor(dir, offline) {
   const sdk = 'contextstudio-kernel';
   const names = [sdk, sdk+'-'+platform];
   const tgz = names.map(n=>n+'-0.1.1.tgz');
-  if (process.platform === 'win32') await run('tar.exe', ['-xf',zip,...tgz],opts);
+  // Git Bash can put GNU tar ahead of Windows' built-in bsdtar. GNU tar
+  // cannot read this ZIP and may interpret a drive letter as a remote host.
+  const windows = process.platform === 'win32';
+  const tar = windows ? join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
+  if (windows) await run(tar, ['-xf',zip,...tgz],opts);
   else await run('unzip', ['-q',zip,...tgz],opts);
   for (const [i,name] of names.entries()) {
     const dest = join(dir, 'node_modules', name);
     await mkdir(dest,{recursive:true,mode:0o700});
-    await run(process.platform==='win32' ? 'tar.exe' : 'tar',
-      ['-xzf',tgz[i],'-C',dest,'--strip-components','1'],opts);
+    await run(tar, ['-xzf',tgz[i],'-C',dest,'--strip-components=1'],opts);
   }
   const kernel = await import(pathToFileURL(join(dir,'node_modules',sdk,'lib','index.mjs')).href);
   await kernel.resolveBinary();
