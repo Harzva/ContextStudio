@@ -3,7 +3,7 @@ function accents(id) {
   const steps = (n, gap, start = 0.56) => Array.from({ length: n }, (_, i) => start + i * gap);
   switch (id) {
     case 'agents':
-      return steps(D.agents.length, Math.min(0.23, 3 / Math.max(1, D.agents.length)), 0.66);
+      return agentTiming(D.agents.length).arrivals;
     case 'projects':
       return steps(Math.max(projectRows().length || D.portfolio.distribution?.length || 1, 1), 0.31, 0.8);
     case 'clock':
@@ -72,15 +72,135 @@ function drawBrand(name, left, center, size, at) {
   const edge = size * (0.72 + 0.28 * spring(t, at, 0.36));
   c.drawImage(image, left + (size - edge) / 2, center - edge / 2, edge, edge);
 }
+// The wall uses the whole supported roster, but only recorded agents can
+// light up. Inactive positions never load an image or contribute a count.
+function agentSlot(i, count) {
+  if (count <= 3) {
+    if (i < count)
+      return { x: 360 + (i - (count - 1) / 2) * (count === 2 ? 294 : 208),
+        y: 442, size: count === 1 ? 158 : count === 2 ? 136 : 106 };
+    const off = i - count;
+    return { x: 126 + (off % 4) * 156, y: 746 + Math.floor(off / 4) * 88, size: 28 };
+  }
+  return { x: 148 + (i % 3) * 212, y: 367 + Math.floor(i / 3) * 145, size: 58 };
+}
+
+// A ballistic flight followed by two shorter rebounds. Evaluate at absolute
+// frame time so seeking, live preview and both export frame rates agree.
+function agentHop(age, height, duration) {
+  if (reduced || age < 0) return 0;
+  for (let i = 0; i < 3; i++) {
+    if (age < duration) {
+      const p = age / duration;
+      return height * 4 * p * (1 - p);
+    }
+    age -= duration;
+    duration *= 0.54;
+    height *= 0.54 ** 2;
+  }
+  return 0;
+}
+
+function agentWall(agents, timing, opacity) {
+  if (opacity <= 0) return;
+  const { lights } = timing;
+  const big = agents.length <= 3;
+  const on = lights.filter((at) => t >= at).length;
+  const values = agents.map(({ count }, i) =>
+    t < lights[i] ? 0 : Math.max(1, Math.round(count * out(prog(t, lights[i], 0.42)))),
+  );
+  const total = values.reduce((sum, n) => sum + n, 0);
+  const unlit = movieAgentNames.filter((name) => !agents.some((a) => a.name === name));
+  fade(opacity, () => {
+    const last = lights[on - 1];
+    const pop = !reduced && on ? 1 + 0.13 * pulse(t, last, 0.18) : 1;
+    txt('已点亮', 153, 273, 29, ASH, 640, 'right', 106);
+    drawAt(204, 272, 0, pop, pop, () => txt(on, 0, 0, 63, RED, 870, 'center', 78));
+    txt('/ ' + movieAgentNames.length + ' 种', 250, 273, 28, ASH, 650, 'left', 113);
+    line(381, 255, 381, 290, RULE, 2);
+    txt(num(total), 543, 273, 40, INK, 810, 'right', 146);
+    txt('次输入', 555, 273, 27, ASH, 620, 'left', 116);
+    if (big) line(58, 678, 662, 678, RULE, 2);
+    for (let i = 0; i < movieAgentNames.length; i++) {
+      const { x, y, size } = agentSlot(i, agents.length);
+      const row = agents[i];
+      const label = row?.name ?? unlit[i - agents.length];
+      const large = big && !!row;
+      const nameY = y + (large ? 113 : big ? 33 : 46);
+      const max = large ? (agents.length <= 2 ? 266 : 198) : big ? 148 : 198;
+      const lit = i < on;
+      if (!lit) {
+        const radius = size * 0.4;
+        arc(x, y, radius, 0, TAU, large ? 3 : 2, RULE);
+        dot(x, y, radius * 0.19, RULE);
+      }
+      const alpha = row && !reduced ? 1 - smooth(t, timing.landings[i] - 0.95, 0.22) : 1;
+      fade(alpha, () => {
+        txt(label, x, nameY, large ? 32 : big ? 20 : 23, lit ? INK : '#858d95',
+          lit ? 760 : 520, 'center', max);
+        if (lit) {
+          const v = values[i];
+          const scale = reduced ? 1 : spring(t, lights[i], 0.32);
+          drawAt(x, nameY + (large ? 61 : 29), 0, scale, scale, () => {
+            txt(num(v) + ' 次', 0, 0, large ? 42 : 25, RED, 770, 'center', max);
+          });
+        }
+      });
+    }
+    bottom('只点亮这一年有输入记录的智能体。');
+  });
+}
+
+// The very same images travel from the wall to the ranking. A missing
+// graphic gets a light at its named position, never a fabricated logo.
+function flyingAgent(row, i, timing, destX, destY, destSize) {
+  const at = timing.lights[i];
+  if (t < at) return;
+  const { x, y, size } = agentSlot(i, timing.lights.length);
+  const image = movieMarks.get(row.name);
+  const age = t - at;
+  const big = size > 80;
+  const land = timing.landings[i];
+  const flight = reduced ? Number(t >= timing.wall) : smooth(t, land - 0.72, 0.72);
+  const hop = agentHop(age, big ? 64 : i < 3 ? 29 : 18, 0.38) +
+    agentHop(t - timing.wall + 1.32 - i * 0.013, big ? 39 : 15, 0.32);
+  const lift = (1 - flight) * hop + agentHop(t - land, destSize * 0.32, 0.21);
+  const arcProgress = Math.sin(Math.PI * flight);
+  const px = mix(x, destX, flight) + arcProgress * (i % 2 ? 24 : -22);
+  const py = mix(y, destY, flight) - lift - arcProgress * (i % 2 ? 46 : 70);
+  const radius = size * 0.53;
+  const k = reduced ? 1 : spring(t, at, 0.33);
+  // Pull back in mid-flight so neighbouring marks have room to cross.
+  const edge = mix(size, destSize, flight) * k * (1 - 0.74 * arcProgress);
+  if (flight < 1 && !reduced) {
+    const ring = prog(t, at, 0.43);
+    fade((1 - ring) ** 2, () => arc(x, y, radius * (0.75 + ring * 0.75), 0, TAU, 3, RED));
+    burst(at, x, y - 13, radius * 1.35, [RED, INK, VERMILION], big ? 9 : 5, 0.39, i * 9);
+  }
+  if (image) {
+    c.drawImage(image, px - edge / 2, py - edge / 2, edge, edge);
+  } else {
+    fade(1 - flight, () => {
+      dot(px, py, edge * 0.22, RED);
+      dot(px, py, edge * 0.095, PAPER);
+    });
+  }
+}
+
 function agentScene() {
   const agents = D.agents,
     n = agents.length,
     lead = agents[0],
     pair = n > 7,
     rows = pair ? Math.ceil(n / 2) : n;
-  pageTitle('这一年，和谁一起做事？', n + ' 种智能体 · 按输入次数排列');
-  const start = accents('agents');
-  const rise = spring(t, 0.28, 0.56);
+  const timing = agentTiming(n);
+  const start = timing.arrivals;
+  const ranking = reduced ? Number(t >= timing.wall) : smooth(t, timing.wall, 0.27);
+  const wall = reduced ? 1 - ranking : 1 - smooth(t, timing.wall - 0.56, 0.22);
+  pageTitle('这一年，和谁一起做事？');
+  agentWall(agents, timing, wall * out(prog(t, 0.12, 0.35)));
+  fade(ranking, () => txt(n + ' 种智能体 · 按输入次数排列', 360, 282, 28, ASH, 580, 'center', 608));
+  const rise = reduced ? ranking : spring(t, timing.wall + 0.14, 0.56);
   drawAt(360, 435, 0, rise, rise, () => {
     orbit(0, 0, 237, 69, -0.214, t * 2, RED, 11);
     orbit(0, 0, 216, 78, 0.233, 2 - t * 2, ASH, 8);
@@ -88,6 +208,8 @@ function agentScene() {
     star(248, -60, 18, RED, t * 0.37);
     star(-226, 46, 13, INK, -t * 0.41);
   });
+  // Keep one baseline and scale for every bar, even in a partial icon set.
+  const showMarks = agents.some(({ name }) => movieMarks.has(name));
   const spacious = n <= 3;
   const gap = Math.min(n === 2 ? 196 : spacious ? 166 : 112, 505 / rows);
   const y0 = (n < 3 ? 552 : 575) + (500 - (rows - 1) * gap) / 2;
@@ -95,17 +217,17 @@ function agentScene() {
     const x = pair ? 38 + 332 * Math.floor(i / rows) : 58;
     const y = y0 + (i % rows) * gap;
     const w = pair ? 312 : 604;
-    const k = out(prog(t, start[i], 0.5)),
+    const k = reduced ? ranking : out(prog(t, start[i], 0.46)),
       hi = i === 0;
+    const size = spacious ? 89 : pair ? Math.min(43, gap - 9) : Math.min(62, gap - 12);
+    flyingAgent(agents[i], i, timing, x + size / 2, y + (spacious ? 8 : -6), size);
     fade(k, () => {
-      const dy = y + 18 * (1 - k);
-      const size = spacious ? 89 : pair ? Math.min(43, gap - 9) : Math.min(62, gap - 12);
-      const inset = movieMarks.has(name) ? size + (spacious ? 22 : pair ? 10 : 16) : 0;
+      const dy = y + (reduced ? 0 : 18 * (1 - k));
+      const inset = showMarks ? size + (spacious ? 22 : pair ? 10 : 16) : 0;
       const left = x + inset,
         span = w - inset;
       const baseline = dy - (spacious ? 22 : 11);
       const numberWidth = pair ? 78 : spacious ? 174 : 159;
-      drawBrand(name, x, dy + (spacious ? 8 : -6), size, start[i]);
       txt(
         name,
         left,
@@ -142,7 +264,7 @@ function agentScene() {
     ? '年度搭档  ·  ' + lead.name
     : lead.name + '  ·  ' + pct(lead.count, D.total) + ' 的输入';
   accentStamp(stamp, win, 482, 1120);
-  bottom('只统计这一年有输入记录的智能体。');
+  fade(ranking, () => bottom('只统计这一年有输入记录的智能体。'));
 }
 function folderIcon(x, y, z, color) {
   drawAt(x, y, 0, z, z, () => {
@@ -447,11 +569,11 @@ function usageScene() {
     families.length ? '有模型记录的对话共 ' + num(modelSessions) + ' 场' : '这里只统计有用量记录的对话。',
   );
   const y0 = families.length < 4 ? 492 : 381;
+  const left = families.some(({ name }) => movieMarks.has(name)) ? 116 : 56;
   families.forEach((r, i) => {
     const y = y0 + i * Math.min(97, 502 / families.length);
     const rise = out(prog(t, times[i], 0.59));
     fade(rise, () => {
-      const left = movieMarks.has(r.name) ? 116 : 56;
       drawBrand(r.name, 55, y, 46, times[i]);
       txt(r.name, left, y, 31, i ? INK : RED, 750, 'left', 274 - left);
       rr(293, y - 12, 231, 24, 4, RULE);

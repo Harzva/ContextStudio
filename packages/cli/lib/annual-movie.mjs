@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { automaticIconNames, loadMovieArtwork } from './movie-artwork.mjs';
 import { reportYear } from './annual-report.mjs';
 import { buildWrappedReport } from './wrapped-bridge.mjs';
 
@@ -288,13 +289,11 @@ const safeJson = (value) =>
     (ch) => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'),
   );
 
-// Artwork is an explicit editor option, never a field read from a report.
-// Only the labels selected for the initial cut can carry custom pixels.
-function movieIcons(icons = {}, data, ids) {
+// Neither source metadata nor imported reports can provide artwork or URLs.
+function rankingNames(data, ids) {
   const agents = data.agents.map((v) => v.name);
   const families = (data.usage?.families ?? []).map((v) => v.name);
-  const allowed = new Set(movieIconNames(ids.has('agents') ? agents : [], ids.has('models') ? families : []));
-  return Object.fromEntries(Object.entries(validateMovieIcons(icons)).filter(([name]) => allowed.has(name)));
+  return movieIconNames(ids.has('agents') ? agents : [], ids.has('models') ? families : []);
 }
 
 export function validateMovieIcons(icons) {
@@ -329,9 +328,7 @@ export function validateMovieIcons(icons) {
   return result;
 }
 
-// All scripts and audio are bundled at install time. Only trusted local
-// assets become executable code. Template tokens are substituted once.
-export function renderMovieHtml(source, options = {}, nonce = randomBytes(18).toString('base64')) {
+function prepareMovie(source, options) {
   const data = buildMovieData(source, options);
   const settings = movieSettings(options);
   const plan = moviePlan(data, settings);
@@ -349,8 +346,48 @@ export function renderMovieHtml(source, options = {}, nonce = randomBytes(18).to
   }
   if (data.focus && !ids.has('terms')) data.focus.words = [];
   if (data.focus && !ids.has('radar')) data.focus.radar = [];
-  settings.icons = movieIcons(options.icons, data, ids);
+  const names = rankingNames(data, ids);
+  const custom = validateMovieIcons(options.icons === undefined ? {} : options.icons);
+  settings.icons = Object.fromEntries(names.filter((name) => custom[name]).map((name) => [name, custom[name]]));
   if (!ids.has('models')) delete data.usage;
+  return { data, settings, plan, names };
+}
+
+// Keep the synchronous renderer network-free for offline tools and samples.
+export function renderMovieHtml(source, options = {}, nonce) {
+  return renderPrepared(prepareMovie(source, options), nonce);
+}
+
+// Only the two user-initiated exporters call this path. Validate the cut and
+// manual artwork first. Never pass a selection to the fixed-set downloader.
+export async function generateMovie(source, options = {}, load = loadMovieArtwork) {
+  const { autoIcons = true, hiddenIcons = [] } = options;
+  if (typeof autoIcons !== 'boolean' || !Array.isArray(hiddenIcons) || hiddenIcons.length > 27 ||
+      movieIconNames(hiddenIcons, []).length !== hiddenIcons.length)
+    throw Error('图标选择无效。');
+  const movie = prepareMovie(source, options);
+  const icons = movie.settings.icons;
+  const wanted = autoIcons && process.env.CONTEXTSTUDIO_NO_AUTO_ICONS !== '1'
+    ? movie.names.filter((name) => !icons[name] && !hiddenIcons.includes(name) && automaticIconNames.includes(name))
+    : [];
+  const artwork = { automatic: 0, manual: Object.keys(icons).length, missing: 0 };
+  if (wanted.length) {
+    const verified = await load().catch(() => new Map());
+    for (const name of wanted) {
+      if (verified.has(name)) {
+        icons[name] = verified.get(name);
+        artwork.automatic++;
+      } else artwork.missing++;
+    }
+  }
+  const result = renderPrepared(movie, undefined, artwork.automatic > 0);
+  result.summary.artwork = artwork;
+  return result;
+}
+
+// All scripts and audio are bundled at install time. Only trusted local
+// assets become executable code. Template tokens are substituted once.
+function renderPrepared({ data, settings, plan }, nonce = randomBytes(18).toString('base64'), automatic = false) {
   if (!/^[A-Za-z0-9+/]{20,40}={0,2}$/.test(nonce)) throw Error('Invalid nonce');
   const sound = JSON.parse(motion('cues.json'));
   sound.calendar = calendarCues(data.active);
@@ -372,6 +409,11 @@ export function renderMovieHtml(source, options = {}, nonce = randomBytes(18).to
       'vendor/context-wrapped/LICENSE',
       'motion/vendor/mp4-muxer.LICENSE',
       'motion/vendor/webm-muxer.LICENSE',
+      ...(automatic ? [
+        'motion/vendor/lobe-icons.LICENSE',
+        'motion/vendor/kimi-code.LICENSE',
+        'motion/vendor/bot-studio.LICENSE',
+      ] : []),
     ]
       .map((file) => read(file))
       .join('\n'),

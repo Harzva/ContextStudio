@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Script } from 'node:vm';
 import { crc32, deflateSync } from 'node:zlib';
 import { tools, models } from '../packages/cli/lib/vendor/context-wrapped/local/movie-vocabulary.mjs';
-import { buildMovieData, calendarCues, renderMovieHtml } from '../packages/cli/lib/annual-movie.mjs';
+import { buildMovieData, calendarCues, generateMovie, renderMovieHtml } from '../packages/cli/lib/annual-movie.mjs';
 import { serve } from '../packages/cli/lib/server.mjs';
 
 function source(year, rows) {
@@ -168,6 +168,8 @@ test('movie endpoint uses the authenticated annual projection and rechecks grant
 import { wrappedMovieSource } from '../packages/cli/lib/annual-movie.mjs';
 import {
   moviePlan,
+  movieAgentNames,
+  agentTiming,
   pictureLabel,
   movieModelRows,
   movieIconNames,
@@ -230,6 +232,26 @@ function multiAgentFixture() {
   };
 }
 
+test('agent lighting, bounces and ranking hold follow exactly the active rows', () => {
+  assert.deepEqual(movieAgentNames, tools);
+  for (let count = 1; count <= tools.length; count++) {
+    const { lights, landings, arrivals, wall, units } = agentTiming(count);
+    assert.equal(lights.length, count);
+    assert.equal(arrivals.length, count);
+    assert.ok(landings.at(-1) < arrivals[0]);
+    assert.ok(lights[0] > 0.25 && lights.at(-1) + 0.7 < wall);
+    assert.ok(arrivals[0] >= wall && arrivals.at(-1) + 3 < units / 10);
+    for (let i = 1; i < count; i++) {
+      assert.ok(lights[i] - lights[i - 1] > 0.14);
+      assert.ok(arrivals[i] - arrivals[i - 1] > 1 / 30);
+    }
+    const agents = tools.slice(0, count).map((name) => ({ name, count: 1 }));
+    const plan = moviePlan({ agents }, { preset: 'custom', scenes: ['agents'] });
+    assert.equal(Math.round((plan.chapters[1].end - plan.chapters[1].start) * 10), units);
+  }
+  assert.equal(moviePlan({ agents: [] }).chapters.some((ch) => ch.id === 'agents'), false);
+});
+
 test('one click picks highlights, full uses available scenes, custom has aligned frame and audio budgets', () => {
   const src = wrappedMovieSource(multiAgentFixture());
   const d = buildMovieData(src);
@@ -242,7 +264,7 @@ test('one click picks highlights, full uses available scenes, custom has aligned
   assert.ok(d.portfolio.rows.every((x) => !x.name));
   assert.ok(!d.focus && !d.usage && !d.ranking.length);
   const plan = moviePlan(d);
-  assert.equal(plan.duration, 48);
+  assert.equal(plan.duration, 51.2);
   assert.deepEqual(
     plan.chapters.map((x) => x.id),
     ['intro', 'agents', 'projects', 'week', 'clock', 'calendar', 'depth', 'months', 'outro'],
@@ -502,6 +524,56 @@ test('product names cover every agent and model with no invented marks or bundle
     /DoNotShare|example\.invalid|brand-marks\.json|icon-codex-light|brandFiles=|movieTab\(|movieTabs\b/,
   );
   assert.ok(!html.includes(r.icons.Codex));
+});
+
+test('one click uses exact products, keeps manual choices and prunes other automatic artwork', async () => {
+  const r = multiAgentFixture();
+  r.tools = [{ name: 'Codex', count: 5 }, { name: 'Claude Code', count: 2 }, { name: 'Copilot', count: 1 }];
+  r.insights.modelFamilies = [{ name: 'Claude', count: 1 }];
+  r.tools[0].icon = 'https://example.invalid/DoNotShare';
+  const src = wrappedMovieSource(r);
+  const manual = squareIcon();
+  const community = squareIcon(640);
+  const load = async (...args) => {
+    assert.deepEqual(args, []);
+    return new Map([['Codex', community], ['Claude Code', community], ['Claude', community], ['Kimi', community]]);
+  };
+  const render = (opts) => generateMovie(src, { icons: { Codex: manual }, includeInsights: true, ...opts }, load);
+  const { html, summary } = await render();
+  assert.deepEqual(summary.artwork, { automatic: 2, manual: 1, missing: 0 });
+  assert.deepEqual(readIcons(html), { Codex: manual, 'Claude Code': community, Claude: community });
+  assert.match(html, /Copyright \(c\) 2023 LobeHub/);
+  assert.doesNotMatch(html, /cdn\.jsdelivr|DoNotShare|example\.invalid/);
+  assert.ok(html.includes("connect-src 'none'"));
+  const models = await render({ preset: 'custom', scenes: ['models'] });
+  assert.deepEqual(readIcons(models.html), { Claude: community });
+  const hidden = await render({ hiddenIcons: ['Claude Code'] });
+  assert.deepEqual(readIcons(hidden.html), { Codex: manual, Claude: community });
+  const offline = await generateMovie(src, {}, async () => { throw Error('No network'); });
+  assert.deepEqual(readIcons(offline.html), {});
+  assert.equal(offline.summary.artwork.missing, 2);
+  assert.doesNotMatch(offline.html, /2023 LobeHub/);
+  assert.deepEqual(embedded(offline.html).agents, embedded(html).agents);
+});
+
+test('excluded, overridden, invalid, suppressed and disabled rows cause no lookup', async () => {
+  const r = multiAgentFixture();
+  r.tools = [{ name: 'Codex', count: 8 }];
+  const src = wrappedMovieSource(r);
+  let calls = 0;
+  const load = async () => { calls++; return new Map(); };
+  for (const options of [
+    { preset: 'short' }, { autoIcons: false }, { hiddenIcons: ['Codex'] },
+    { preset: 'custom', scenes: ['week'] }, { icons: { Codex: squareIcon() } },
+  ]) {
+    const { html } = await generateMovie(src, options, load);
+    assert.deepEqual(readIcons(html), options.icons ?? {});
+  }
+  for (const options of [
+    { hiddenIcons: '__proto__' }, { hiddenIcons: ['https://example.invalid'] },
+    { icons: { Codex: squareIcon(640) } }, { autoIcons: 'true' }, { icons: null }, { preset: 'none' },
+  ]) await assert.rejects(generateMovie(src, options, load));
+  assert.equal(calls, 0);
 });
 
 test('only selected editor artwork follows its ranking into the offline film', () => {

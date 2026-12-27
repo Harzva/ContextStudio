@@ -265,6 +265,12 @@ dialog.film-editor {
   flex: 1;
   overflow-wrap: anywhere;
 }
+.film-editor .fe-icon-list small {
+  display: block;
+  font: inherit;
+  font-size: 12px;
+  color: var(--fe-low);
+}
 .film-editor .fe-icon-list img {
   display: block;
   width: 32px;

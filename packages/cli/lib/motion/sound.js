@@ -79,6 +79,16 @@ function soundtrack(score, fx, plan) {
       S.highlights.forEach((a, i) => tick(start + a - 21.7, 714 + i * 107, 0.17, 0));
       continue;
     }
+    if (id === 'agents') {
+      const { lights, landings } = agentTiming(D.agents.length);
+      lights.forEach((at, i) => {
+        const pan = (agentSlot(i, lights.length).x - 360) / 550;
+        tick(start + at, 705 + 37 * (i % 6), 0.18, pan, 0.116, 0.63);
+        tick(start + at + 0.38, 231, 0.092, pan, 0.063, -0.27);
+        if (i === 0 || i === lights.length - 1 && lights.length > 2)
+          tick(start + landings[i], 249, 0.18, pan, 0.12, -0.42);
+      });
+    }
     const events = accents(id);
     if (!events.length) continue;
     const f0 = {
@@ -95,7 +105,7 @@ function soundtrack(score, fx, plan) {
     }[id];
     events.forEach((time, i) => {
       const pan = 0.48 * (i / Math.max(1, events.length - 1) - 0.5);
-      const soft = id === 'clock' || id === 'heat';
+      const soft = id === 'clock' || id === 'heat' || id === 'agents';
       tick(start + time, f0 * (1 + 0.081 * (i % 5)), soft ? 0.112 : 0.184, pan, soft ? 0.059 : 0.126, 0.33);
       if (id === 'album' || id === 'projects') tick(start + time + 0.033, 156, 0.25, pan, 0.116, -0.42);
       if (id === 'topics') tick(start + time + 0.15, 1164, 0.142, -pan, 0.105);

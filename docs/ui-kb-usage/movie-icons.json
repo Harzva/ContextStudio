@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "iteration": "contextstudio-0.2.0-alpha.9",
-  "scope": "智能体和模型的排行图标、按名称批量匹配、在本机记住图标及离线视频导出",
+  "iteration": "contextstudio-0.2.0-alpha.10",
+  "scope": "一键生成时自动匹配图标，点亮实际使用的智能体，按输入次数排列并导出有声视频",
   "problem_evidence": [
     "用户把彩色缩写误认为错误的产品标志。",
-    "需要一次选好多个本机图片，以后自动沿用，避免把不明来历的图形写入软件。"
+    "手动寻找图标费时。缺图不应影响真实输入统计，未使用的智能体不应点亮。"
   ],
   "components": [
     {
       "library": "Project",
       "component": "作品编辑器与批量图标匹配",
       "source": "packages/cli/web/movie-editor.js",
-      "version": "0.2.0-alpha.9",
+      "version": "0.2.0-alpha.10",
       "mode": "adapted",
-      "mechanism": "对照当前产品名精确匹配。重名和无关项跳过，显示可核对的缩略图。记住图标需要勾选并应用。",
+      "mechanism": "工作台默认自动匹配，允许关闭。自选优先，可单独隐藏、恢复，手动记住需勾选并应用。",
       "implementation": [
         "packages/cli/web/app.js",
         "packages/cli/web/annual-movie.js",
@@ -28,16 +28,17 @@
       "library": "Project",
       "component": "离线短片的图标、名称及计数",
       "source": "packages/cli/lib/motion/chapters.js",
-      "version": "0.2.0-alpha.9",
+      "version": "0.2.0-alpha.10",
       "mode": "adapted",
-      "mechanism": "Canvas 按同一时钟绘制选中的图片、产品名和计数。无法读取图片时仍显示名称和数据。",
+      "mechanism": "点亮、跳跃、落位和排行共用时间表，按实际输入累加。图片不可用时保留名称、点亮和计数。",
       "implementation": [
         "packages/cli/lib/annual-movie.mjs",
         "packages/cli/lib/motion/player.js",
         "packages/cli/lib/motion/scenes.js",
         "packages/cli/lib/motion/sound.js",
         "packages/cli/lib/motion/encode.js",
-        "packages/cli/lib/motion/chapters.js"
+        "packages/cli/lib/motion/chapters.js",
+        "packages/cli/lib/movie-artwork.mjs"
       ],
       "reason": "不外链第三方图像。让预览、离线重剪和导出使用同一绘制逻辑。"
     }
@@ -47,44 +48,44 @@
       "dimension": "任务效率",
       "before": null,
       "after": 2,
-      "evidence": "按文件名批量匹配 14 项，跳过无关文件。取消后未保存，勾选并应用后重启可复用。"
+      "evidence": "无需选择文件即可生成。冷缓存核对固定图集与 23 个名称，命中缓存时无外部请求。"
     },
     {
       "dimension": "视觉层级",
       "before": null,
       "after": 2,
-      "evidence": "图标设置按需展开，先显示当前排行，非自选状态不展开场景清单。"
+      "evidence": "图标按输入次数依次亮起，跳入排行。图标编辑只在用户展开后出现。"
     },
     {
       "dimension": "排版与密度",
       "before": null,
       "after": 2,
-      "evidence": "实看 2、13、18 个工具的画面。长短名换行，标识、标题与右对齐计数分列。"
+      "evidence": "实看 2、13、18 种智能体画面，点亮总数和每项计数分列，飞入榜单前收起旧标签。"
     },
     {
       "dimension": "视觉系统",
       "before": null,
       "after": 2,
-      "evidence": "复用现有浅深色和原生对话框。未选图片的排行只显示名称和数据。"
+      "evidence": "沿用工作台浅深色和白底红色重点。未记录的工具为灰色，缺图时用亮点表示激活。"
     },
     {
       "dimension": "交互反馈",
       "before": null,
       "after": 2,
-      "evidence": "拒绝 SVG 和重名冲突。移除 Claude Code 后保留 Claude。切换精简版后不再绘制图标。"
+      "evidence": "实测单独隐藏、恢复、断网、缓存校验失败、切换年份、关闭图标和自选优先。"
     },
     {
       "dimension": "动态与性能",
       "before": null,
       "after": 2,
-      "evidence": "Chrome 输出 1080 × 1920、60 帧、双声道 AAC。离线核对 219 个日期音效及点击峰值日期。"
+      "evidence": "harzva 公开案例 13 次点亮、13 次落地、13 个排名和 111 天日历的程序音效均有信号。Chrome 导出 1080 × 1920、60 帧、AAC 双声道。"
     }
   ],
   "verification": [
     {
       "check": "npm test + browser smoke",
       "status": "PASS",
-      "evidence": "95 项自动化测试通过。浏览器实测离线批量匹配、图片清除和重启复用。Chrome 和 Edge 核对 1、2、3、7、8、13、18 项布局。"
+      "evidence": "109 项自动化测试通过。实测重启后沿用自选、切换年份和 27 个不同名称的像素。Chrome 与 Edge 核对 1、2、3、7、8、13、18 种智能体布局。"
     },
     {
       "check": "ui-kb audit --style-advisory --strict",
@@ -94,6 +95,6 @@
   ],
   "limitations": [
     "桌面 Chrome 模拟 390×844 和 320×568 触控，未测手机真机。",
-    "编码器由系统和浏览器提供。合成媒体验收使用 Apple 芯片 Mac，其他平台的打包检查不代表实机视频导出测试。"
+    "Windows x64 测试 Chrome、Edge，macOS 测试 Apple 芯片，Linux x64 测试 NAS 无头 Chrome 配合 FFmpeg，后者为 30 帧。其余平台的包验证不代表实测导出视频。"
   ]
 }

@@ -21,7 +21,7 @@
       <button type="button" data-page="memory">记忆</button>
       <button type="button" data-page="pack">Context Pack</button>
     </nav>
-    <p class="sidebar-footer">本地工作区 · Alpha 7</p>
+    <p class="sidebar-footer">本地工作区 · Alpha 10</p>
   </aside>
 
   <main>
@@ -270,7 +270,7 @@
             <h2 id="wrappedHeading">年度视觉报告</h2>
             <p id="wrappedDisclaimer" class="muted" aria-live="polite">按本机日历统计</p>
           </div>
-          <span id="wrappedScopeTag" class="wrapped-scope-tag">仅元数据 · 离线只读</span>
+          <span id="wrappedScopeTag" class="wrapped-scope-tag">仅元数据 · 本机统计</span>
         </div>
 
         <form id="wrappedForm" class="wrapped-controls">
@@ -316,7 +316,7 @@
               <p id="movieHint" class="muted">年度精选 · 竖屏配乐与日历音效</p>
             </div>
             <div class="movie-actions">
-              <button id="movieGenerate" type="button" class="primary-cta" aria-describedby="movieHint" disabled>一键生成视频</button>
+              <button id="movieGenerate" type="button" class="primary-cta" aria-describedby="movieHint movieIconNote" disabled>一键生成视频</button>
               <button type="button" id="movieEdit" aria-haspopup="dialog">自定义短片</button>
               <button id="movieCancel" type="button" hidden>取消生成</button>
               <button id="movieDownload" type="button" hidden>下载视频</button>
@@ -326,6 +326,10 @@
           <div id="movieProjects" class="movie-projects" hidden>
             <label class="inline" for="movieNames"><input type="checkbox" id="movieNames" checked aria-describedby="movieExamples">显示工程短名</label>
             <span id="movieExamples" class="muted"></span>
+          </div>
+          <div class="movie-projects" id="movieArtwork" hidden>
+            <label class="inline" for="movieAutoIcons"><input type="checkbox" id="movieAutoIcons" checked aria-describedby="movieIconNote">自动匹配图标</label>
+            <span id="movieIconNote" class="muted"></span>
           </div>
           <progress id="movieProgress" aria-label="视频生成进度" max="100" value="0" hidden></progress>
           <p id="movieMessage" class="muted" role="status" aria-live="polite" hidden></p>

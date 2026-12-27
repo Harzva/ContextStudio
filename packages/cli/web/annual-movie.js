@@ -8,8 +8,15 @@ export function moviePanel(api, options, report, setCommands) {
     progress = $('Progress'),
     message = $('Message');
   let library = { icons: {}, revision: '' };
-  function libraryForReport(saved) {
+  let automaticNames = [];
+  const preference = 'contextstudio.autoIcons';
+  let automatic = true;
+  try {
+    automatic = localStorage.getItem(preference) !== 'off';
+  } catch { /* Private browsing can disable storage. */ }
+  function libraryForReport(saved, names = []) {
     library = saved;
+    automaticNames = names;
   }
   function activeIcons() {
     if (settings.icons) return settings.icons;
@@ -35,6 +42,7 @@ export function moviePanel(api, options, report, setCommands) {
   function busy(on) {
     $('Generate').disabled = !available || on;
     $('Names').disabled = on;
+    $('AutoIcons').disabled = on || !automaticNames.length;
     $('Edit').hidden = $('Generate').hidden = on;
     $('Cancel').hidden = progress.hidden = !on;
   }
@@ -65,6 +73,15 @@ export function moviePanel(api, options, report, setCommands) {
     const names = relevant && settings.includeProjects && choices.length > 0;
     $('Projects').hidden = !relevant || !choices.length;
     $('Names').checked = settings.includeProjects;
+    const hasRanking = settings.preset !== 'short' && (settings.preset !== 'custom' ||
+      settings.scenes?.some((id) => id === 'agents' || id === 'models'));
+    $('Artwork').hidden = !available || !hasRanking;
+    $('AutoIcons').checked = automatic && automaticNames.length > 0;
+    $('IconNote').textContent = !automaticNames.length
+      ? '已从命令行关闭自动匹配。仍可使用自选图标。'
+      : $('AutoIcons').checked
+        ? '首次生成时获取固定图集，在本机匹配。自选图标优先。'
+        : '仅使用自选图标，不联网获取。';
     $('Examples').textContent = $('Projects').hidden
       ? ''
       : names
@@ -165,11 +182,21 @@ export function moviePanel(api, options, report, setCommands) {
         data.height +
         ' · ' +
         data.fps +
-        ' 帧/秒。下方可试听，分享前请核对署名。',
+        ' 帧/秒。' +
+        (job.artwork?.automatic ? '自动匹配 ' + job.artwork.automatic + ' 枚图标。' : '') +
+        (job.artwork?.missing ? job.artwork.missing + ' 枚图标暂不可用，已保留名称和数据。' : '') +
+        '下方可试听，分享前请核对署名。',
     );
     download(job, job.video, job.ext);
   }
 
+  $('AutoIcons').onchange = () => {
+    automatic = $('AutoIcons').checked;
+    try {
+      localStorage.setItem(preference, automatic ? 'on' : 'off');
+    } catch { /* The choice still applies to this workbench session. */ }
+    reset(available);
+  };
   $('Names').onchange = () => {
     useNames = $('Names').checked;
     settings.includeProjects = useNames;
@@ -180,7 +207,10 @@ export function moviePanel(api, options, report, setCommands) {
     const next = await editMovie(
       initial,
       { ...settings, ...(!settings.wrapped ? { includeCommands: options().includeCommands } : {}) },
-      { studio: true, savedIcons: library?.icons, saveIcons: library ? saveIcons : undefined },
+      {
+        studio: true, savedIcons: library?.icons, saveIcons: library ? saveIcons : undefined,
+        automaticNames: automatic ? automaticNames : [],
+      },
     );
     if (!next || initial !== report()) return;
     settings = next;
@@ -196,6 +226,7 @@ export function moviePanel(api, options, report, setCommands) {
       ...settings,
       ...options(),
       icons: activeIcons(),
+      autoIcons: $('AutoIcons').checked,
       includeProjects: settings.includeProjects && showsMovieProjects(settings),
     };
     if (settings.wrapped) {
@@ -219,7 +250,7 @@ export function moviePanel(api, options, report, setCommands) {
     current = job;
     busy(true);
     progress.value = 0;
-    say('正在读取本年统计并准备配乐…');
+    say(params.autoIcons && !$('Artwork').hidden ? '正在匹配排行图标并准备配乐…' : '正在读取本年统计并准备配乐…');
     watch(job);
     try {
       const { summary, previewUrl } = await api('wrapped/movie', params);
@@ -228,6 +259,7 @@ export function moviePanel(api, options, report, setCommands) {
         throw Error('年报信息已变化，请刷新后重试。');
       }
       job.url = previewUrl;
+      job.artwork = summary.artwork;
       job.noMatch =
         params.includeCommands && !summary.commands && summary.chapters.some((c) => c.id === 'months');
       job.length = summary.seconds;

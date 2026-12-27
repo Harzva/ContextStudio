@@ -60,6 +60,9 @@ try {
   };
   await idle();
   assert.ok(await page.locator('#movieNames').isChecked());
+  assert.ok(await page.locator('#movieAutoIcons').isChecked());
+  await page.uncheck('#movieAutoIcons');
+  assert.match(await page.locator('#movieIconNote').innerText(), /不联网/);
   assert.equal(await page.locator('#movieExamples').innerText(), 'CalendarApp · ProjectNeverShared');
   await page.uncheck('#movieNames');
   assert.doesNotMatch(await page.locator('#movieExamples').innerText(), /ProjectNeverShared/);

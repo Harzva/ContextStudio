@@ -11,7 +11,7 @@
       "library": "Project",
       "component": "年度案例与皮肤选择",
       "source": "packages/cli/lib/wrapped-bridge.mjs",
-      "version": "0.2.0-alpha.9",
+      "version": "0.2.0-alpha.10",
       "mode": "adapted",
       "mechanism": "复用离线年报的六个主题标识。搜索结果显示实际年报的缩略图，选用时同步改写命令和预览链接。",
       "implementation": [
@@ -26,7 +26,7 @@
       "library": "Project",
       "component": "竖屏视频、分镜定位与素材预览",
       "source": "packages/cli/lib/motion/player.js",
-      "version": "0.2.0-alpha.9",
+      "version": "0.2.0-alpha.10",
       "mode": "reference",
       "mechanism": "用原生 video 播放已经导出的案例。进度条支持键盘操作，静态图片与复制失败后的手选文字共用原生 dialog。",
       "implementation": [
@@ -72,14 +72,14 @@
       "dimension": "动态与性能",
       "before": null,
       "after": 2,
-      "evidence": "减少动态模式使用静态封面。检查播放、暂停、音量、进度与五个分镜。"
+      "evidence": "减少动态模式使用静态封面。检查原片五个分镜及 11.6 秒智能体片段的播放、进度、静音、重播与互斥播放。"
     }
   ],
   "verification": [
     {
       "check": "ui-kb audit --style-advisory",
       "status": "PASS",
-      "evidence": "演示页与互动年报检查均为零硬失败、零警告。"
+      "evidence": "演示页、智能体片段直达链接和互动年报在 1440、768、390、320 像素宽度下均为零硬失败、零警告。"
     },
     {
       "check": "Chrome browser smoke",

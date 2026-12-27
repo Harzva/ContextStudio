@@ -3,15 +3,17 @@ import {randomBytes} from 'node:crypto';
 import fs from 'node:fs/promises';
 import {loadMovieLibrary,updateMovieLibrary} from './movie-library.mjs';
 import {candidateSources} from './studio.mjs';
-import {renderMovieHtml,wrappedMovieSource,movieProjectRows} from './annual-movie.mjs';
+import {automaticIconNames} from './movie-artwork.mjs';
+import {generateMovie,wrappedMovieSource,movieProjectRows} from './annual-movie.mjs';
 import {reportYear} from './annual-report.mjs';
 import {getWrappedMeta,buildWrappedReport,renderWrappedShareHtml,mapSourceToTool} from './wrapped-bridge.mjs';
 const files=Object.freeze({'/':['index.html','text/html; charset=utf-8'],'/movie-editor.js':['movie-editor.js','text/javascript; charset=utf-8'],'/movie-plan.js':['movie-plan.js','text/javascript; charset=utf-8'],'/movie-editor.css':['movie-editor.css','text/css; charset=utf-8'],'/annual-movie.js':['annual-movie.js','text/javascript; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8'],'/galaxy-engine.js':['galaxy-engine.js','text/javascript; charset=utf-8'],'/galaxy-view.js':['galaxy-view.js','text/javascript; charset=utf-8']});
 export const STATIC_FILES=files;
-export async function serve(studio,{port=0,embedder,wrappedDir}={}){
+export async function serve(studio,{port=0,embedder,wrappedDir,autoIcons=true}={}){
   if(!Number.isSafeInteger(port)||port<0||port>65535)throw Error('Invalid port');
   const token=randomBytes(32).toString('hex');
   const wrappedPreviews=new Map();
+  const allowArtwork=autoIcons && process.env.CONTEXTSTUDIO_NO_AUTO_ICONS!=='1';
   const server=http.createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -62,7 +64,7 @@ export async function serve(studio,{port=0,embedder,wrappedDir}={}){
           };
           break;
         }
-        case 'GET /api/wrapped/meta':result=getWrappedMeta({wrappedDir});break;
+        case 'GET /api/wrapped/meta':result={...getWrappedMeta({wrappedDir}),automaticIcons:allowArtwork?automaticIconNames:[]};break;
         case 'GET /api/wrapped/movie-icons':result=await loadMovieLibrary(studio);break;
         case 'POST /api/wrapped/movie-icons':result=await updateMovieLibrary(studio,data);break;
         case 'POST /api/wrapped/movie':{
@@ -73,7 +75,11 @@ export async function serve(studio,{port=0,embedder,wrappedDir}={}){
           const stamp=await studio.previewStamp();
           const source=wrapped!==undefined ? wrappedMovieSource(wrapped)
             : await studio.report({year,annual:true,includeCommands,...(includeInsights?{includeInsights:true}:{})});
-          const {html,nonce,summary}=renderMovieHtml(source,{year,name,includeCommands,includeProjects,includeInsights,preset,scenes,images,labels,icons});
+          // Older clients that do not send the switch retain offline behaviour.
+          const {html,nonce,summary}=await generateMovie(source,{
+            year,name,includeCommands,includeProjects,includeInsights,preset,scenes,images,labels,icons,
+            autoIcons:allowArtwork && data.autoIcons===true,hiddenIcons:data.hiddenIcons
+          });
           if(stamp!==await studio.previewStamp())throw Error('授权或索引已变化，请重新生成视频。');
           const id=randomBytes(16).toString('hex');
           if(wrappedPreviews.size>=8)wrappedPreviews.delete(wrappedPreviews.keys().next().value);

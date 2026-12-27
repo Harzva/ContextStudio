@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-alpha.10
+
+- Match agent and model artwork automatically when exporting a movie in the workbench or with the GitHub yearbook command. No separate helper, installation or image import is needed.
+- Light up the tools used this year, bounce each mark in time with its sound and move it into the input ranking. Preserve counts for missing images and reduce motion when requested.
+- Verify 22 public PNGs covering 23 exact names against pinned sizes and SHA-256. Cache public artwork only, match names locally and embed only the selected rows. Keep manually chosen artwork first. Fall back to names and data when offline or unmatched.
+- Switch off automatic artwork in the workbench or with `--no-auto-icons`. The offline player remains self-contained. Existing API clients stay offline unless they explicitly request automatic matching.
+- Keep the SDK and native kernel at 0.1.1. Existing indexes and manually saved icons can be used without rescanning.
+
 ## 0.2.0-alpha.9
 
 - Remove generated initials from movie rankings and the editor. Only user-selected artwork appears beside a product name. Empty or unreadable artwork leaves the name and data intact.

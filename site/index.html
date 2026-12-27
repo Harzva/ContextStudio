@@ -99,7 +99,23 @@ https://harzva.github.io/ContextStudio/</p><button class="link" data-caption>复
       <div class="actions"><button class="primary" data-prompt="copy"><span class="copyicon"></span>复制写作提示词</button><button class="link" data-view="copy">查看提示词</button></div>
     </article>
     <article id="motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
-      <p>用现成的动效、配乐和日历音效做竖屏短片。生成后，打开 motion.html 可以换场景、配图片、重新导出。</p>
+      <figure id="agents">
+        <div class="clip-frame">
+          <video id="agentClip" controls playsinline preload="none" width="720" height="1280" poster="media/agents.jpg" src="media/agents.mp4" aria-label="harzva 的 13 种智能体依次点亮并跳进输入次数榜，时长 11.6 秒"></video>
+          <div class="transport" id="agentTransport" hidden>
+            <button class="play" id="agentPlay" aria-label="播放智能体片段"></button>
+            <input id="agentSeek" type="range" aria-label="智能体片段进度" min="0" max="11.6" step="0.1" value="0">
+            <button id="agentSound">静音</button>
+          </div>
+        </div>
+        <figcaption>
+          <h3>这一年，你点亮了哪些智能体？</h3>
+          <p>harzva 点亮了 13 种。11,350 次输入里，Codex 占了 4,526 次，WorkBuddy 占了 1,775 次。</p>
+          <p>打开声音听听。用过的智能体会跟着提示音跳进排行榜。生成自己的短片时，图标会自动匹配。</p>
+          <a class="link" href="media/agents.mp4" download>下载这 11.6 秒 ↓</a>
+        </figcaption>
+      </figure>
+      <p>再看看原片的五个片段。生成自己的短片后，打开 motion.html 可以换场景、配图片、重新导出。</p>
       <div class="cues" aria-label="跳到短片里的对应章节">
         <button data-seek="4.4"><small>00:04</small>智能体搭档</button>
         <button data-seek="11.4"><small>00:11</small>代表工程</button>
@@ -125,11 +141,12 @@ https://harzva.github.io/ContextStudio/</p><button class="link" data-caption>复
     <h2>做自己的年报</h2>
     <details><summary>复制提示词之后，怎么做？</summary><p>在有本机文件访问能力的 Codex 或 Claude Code 中粘贴并发送。它会在本机运行仓库里的生成器。需要 Node.js 22.13 或更新版本。使用近期桌面版 Chrome 或 Edge，可直接导出 PNG 和有声 MP4，浏览器不支持时尝试 WebM。没有浏览器仍可保留 SVG 和 HTML。</p></details>
     <details><summary>会读哪些记录？</summary><p>年报命令读取本机的 Codex 会话、Codex 归档和 Claude Code 项目记录。在临时工作区索引你的输入，按本机日历拆分年份，统计后清理索引。只打开本网页不会读取你电脑上的记录。生成的成品可能包含工程短名，分享前可以使用 <code>--hide-projects</code> 隐藏。<a href="https://github.com/Harzva/ContextStudio/blob/main/docs/ANNUAL.md">查看生成选项 ↗</a></p></details>
+    <details><summary>智能体图标需要自己找吗？</summary><p>不用。生成带排行的短片时，ContextStudio 会获取固定的一组公开图片，在本机匹配。对话、使用名单和统计数据都不会发给图标来源。未匹配时保留名称和次数。需要完全离线时，取消「自动匹配图标」或在命令后加 <code>--no-auto-icons</code>。<a class="link" href="https://github.com/Harzva/ContextStudio/blob/main/docs/MOVIE-ARTWORK.md">查看来源和覆盖范围</a></p></details>
     <details><summary>为什么示例里有 13 种智能体？</summary><p>harzva 的记录覆盖 2026 年 6 月 12 日到 12 月 26 日，含导入的 Context Wrapped 单年汇总、自选作品和图标。默认采集 Codex 和 Claude Code。其他工具可在工作台「自定义短片」中导入已有年报。产品图标须自行选入。</p></details>
     <details><summary>「继续」是怎么算出来的？</summary><p>右侧排行榜按固定短语在短指令中命中的输入条数排序。同一条输入多次提到同一短语只记一次。2018 年的左榜是趣味示意。</p></details>
   </section>
 </main>
-<footer class="wrap"><span>ContextStudio · 续境</span><a href="https://github.com/Harzva/ContextStudio">GitHub ↗</a><a href="https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.9">离线工具 ↗</a></footer>
+<footer class="wrap"><span>ContextStudio · 续境</span><a href="https://github.com/Harzva/ContextStudio">GitHub ↗</a><a href="https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.10">离线工具 ↗</a></footer>
 <dialog id="viewer" aria-labelledby="viewerTitle">
   <div class="dialoghead"><h2 id="viewerTitle">提示词</h2><button id="close" type="button" aria-label="关闭">×</button></div>
   <textarea id="promptText" readonly aria-label="可复制文字"></textarea>

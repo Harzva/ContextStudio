@@ -4,7 +4,7 @@
 
 https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
-**点一下喇叭，听第 24 秒的日历。**
+**点一下喇叭，听第 24 秒的日历。** · [看新版，13 枚图标跳进排行榜](https://harzva.github.io/ContextStudio/#agents)
 
 [读互动年报](https://harzva.github.io/ContextStudio/report.html?theme=toybox) · [看竖屏版](https://harzva.github.io/ContextStudio/#video) · [下载竖屏 MP4](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)
 
@@ -21,7 +21,7 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 原话只在本机统计。不要上传日志或代发，检查成品后告诉我保存位置。
 ```
 
-下载完整仓库后可以离线运行。用近期桌面版 Chrome 或 Edge 导出图片和视频。成品保存在下载目录的新文件夹里。[运行环境和常见问题](docs/ANNUAL.md)
+用近期桌面版 Chrome 或 Edge 导出图片和视频。生成带排行的短片时会自动获取一组公开图标，在本机匹配。下载完整仓库后，在命令末尾加 `--no-auto-icons` 可完全离线运行。成品保存在下载目录的新文件夹里。[运行环境和常见问题](docs/ANNUAL.md)
 
 <details>
 <summary>只想生成图片、文案或视频？</summary>
@@ -91,9 +91,9 @@ https://harzva.github.io/ContextStudio/
 
 ## Vibe Motion 分镜
 
-<a href="https://harzva.github.io/ContextStudio/#video"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/media/tour.jpg"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/media/tour.webp" alt="harzva 的真实年报短片预览，点击播放有声版。第 24 秒，听听日历的声音。" width="100%"></picture></a>
+<a href="https://harzva.github.io/ContextStudio/#video"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/media/tour.jpg"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/media/tour.webp" alt="harzva 的年报分镜，包括 13 个智能体依次点亮、日历和年度短语榜。点击播放原片。" width="100%"></picture></a>
 
-智能体排行、代表工程、作品相册、会响的日历、年度短语榜。默认自动剪辑，打开 `motion.html` 也能自己选场景和图片。
+[播放新版智能体片段，11.6 秒](https://harzva.github.io/ContextStudio/#agents) · 今年用过的智能体依次点亮，跟着提示音弹跳，最后按输入次数落到排行榜上。打开 `motion.html` 可以换场景、加作品图、调声音。
 
 [看有声分镜](https://harzva.github.io/ContextStudio/#motion) · [视频提示词与组件](docs/ANNUAL.md#motion)
 
@@ -127,7 +127,7 @@ https://harzva.github.io/ContextStudio/
 
 **A local-first AI context workspace.** Recover, search and reuse AI session context without uploading raw logs.
 
-ContextStudio 0.2.0-alpha.9 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.9) includes the workbench.
+ContextStudio 0.2.0-alpha.10 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.10) includes the workbench.
 
 ## Features
 
@@ -148,7 +148,7 @@ ContextStudio 0.2.0-alpha.9 is a portable CLI and loopback web workbench built o
 
 Requires Node.js 22.13+. [Back up existing state before upgrading](docs/RELEASE.md#upgrade-and-rollback). Install the CLI, SDK and matching native tarball together from a verified release directory. This example uses Apple Silicon.
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.9.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.10.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
     npx --offline --no-install contextstudio --help
     npx --offline --no-install contextstudio serve
 
@@ -166,9 +166,9 @@ ContextStudio 是本地优先的 AI 上下文工作区，将授权会话组织�
 
 打开「统计与工程」，选择年份，点「一键生成视频」。默认的年度精选会把智能体搭档、代表工程、活跃时段和会响的日历剪成带配乐的竖屏短片。可以不选图片和场景。
 
-打开「自定义短片」可切换完整或精简版。选择「自选」才会展开场景列表。可选 1–6 张作品图、改标题和顺序，也可单独允许短语榜或主题分析。展开「排行图标」，点「批量匹配」并选择有权使用的图片，如 Codex.png 和 Claude-Code.png。可勾选在本机记住，之后一键生成会自动沿用。没有图标的产品只显示名称和数据。工作台预先显示最多六个工程短名。关闭「显示工程短名」后只显示工程分布，生成的 HTML 和视频都不含工程名。互动 HTML 也能离线调整剪辑。详见[生成指南](packages/cli/README.md#一键生成年度短片)。
+打开「自定义短片」可切换完整或精简版。选择「自选」才会展开场景列表。可选 1–6 张作品图、改标题和顺序，也可单独允许短语榜或主题分析。如需替换或隐藏某个图标，展开「排行图标」。自选图片优先，可在本机记住。工作台预先显示最多六个工程短名。关闭「显示工程短名」后只显示工程分布，生成的 HTML 和视频都不含工程名。互动 HTML 也能离线调整剪辑。详见[生成指南](packages/cli/README.md#一键生成年度短片)。
 
-[图标使用与分发说明](docs/MOVIE-ARTWORK.md)列出了本次核对的 24 枚图形。离线发行包和随包示例不附赠第三方图标。harzva 成片里出现的图标用于标识相应产品，不提供独立图标下载。
+工作台默认开启「自动匹配图标」。首次需要图片时获取固定图集，之后优先读缓存。图标来源看不到你的对话、使用名单或统计。没有匹配图标时仍会点亮名称并统计次数。可取消勾选，或在命令后加 `--no-auto-icons`。[查看图标来源、覆盖范围与分享说明](docs/MOVIE-ARTWORK.md)
 
 原生采集支持 Codex 和 Claude Code。需要更多智能体时，可从「自定义短片」导入 Context Wrapped 单年汇总 JSON 或年报 HTML，使用其中已有的统计。每部短片只使用一份汇总，避免重复计数。分享前请检查署名、作品、逐日活动和主动选择的分析。
 

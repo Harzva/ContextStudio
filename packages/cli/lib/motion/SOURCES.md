@@ -15,6 +15,8 @@ To verify, run npm pack with --ignore-scripts and each exact package version, co
 
 ## Ranking artwork
 
-A row without an explicitly selected local image shows its product name and statistics. Artwork is never guessed from initials, a vendor, or another model in the same family. This package contains no third-party product logo files, trademark artwork packs, icon CDN links or icon downloads. The product names are used to describe reported activity. No sponsorship or endorsement is implied.
+The exporter in `../movie-artwork.mjs` can retrieve a fixed set of 22 PNGs when generating a movie. It checks byte counts and SHA-256, then matches the verified files to 23 product names locally. It embeds only visible rows. The player never requests remote artwork. A disabled, unavailable or unknown image leaves the product label and counts intact.
 
-Images can be chosen explicitly in the editor. Only select images you have permission to use and share. Neither a report nor a URL supplies icons. Selected images are decoded and rasterized locally, then embedded only for rankings included in the export. Images in a downloaded HTML file stay in that original file even if hidden in a subsequent video.
+The catalog includes 18 Lobe Icons PNGs from @lobehub/icons-static-png@2.13.0, images from the Kimi Code and Bot Studio repositories, the ZCode site icon and a ChatGPT App Store icon. See the [inventory, upstream links and sharing notes](https://github.com/Harzva/ContextStudio/blob/main/docs/MOVIE-ARTWORK.md). Copies of the LobeHub, Moonshot AI and OpenBot contributor MIT notices are in vendor/ and travel with automatic artwork in exported HTML. The installer does not bundle the PNGs. Trademarks belong to their owners. Product names describe activity and imply no sponsorship.
+
+Manual selections take precedence. Choose images you have permission to use and share. Reports and remote clients cannot specify an artwork URL. Downloaded HTML retains the images in the original export even when they are hidden in a later cut.

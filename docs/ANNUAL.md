@@ -62,16 +62,30 @@ node scripts/recap.mjs --local --year 2026 --format motion
 | 导出有声视频和静态图片 | [编码器](../packages/cli/lib/motion/encode.js) · [本机导出](../scripts/recap/render.mjs) · [四款分享图](../scripts/recap/cards.mjs) |
 | 互动年报与三种配文 | [年报和配文](../scripts/recap/story.mjs) |
 
+## 会跳的智能体图标
+
+运行首页命令或在工作台点「一键生成视频」。有智能体输入统计时，先看用过的工具依次点亮，再看它们按输入次数排好。总数随图标一起更新。没有图标的工具照样点亮并计数。点击[播放 harzva 的 11.6 秒片段](https://harzva.github.io/ContextStudio/#agents)。
+
+生成带排行的年度短片时，默认自动匹配图标。首次需要图标时，程序向四个公开来源请求固定的一组图片，在本机校验和缓存。来源可能看到网络地址，不会收到年报、使用名单或工作台令牌。自选图片优先。HTML 和视频可离线播放，断网不影响生成。只做年报、分享图或文案时，不请求图标。
+
+完全离线可在工作台取消「自动匹配图标」，或执行下面的命令。
+
+```sh
+node scripts/recap.mjs --local --year 2026 --theme toybox --no-auto-icons
+```
+
+还可用 `contextstudio serve --no-auto-icons` 或设置 `CONTEXTSTUDIO_NO_AUTO_ICONS=1`。详见[图标覆盖与来源](MOVIE-ARTWORK.md)。
+
 ## 记录范围和署名
 
 - `--local` 只在本次运行中处理本机可用的 Codex 会话、归档和 Claude Code 项目记录。临时索引用完清理。只访问演示页不会读取电脑记录。系统和智能体本身的文件权限仍然有效。
 - 可用 `--source "记录目录"` 代替 `--local`，重复该选项可指定多个目录。支持 `.jsonl` 和 `.jsonl.zst`。只用 `--metadata` 配合上述选项时跳过原话和短语榜，跨年且缺少逐条时间的输入无法分配到年份。
 - 可用 `--name "昵称"` 指定署名，不填不会使用系统用户名。`--hide-projects` 隐藏工程短名。`--out "目录"` 指定输出文件夹的上级目录。查看全部选项可运行 `node scripts/recap.mjs --help`。
 - 年报按本机时区划分自然年。短语榜按短指令命中的输入条数排名，同一条里的同一短语只计一次。没有记录时会提示检查年份或目录，不会套用演示数据。
-- harzva 的案例包含额外 11 种工具的单年汇总、三张自选作品和自行选入的图标。原生采集覆盖 Codex 与 Claude Code。有其他来源时可将已有 Context Wrapped 单年汇总 JSON 或年报 HTML 导入工作台。详见[图标说明](MOVIE-ARTWORK.md)。个人展示素材与第三方标志仅用于展示该案例。
+- harzva 的案例包含额外 11 种工具的单年汇总。原片有三张自选作品和自行选入的图标，新版演示用同一份年报自动匹配了 13 种智能体。原生采集覆盖 Codex 与 Claude Code。有其他来源时可将已有 Context Wrapped 单年汇总 JSON 或年报 HTML 导入工作台。详见[图标说明](MOVIE-ARTWORK.md)。个人展示素材与第三方标志仅用于展示该案例。
 
 ## 离线包来源
 
-主分支的 [年报入口](../scripts/recap.mjs) 使用仓库中随附的 [v0.2.0-alpha.9 官方离线包](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.9)。其 SHA-256 为 `6a41ee74c963932e670a98b5a61f51e49e8e18f421f6d2e5580cb1dacec87ce6`。[加载器](../scripts/recap/kernel.mjs) 先验证完整文件，再解出 SDK 和当前平台的内核。不执行安装脚本。可用 `--offline "离线包.zip"` 指定同一版本的原始文件。
+主分支的 [年报入口](../scripts/recap.mjs) 用当前源码制作短片。读取本机记录时，程序从仓库随附的 [v0.2.0-alpha.9 官方离线包](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.9) 中加载内核。该文件用作 SDK 和原生内核 0.1.1 的固定来源，未运行其中的旧版工作台。文件 SHA-256 为 `6a41ee74c963932e670a98b5a61f51e49e8e18f421f6d2e5580cb1dacec87ce6`。[加载器](../scripts/recap/kernel.mjs) 先验证完整文件，再解出 SDK 和当前平台的内核。不执行安装脚本。可用 `--offline "离线包.zip"` 指定这份校验值相同的原始文件，同时关闭自动图标。日常使用无需另外下载。
 
 旧版独立 Release 中的工作台可以生成互动年报和短片。以上一条命令生成全套素材的入口随主分支提供。

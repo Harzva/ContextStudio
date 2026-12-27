@@ -6,7 +6,7 @@ export function moviePlan(d, settings = {}) {
   const has = (key) => Boolean(d[key]?.length);
   const rich = d.focus || {};
   const middle = [
-    ['agents', '智能体搭档', has('agents'), d.agents?.length > 8 ? 68 : 51],
+    ['agents', '智能体搭档', has('agents'), agentTiming(d.agents?.length ?? 0).units],
     ['projects', '项目足迹', d.portfolio?.count > 0, 55],
     ['album', '我的作品', pictures > 0, Math.max(40, 23 * pictures + 8)],
     ['heat', '全年足迹', true, 50],
@@ -99,8 +99,20 @@ export function movieModelRows(rows, sessions, coverage) {
     .slice(0, 7);
 }
 
-// A name selects a row. Only an explicit local image can supply its artwork.
-const movieProducts = new Set([
+// One local clock for lights, landings, sound effects and the ranking hold.
+// The 32-second short cut omits the entire chapter.
+export function agentTiming(count) {
+  const wall = count > 8 ? 4.8 : count > 3 ? 4 : 3.2;
+  const step = (max, span) => Math.min(max, span / Math.max(count - 1, 1));
+  const gap = step(0.42, 2.68);
+  const lights = Array.from({ length: count }, (_, i) => 0.5 + i * gap);
+  const landings = Array.from({ length: count }, (_, i) => wall + 0.38 + i * step(0.042, 0.24));
+  const arrivals = Array.from({ length: count }, (_, i) => wall + 0.72 + i * step(0.15, 1.07));
+  return { wall, lights, landings, arrivals, units: Math.round(wall * 10) + (count > 8 ? 68 : 51) };
+}
+
+// A name selects a row. Reports never supply the artwork itself.
+export const movieAgentNames = Object.freeze([
   'Codex',
   'Claude Code',
   'Kimi Code',
@@ -119,6 +131,9 @@ const movieProducts = new Set([
   'Gemini CLI',
   'Windsurf',
   'Copilot',
+]);
+const movieProducts = new Set([
+  ...movieAgentNames,
   'GPT',
   'Claude',
   'Kimi',

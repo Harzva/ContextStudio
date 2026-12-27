@@ -131,7 +131,7 @@ async function prepareMoviePicture(file, icon = false) {
   throw Error('图片读取失败，请换一张试试。');
 }
 
-export function editMovie(data, current, { studio = false, savedIcons = {}, saveIcons } = {}) {
+export function editMovie(data, current, { studio = false, savedIcons = {}, saveIcons, automaticNames = [] } = {}) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'film-editor';
@@ -183,6 +183,7 @@ export function editMovie(data, current, { studio = false, savedIcons = {}, save
       scenes: [],
       images: [],
       icons: { ...savedIcons },
+      hiddenIcons: [],
       labels: [],
       includeProjects: studio || Boolean(data?.portfolio?.named),
       includeInsights: false,
@@ -193,6 +194,7 @@ export function editMovie(data, current, { studio = false, savedIcons = {}, save
         ...current,
         images: [...(current.images || [])],
         icons: { ...(current.icons ?? savedIcons) },
+        hiddenIcons: [...(current.hiddenIcons ?? [])],
         labels: [...(current.labels || [])],
       },
       loading = false,
@@ -228,9 +230,13 @@ export function editMovie(data, current, { studio = false, savedIcons = {}, save
       if (q('remember')) q('remember').disabled = loading;
       q('icons').hidden = !visibleIcons.length;
       const n = visibleIcons.filter((name) => state.icons[name]).length;
-      q('icon-count').textContent = n ? '已选 ' + n + ' / ' + visibleIcons.length : '可选本机图片';
+      const canMatch = (name) => automaticNames.includes(name) && !state.hiddenIcons.includes(name);
+      const available = visibleIcons.filter((name) => !state.icons[name] && canMatch(name)).length;
+      q('icon-count').textContent = n ? '已选 ' + n + ' / ' + visibleIcons.length
+        : available ? available + ' 项可自动匹配' : '可选本机图片';
       q('icon-note').textContent =
-        '请选择有权使用和分享的 PNG、JPG 或 WebP，单张最多 5 MB。缺图只显示名称。' +
+        (available ? '生成时自动匹配，自选图片优先。' : '') +
+        '请选择有权分享的 PNG、JPG 或 WebP，单张最多 5 MB。缺图只显示名称。' +
         (studio ? '选中的图标会写入本次视频和离线 HTML。' : '更改仅用于本次预览和视频，原 HTML 保持不变。');
       // Keep focus on existing controls while markers or other settings change.
       for (const [name, row] of iconButtons) {
@@ -252,11 +258,12 @@ export function editMovie(data, current, { studio = false, savedIcons = {}, save
             iconName = name;
             q('icon-file').click();
           };
-          clear.textContent = '移除';
-          clear.setAttribute('aria-label', '移除 ' + name + ' 图标');
           clear.onclick = () => {
             q('batch-note').textContent = '';
+            const suppress = state.icons[name] || canMatch(name);
             delete state.icons[name];
+            state.hiddenIcons = state.hiddenIcons.filter((key) => key !== name);
+            if (suppress && studio) state.hiddenIcons.push(name);
             q('error').textContent = '';
             syncIcons();
             pick.focus({ preventScroll: true });
@@ -265,8 +272,14 @@ export function editMovie(data, current, { studio = false, savedIcons = {}, save
           iconButtons.set(name, row);
           q('icon-list').append(row);
         }
-        const [preview, , pick, clear] = iconButtons.get(name).children;
+        const [preview, label, pick, clear] = iconButtons.get(name).children;
         const src = state.icons[name];
+        label.textContent = name;
+        if (!src && automaticNames.includes(name)) {
+          const status = document.createElement('small');
+          status.textContent = canMatch(name) ? '生成时匹配' : '仅显示名称';
+          label.append(status);
+        }
         if (src) {
           const image = new Image();
           image.alt = '';
@@ -276,7 +289,9 @@ export function editMovie(data, current, { studio = false, savedIcons = {}, save
         pick.textContent = src ? '替换' : '选图';
         pick.setAttribute('aria-label', pick.textContent + ' ' + name + ' 图标');
         pick.disabled = clear.disabled = loading;
-        clear.hidden = !src;
+        clear.hidden = !src && !automaticNames.includes(name);
+        clear.textContent = src ? '移除' : canMatch(name) ? '隐藏' : '恢复';
+        clear.setAttribute('aria-label', clear.textContent + ' ' + name + ' 图标');
       }
     }
     function sync() {
@@ -545,6 +560,7 @@ export function editMovie(data, current, { studio = false, savedIcons = {}, save
       state.icons = Object.fromEntries(
         visibleIcons.filter((name) => state.icons[name]).map((name) => [name, state.icons[name]]),
       );
+      state.hiddenIcons = state.hiddenIcons.filter((name) => visibleIcons.includes(name) && !state.icons[name]);
       if (visibleIcons.length && saveIcons && q('remember')?.checked) {
         saving = true;
         dialog.inert = true;

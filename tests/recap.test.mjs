@@ -27,6 +27,14 @@ test('GitHub prompt, theme choices and local command remain in sync',async()=>{
   // A line break before <source> closes the link in GitHub's README renderer.
   assert.match(readme,/<a href="https:\/\/harzva\.github\.io\/ContextStudio\/#video"><picture><source [^\n]*<img [^\n]*tour\.webp[^\n]*<\/picture><\/a>/);
   const gallery=await text('site/main.js');
+  const home=await text('site/index.html');
+  assert.ok(readme.includes('https://harzva.github.io/ContextStudio/#agents'));
+  assert.ok(gallery.includes("target==='agents'"));
+  assert.match(home,/<video id="agentClip"[^>]+preload="none"[^>]+poster="media\/agents\.jpg"[^>]+src="media\/agents\.mp4"/);
+  const preview=await readFile(join(cwd,'site/media/agents.mp4'));
+  assert.equal(preview.toString('ascii',4,8),'ftyp');
+  assert.ok(preview.includes('avc1') && preview.includes('mp4a'));
+  assert.ok((await readFile(join(cwd,'site/media/agents.jpg'))).length>5000);
   for(const {id,name} of WRAPPED_THEMES){
     assert.ok(gallery.includes("['"+id+"','"+name+"'"));
     assert.ok((await readFile(join(cwd,'site/skins',id+'.webp'))).length>5000);

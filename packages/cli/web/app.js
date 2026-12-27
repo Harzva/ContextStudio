@@ -237,7 +237,7 @@ function resetWrappedForm() {
   clearWrappedPreview();
   const checkbox = $('wrappedCommands');
   const enabled = checkbox.checked && !checkbox.disabled;
-  $('wrappedScopeTag').textContent = enabled ? '含指令统计 · 离线只读' : '仅元数据 · 离线只读';
+  $('wrappedScopeTag').textContent = enabled ? '含指令统计 · 本机统计' : '仅元数据 · 本机统计';
   $('wrappedGenerate').disabled = !engine?.available || !annualData?.sessions.n;
   if (!engine?.available) {
     wrappedState('年报引擎不可用', '请检查本机的 Context Wrapped 资源目录。', true);
@@ -276,7 +276,7 @@ async function loadAnnualReport() {
     }
     if (revision !== reportRevision) return;
     engine = meta;
-    movie.libraryForReport(icons);
+    movie.libraryForReport(icons, meta.automaticIcons);
     annualData = data;
     const theme = $('wrappedTheme');
     const prev = theme.value;

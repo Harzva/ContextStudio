@@ -4,7 +4,7 @@ import {homedir,tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {mkdir,mkdtemp,realpath,rm,writeFile} from 'node:fs/promises';
 import {Studio,candidateSources} from '../packages/cli/lib/studio.mjs';
-import {buildMovieData,renderMovieHtml} from '../packages/cli/lib/annual-movie.mjs';
+import {buildMovieData,generateMovie} from '../packages/cli/lib/annual-movie.mjs';
 import {buildWrappedReport,ALLOWED_THEME_IDS} from '../packages/cli/lib/wrapped-bridge.mjs';
 import {shareCards,shareCardSvg} from './recap/cards.mjs';
 import {kernelFor} from './recap/kernel.mjs';
@@ -22,8 +22,9 @@ const help = [
   '  --format MODE  all（默认）、images、copy、motion、report',
   '  --name NAME    自选署名，默认不使用系统用户名。',
   '  --hide-projects  隐藏年报和短片中的工程名。',
+  '  --no-auto-icons  不获取或使用自动匹配图标。默认生成视频时从公开来源获取固定图集并在本机匹配。',
   '  --out DIR      在此目录中新建独立输出文件夹，默认为下载目录。',
-  '  --offline ZIP  指定 v0.2.0-alpha.9 官方离线包，默认使用仓库内的副本。',
+  '  --offline ZIP  使用指定的 v0.2.0-alpha.9 内核来源包，并关闭自动图标。',
 ].join('\n');
 
 let stage='检查参数';
@@ -32,7 +33,7 @@ async function main(){
     local:{type:'boolean'},source:{type:'string',multiple:true},offline:{type:'string'},
     year:{type:'string'},theme:{type:'string',default:'toybox'},format:{type:'string',default:'all'},
     name:{type:'string'},'hide-projects':{type:'boolean'},metadata:{type:'boolean'},
-    out:{type:'string'},help:{type:'boolean',short:'h'}
+    'no-auto-icons':{type:'boolean'},out:{type:'string'},help:{type:'boolean',short:'h'}
   }});
   if(v.help || !(v.local||v.source?.length)){console.log(help);return;}
   const year=Number(v.year||new Date().getFullYear());
@@ -89,7 +90,14 @@ async function main(){
         }
       }
       if(want('motion')){
-        movie=renderMovieHtml(source,options).html;
+        stage='准备年度短片';
+        const autoIcons=!v['no-auto-icons'] && !v.offline && process.env.CONTEXTSTUDIO_NO_AUTO_ICONS!=='1';
+        if(autoIcons) console.log('正在匹配排行图标。缺少缓存时从公开来源获取固定图集，统计留在本机。');
+        const result=await generateMovie(source,{...options,autoIcons});
+        movie=result.html;
+        const {automatic,missing}=result.summary.artwork;
+        if(automatic) console.log('已自动匹配 '+automatic+' 枚图标。');
+        if(missing) console.log(missing+' 枚图标暂不可用，已保留名称和数据。');
         await save('motion.html',movie);
       }
     }

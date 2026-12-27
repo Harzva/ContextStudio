@@ -38,7 +38,7 @@ export function storyHtml(report, {publicCase=false}={}) {
       '<blockquote id="agent-request">'+start+'node scripts/recap.mjs --local --year '+year+' --theme '+report.theme+end+'</blockquote>')
     .replace(/request\.textContent=request\.dataset\.original\+[^;]+;/,
       "request.textContent=request.dataset.original.replace(/--theme [a-z]+/, '--theme '+theme.id);")
-    .replaceAll('https://github.com/Harzva/context-wrapped/releases/latest/download/context-wrapped.html',repo+'/releases/tag/v0.2.0-alpha.9')
+    .replaceAll('https://github.com/Harzva/context-wrapped/releases/latest/download/context-wrapped.html',repo+'/releases/tag/v0.2.0-alpha.10')
     .replaceAll('https://github.com/Harzva/context-wrapped#本机使用',repo+'#readme')
     .replaceAll('https://github.com/Harzva/context-wrapped"',repo+'"')
     .replaceAll('href="https://harzva.online/context-wrapped/"','href="'+(publicCase?'./':gallery)+'"')
