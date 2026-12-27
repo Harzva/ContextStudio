@@ -2,13 +2,21 @@
 
 [看 harzva 的有声短片](https://harzva.github.io/ContextStudio/#video) · [换皮肤](https://harzva.github.io/ContextStudio/#skins) · [复制提示词](../README.md#做一份自己的)
 
-在有本机文件访问能力的 Codex 或 Claude Code 中发送首页提示词。也可以下载或克隆完整的主分支，解压后在仓库根目录执行这条命令。
+在有本机文件访问能力的 Codex 或 Claude Code 中发送首页提示词，请它代你执行。它们是助手，采集来源不限于这两种。也可以下载或克隆完整的主分支，解压后在仓库根目录执行这条命令。
 
 ```sh
 node scripts/recap.mjs --local --year 2026 --theme toybox
 ```
 
 需要 Node.js 22.13+。macOS 和 Linux 使用 `tar` 和 `unzip`。精简 Linux 和 NAS 也可以使用 BusyBox 提供的 `unzip`。Windows x64 自动使用系统自带的 `tar.exe`。支持 Apple 芯片和 Intel Mac、Linux arm64 和 x64、Windows x64。年报命令不需要先运行 npm install，也不用单独下载 Release。
+
+默认无需导入。本机自动检测的 14 种来源是：Codex（含归档）、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE、Antigravity CLI、OpenCode、ZCode、Hermes 和 Bot Studio。
+
+[Context Wrapped](https://github.com/Harzva/context-wrapped) 是独立 MIT 项目。Studio 内置其 v2.4.0 阅读器、六款皮肤、分析和经适配的多来源采集器，不用另外安装。
+
+可先运行 `node scripts/recap.mjs --list-sources`，仅查看工具名和记录位置是否存在，不读正文。`--sources codex,kimi,opencode` 可搭配 `--local` 或 `--list-sources` 筛选；Antigravity 可用 `agy` 同选 IDE/CLI，或分别用 `agy-ide`、`agy-cli`。
+
+工作台在「统计与工程」点「扫描本机并生成年报」，再选年份、下载年报或点「一键生成视频」。本次汇总不要求先建持久索引，长期搜索和原话索引需另行授权。
 
 ## 在哪里看成品
 
@@ -44,7 +52,7 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 下面这段可以直接发给 Codex 或 Claude Code。没有选图时会自动安排场景。
 
 ```text
-用我本机的 Codex（含归档）和 Claude Code 输入，剪一支 2026 年度竖屏短片。
+用本机自动检测到的智能体记录，剪一支 2026 年度竖屏短片，无需导入。没有数据就说明原因，绝不虚构。
 从 https://github.com/Harzva/ContextStudio 获取主分支，用 Node.js 22.13+ 在根目录运行
 node scripts/recap.mjs --local --year 2026 --format motion
 用现成的 Vibe Motion 组件，保留智能体、工程、逐日音效和有数据的短语榜。
@@ -78,14 +86,14 @@ node scripts/recap.mjs --local --year 2026 --theme toybox --no-auto-icons
 
 ## 记录范围和署名
 
-- `--local` 只在本次运行中处理本机可用的 Codex 会话、归档和 Claude Code 项目记录。临时索引用完清理。只访问演示页不会读取电脑记录。系统和智能体本身的文件权限仍然有效。
-- 可用 `--source "记录目录"` 代替 `--local`，重复该选项可指定多个目录。支持 `.jsonl` 和 `.jsonl.zst`。只用 `--metadata` 配合上述选项时跳过原话和短语榜，跨年且缺少逐条时间的输入无法分配到年份。
+- `--local` 只在本次运行中处理上述 14 种来源的本机可用记录。临时索引用完清理。只访问演示页不会读取电脑记录。系统和智能体本身的文件权限仍然有效。
+- 显式 `--source "记录目录"` 代替自动检测，只读指定的 Codex 或 Claude Code 目录，可重复，支持 `.jsonl` 和 `.jsonl.zst`；不与 `--sources` 或 `--list-sources` 混用。`--metadata` 仅支持 Codex、Claude Code，跳过原话和短语榜；指定其他来源会报错。跨年且缺少逐条时间的输入无法分配到年份。
 - 可用 `--name "昵称"` 指定署名，不填不会使用系统用户名。`--hide-projects` 隐藏工程短名。`--out "目录"` 指定输出文件夹的上级目录。查看全部选项可运行 `node scripts/recap.mjs --help`。
 - 年报按本机时区划分自然年。短语榜按短指令命中的输入条数排名，同一条里的同一短语只计一次。没有记录时会提示检查年份或目录，不会套用演示数据。
-- harzva 的案例包含额外 11 种工具的单年汇总。原片有三张自选作品和自行选入的图标，新版演示用同一份年报自动匹配了 13 种智能体。原生采集覆盖 Codex 与 Claude Code。有其他来源时可将已有 Context Wrapped 单年汇总 JSON 或年报 HTML 导入工作台。详见[图标说明](MOVIE-ARTWORK.md)。个人展示素材与第三方标志仅用于展示该案例。
+- harzva 的 13 种工具案例是历史合并示例，保留原数据口径，包含额外 11 种工具的单年汇总。原片有三张自选作品和自行选入的图标，新版演示用同一份年报自动匹配了 13 种智能体。当时原生采集覆盖 Codex 与 Claude Code；当前年报已自动检测 14 种来源。旧汇总 JSON 或年报 HTML 的导入仅为兼容，不与当前采集叠加。短片可识别的 18 个工具槽位（其中 17 种支持自动匹配图标）不等于 18 个采集源。详见[图标说明](MOVIE-ARTWORK.md)。个人展示素材与第三方标志仅用于展示该案例。
 
 ## 离线包来源
 
-主分支的 [年报入口](../scripts/recap.mjs) 用当前源码制作短片。读取本机记录时，程序从仓库随附的 [v0.2.0-alpha.9 官方离线包](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.9) 中加载内核。该文件用作 SDK 和原生内核 0.1.1 的固定来源，未运行其中的旧版工作台。文件 SHA-256 为 `6a41ee74c963932e670a98b5a61f51e49e8e18f421f6d2e5580cb1dacec87ce6`。[加载器](../scripts/recap/kernel.mjs) 先验证完整文件，再解出 SDK 和当前平台的内核。不执行安装脚本。可用 `--offline "离线包.zip"` 指定这份校验值相同的原始文件，同时关闭自动图标。日常使用无需另外下载。
+主分支的 [年报入口](../scripts/recap.mjs) 用当前源码制作短片。读取 Codex 或 Claude Code 记录时，程序从仓库随附的 [v0.2.0-alpha.9 官方离线包](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.9) 中加载内核。该文件用作 SDK 和原生内核 0.1.1 的固定来源，未运行其中的旧版工作台。文件 SHA-256 为 `6a41ee74c963932e670a98b5a61f51e49e8e18f421f6d2e5580cb1dacec87ce6`。[加载器](../scripts/recap/kernel.mjs) 先验证完整文件，再解出 SDK 和当前平台的内核。不执行安装脚本。可用 `--offline "离线包.zip"` 指定这份校验值相同的原始文件，同时关闭自动图标。日常使用无需另外下载。
 
 旧版独立 Release 中的工作台可以生成互动年报和短片。以上一条命令生成全套素材的入口随主分支提供。

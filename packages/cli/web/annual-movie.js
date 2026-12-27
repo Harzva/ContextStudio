@@ -230,6 +230,7 @@ export function moviePanel(api, options, report, setCommands) {
       includeProjects: settings.includeProjects && showsMovieProjects(settings),
     };
     if (settings.wrapped) {
+      delete params.localId;
       params.year = settings.wrapped.year;
       params.includeCommands = settings.includeCommands;
       const { insights, portfolio } = settings.wrapped;

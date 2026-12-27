@@ -128,35 +128,47 @@ export function commandStats(db, groupKey, year, enabled, includeInsights = fals
   if (!enabled && !includeInsights) {
     return { commandInputs: db.prepare('SELECT count(*) AS n ' + scope).get(...args).n };
   }
+  const counter = commandCounter(enabled, includeInsights);
+  for (const row of db
+    .prepare('SELECT s.source, so.native_id, o.occurred_at, substr(i.text,1,4097) AS text ' + scope)
+    .iterate(...args)) {
+    counter.add(row);
+  }
+  return counter.result();
+}
+
+// Keep only a fixed vocabulary and temporary fingerprints between inputs.
+export function commandCounter(enabled, includeInsights) {
   const counts = new Map(),
     seen = new Set();
   const analysis = includeInsights ? movieCounters() : null;
   let commandInputs = 0;
-  for (const row of db
-    .prepare('SELECT s.source, so.native_id, o.occurred_at, substr(i.text,1,4097) AS text ' + scope)
-    .iterate(...args)) {
+  function add(row) {
     commandInputs++;
     const request = cleanRequest(row.text);
     const hits =
       enabled && row.text.length <= 4096 && request.human.length <= 120
         ? new Set(request.human.match(matcher))
         : [];
-    if (!hits.size && !analysis) continue;
+    if (!hits.size && !analysis) return;
     // The kernel has collapsed double-written turns. Ignore exact mirrors
     // between files too, while preserving repeated instructions at new times.
     // Wrapped gives identical long templates a single vote per year.
     const identity =
       row.text.length > 160 ? row.text : [row.source, row.native_id, row.occurred_at, row.text];
     const id = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
-    if (seen.has(id)) continue;
+    if (seen.has(id)) return;
     seen.add(id);
     analysis?.add(request);
     for (const name of hits) counts.set(name, (counts.get(name) || 0) + 1);
   }
-  const rows = [...counts].map(([name, count]) => ({ name, count }));
-  return {
-    commandInputs,
-    ...(analysis ? { movieInsights: analysis.result() } : {}),
-    ...(enabled && commandInputs ? { commandRanking: safeRanking(rows, commandInputs) } : {}),
-  };
+  function result() {
+    const rows = [...counts].map(([name, count]) => ({ name, count }));
+    return {
+      commandInputs,
+      ...(analysis ? { movieInsights: analysis.result() } : {}),
+      ...(enabled && commandInputs ? { commandRanking: safeRanking(rows, commandInputs) } : {}),
+    };
+  }
+  return { add, result };
 }

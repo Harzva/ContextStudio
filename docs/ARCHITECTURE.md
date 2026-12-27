@@ -4,6 +4,16 @@ Host apps -> CLI / web / SDK / stdio MCP -> Studio private view SQLite -> versio
 
 The Kernel keeps a separate cache of parsed logs. Studio stores opaque path-derived identities, project labels, counts and (for sources opted into content) human inputs. FTS5 plus literal substring fallback supports CJK. Same-name projects are separated by a working-directory hash. Path hashes are pseudonymous, not anonymization.
 
+## One-time yearbooks
+
+The [local yearbook](ANNUAL.md) runs separately from the persistent SQLite search index. A local CLI command or an authenticated workbench action starts discovery of 14 supported profiles. Simply visiting a page or listing names does not read messages. The kernel scans Codex and Claude Code using a private temporary cache. The other tools use adapted JSON, JSONL or read-only SQLite readers from [Context Wrapped v2.4.0](https://github.com/Harzva/context-wrapped/tree/9ed44f5073af8590d1208999ba0fce3861a0e1fd). Temporary snapshots and scan caches are removed after use. Process interruption can leave temporary files behind.
+
+Per-message local dates drive the year, day and hour. Native message IDs, or a fingerprint of the time and text within a session, collapse duplicates. Explicit Antigravity user turns take priority over fallback search summaries. Only single-year estimates are used for undated Codex, Claude Code or Grok inputs. Estimates are counted separately and do not vote in the command ranking. Per-tool errors are summarized without disclosing source paths.
+
+The workbench scans in a worker. Only aggregated counters, fixed-vocabulary analysis and eligible project labels return to the server. The in-memory results expire after one hour and can be discarded earlier. A new scan, grant change or purge invalidates associated previews. This flow never grants persistent search, memory or MCP access. A legacy import supplies the entire movie on its own.
+
+## Persistent workspace
+
 Unix state directories require 0700. On Windows the application relies on inherited ACLs. [Two standard accounts on Windows Server 2022](ALPHA3-VERIFICATION.md#signing-isolation-and-recovery) passed bidirectional isolation at their default profile paths. Verify custom paths and managed ACL policies separately. Separate state directories for separate users/trust domains. No multi-user daemon. Metadata may be sensitive. Exact project IDs are filters, not authorization tokens.
 
 Operations serialize through a lock directory. A crash may leave .lock; remove only after verifying no process uses the workspace. Local root revocation clears local derived state; external scope revocation clears only that scope; global purge clears all derived data and external grants without modifying native logs. Rebuild preserves evidence-linked memory only while evidence remains. Logical deletion is not forensic erasure; exports and other processes' copies are outside this scope.

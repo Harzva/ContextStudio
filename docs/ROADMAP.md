@@ -16,7 +16,11 @@ Cursor-driven local projections, review audit trail, monotonic revoke guard, CJK
 
 ## 0.2.0-alpha.4 — private preview
 
-Annual reports, Context Galaxy and the reflection tools are bundled with the workbench. Year filtering uses local input dates. The command ranking requires a content grant and an explicit opt-in for the report. The current importer supports local Codex and Claude Code JSONL.
+Annual reports, Context Galaxy and the reflection tools are bundled with the workbench. Year filtering uses local input dates. The command ranking requires a content grant and an explicit opt-in for the report. The persistent index supports local Codex and Claude Code JSONL.
+
+## 0.2.0-alpha.11
+
+One-time annual reports now recognize 14 local profiles without a manual import. The worker and GitHub command share the same [collection rules](ANNUAL.md). The persistent index remains a separate opt-in flow.
 
 ## 0.2 beta
 Keep all five native CI jobs passing. Extend default-profile Windows coverage to custom paths and managed desktops. Extend macOS browser and test-container coverage to real desktop deployments, including Windows and Linux. Cursor-driven view update, cancellation, recovery, accessibility and onboarding polish. Report parity tests.

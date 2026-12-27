@@ -15,17 +15,17 @@ const base=await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()),'contextstu
 const dirs={home:path.join(base,'home'),cache:path.join(base,'cache'),state:path.join(base,'state'),logs:path.join(base,'logs'),app:path.join(base,'app')};
 for(const d of Object.values(dirs))await fs.mkdir(d,{mode:0o700});
 for(const n of ['synthetic-codex.jsonl','synthetic-claude.jsonl'])await fs.copyFile(path.join(fixtures,n),path.join(dirs.logs,n));
-const cleanEnv=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^npm_|^NODE_AUTH_TOKEN$|^NODE_PATH$/i.test(k)));
-const env={...cleanEnv,NPM_CONFIG_UPDATE_NOTIFIER:'false',CONTEXT_WRAPPED_DIR:'',APPDATA:path.join(dirs.home,'roaming'),HOME:dirs.home,USERPROFILE:dirs.home,XDG_DATA_HOME:path.join(dirs.home,'data'),LOCALAPPDATA:path.join(dirs.home,'local'),CODEX_HOME:path.join(dirs.home,'.codex'),NPM_CONFIG_CACHE:dirs.cache,NPM_CONFIG_USERCONFIG:path.join(dirs.home,'.npmrc'),NPM_CONFIG_GLOBALCONFIG:path.join(dirs.home,'global-npmrc')};
+const cleanEnv=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^npm_|^NODE_AUTH_TOKEN$|^NODE_PATH$|^HOME$|^USERPROFILE$|^APPDATA$|^LOCALAPPDATA$|^XDG_CONFIG_HOME$|^XDG_DATA_HOME$|^CODEX_HOME$|^OPENBOT_DIR$|^OPENBOT_HOME$/i.test(k)));
+const env={...cleanEnv,NPM_CONFIG_UPDATE_NOTIFIER:'false',CONTEXT_WRAPPED_DIR:'',APPDATA:path.join(dirs.home,'roaming'),HOME:dirs.home,USERPROFILE:dirs.home,XDG_CONFIG_HOME:path.join(dirs.home,'.config'),XDG_DATA_HOME:path.join(dirs.home,'data'),LOCALAPPDATA:path.join(dirs.home,'local'),CODEX_HOME:path.join(dirs.home,'.codex'),NPM_CONFIG_CACHE:dirs.cache,NPM_CONFIG_USERCONFIG:path.join(dirs.home,'.npmrc'),NPM_CONFIG_GLOBALCONFIG:path.join(dirs.home,'global-npmrc')};
 const node=process.execPath;
 const npm=process.platform==='win32'?'npm.cmd':'npm';
 const run=(command,args,options={})=>execFileSync(command,args,{cwd:dirs.app,env,encoding:'utf8',timeout:60000,...options});
 let server;
 try{
  await fs.writeFile(path.join(dirs.app,'package.json'),'{"name":"clean-room-consumer","version":"1.0.0","private":true}\n');
- const packs=['contextstudio-0.2.0-alpha.10.tgz','contextstudio-kernel-0.1.1.tgz','contextstudio-kernel-'+process.platform+'-'+process.arch+'-0.1.1.tgz'].map(n=>path.join(release,n));
+ const packs=['contextstudio-0.2.0-alpha.11.tgz','contextstudio-kernel-0.1.1.tgz','contextstudio-kernel-'+process.platform+'-'+process.arch+'-0.1.1.tgz'].map(n=>path.join(release,n));
  const npmArgs=mode==='offline'?['install','--offline','--ignore-scripts','--no-audit','--no-fund',...packs]
-  :['install','--registry='+registry,'--include=optional','contextstudio@0.2.0-alpha.10'];
+  :['install','--registry='+registry,'--include=optional','contextstudio@0.2.0-alpha.11'];
  if(mode==='loopback')env.NPM_CONFIG_AUDIT='false';
  for(const empty of [dirs.home,dirs.cache])assert.deepEqual(await fs.readdir(empty),[]);
  if(process.platform==='win32'){const cli=path.join(path.dirname(node),'node_modules','npm','bin','npm-cli.js');run(node,[cli,...npmArgs]);}else run(npm,npmArgs);
@@ -44,8 +44,21 @@ try{
  }
  const bin=path.join(dirs.app,'node_modules','contextstudio','bin','contextstudio.mjs');
  const c=(...args)=>JSON.parse(run(node,[bin,'--home',dirs.state,...args]));
- assert.equal(run(node,[bin,'--version']).trim(),'0.2.0-alpha.10');
+ assert.equal(run(node,[bin,'--version']).trim(),'0.2.0-alpha.11');
  assert.deepEqual(c('sources'),[]);assert.deepEqual(c('status').sources,[]);
+ // Exercise the installed adapters with an isolated profile on every target.
+ const agents=c('sources','--local');
+ assert.equal(agents.length,14);
+ assert.ok(agents.every(r=>!r.available));
+ const pi=path.join(dirs.home,'.pi','agent','sessions');
+ await fs.mkdir(pi,{recursive:true});
+ await fs.writeFile(path.join(pi,'package-test.jsonl'),JSON.stringify({
+   type:'message',id:'p1',timestamp:'2026-06-15T12:00:00Z',message:{role:'user',content:'继续 PACKAGE-PRIVATE'},
+ })+'\n');
+ const localAnnual=c('report','--local','--year','2026');
+ assert.deepEqual(localAnnual.sources,[{source:'Pi',sessions:1,userInputs:1}]);
+ assert.ok(!JSON.stringify(localAnnual).includes('PACKAGE-PRIVATE'));
+ assert.deepEqual(c('status').sources,[]);
  const kernel=JSON.parse(run(node,['--input-type=module','-e','import {version} from "contextstudio-kernel";console.log(JSON.stringify(await version()))']));
  assert.equal(kernel.version,'0.1.1');
  c('source','add',dirs.logs,'--content');const cold=c('scan');assert.equal(cold.sessions,2);assert.equal(cold.inputs,2);
@@ -124,5 +137,5 @@ try{
  c('source','remove',dirs.logs);
  const revoked=c('search','authentication','--content');assert.equal(revoked.sessions.length,0);assert.equal(revoked.inputs.length,0);assert.equal(c('context','search','authentication','--content').hits.length,0);
  assert.match(await fs.readFile(path.join(dirs.logs,'synthetic-codex.jsonl'),'utf8'),/Refactor authentication/);
- console.log(JSON.stringify({status:'PASS',mode,native,appendChanged:delta.projection.changedSessions,platform:process.platform,arch:process.arch,node:process.version,kernel:kernel.version,cli:'0.2.0-alpha.10',emptyHome:true,sourcesBefore:0,coldSessions:cold.sessions,searchMatches:search.inputs.length,distinctProjects:2,warmBytesRead:0,memory:true,packRedaction:true,httpAuthentication:true,contextGraph:true,evolutionReview:true,externalProvider:true,incrementalProjection:true,zstd:true,oversizedRecord:true,archiveRollback:true,reviewHistory:true,revocation:true,sourcePreserved:true}));
-}finally{if(server){server.kill();await once(server,'exit').catch(()=>{});}await fs.rm(base,{recursive:true,force:true});}
+ console.log(JSON.stringify({status:'PASS',mode,native,appendChanged:delta.projection.changedSessions,platform:process.platform,arch:process.arch,node:process.version,kernel:kernel.version,cli:'0.2.0-alpha.11',emptyHome:true,sourcesBefore:0,coldSessions:cold.sessions,searchMatches:search.inputs.length,distinctProjects:2,warmBytesRead:0,memory:true,packRedaction:true,httpAuthentication:true,contextGraph:true,evolutionReview:true,externalProvider:true,incrementalProjection:true,zstd:true,oversizedRecord:true,archiveRollback:true,reviewHistory:true,revocation:true,sourcePreserved:true}));
+}finally{if(server){server.kill();if(server.exitCode===null)await once(server,'exit').catch(()=>{});}await fs.rm(base,{recursive:true,force:true,maxRetries:5,retryDelay:200});}

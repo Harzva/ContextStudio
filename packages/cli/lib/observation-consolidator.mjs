@@ -217,7 +217,7 @@ const DOMAIN_RULES = Object.freeze([
   },
   {
     domain: 'infra-builds',
-    primary: /(?:\/tmp|\/volumes\/sandisk|sandisk|闪迪|构建目录|构建产物|工作目录|根目录|环境变量|sqlite|node\s*22|docker|nginx|ci\/cd|systemd|launchd|worktree|colab|vram|cuda|\b(?:build|builds|compile|deploy|migration|schema|package\.json|npm|pnpm|yarn|brew|pip|uv)\b)/i,
+    primary: /(?:\/tmp|\/volumes\/|外置磁盘|移动硬盘|构建目录|构建产物|工作目录|根目录|环境变量|sqlite|node\s*22|docker|nginx|ci\/cd|systemd|launchd|worktree|colab|vram|cuda|\b(?:build|builds|compile|deploy|migration|schema|package\.json|npm|pnpm|yarn|brew|pip|uv)\b)/i,
     secondary: /(?:构建|编译|打包|部署|发布|服务器|容器|镜像|端口|网关|代理|路径|磁盘|依赖|数据库|分支|git|repo|branch|gpu|tpu|ssh)/i,
   },
   {

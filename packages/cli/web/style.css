@@ -1322,6 +1322,31 @@ section[hidden] {
   white-space: nowrap;
 }
 
+.annual-local, .annual-source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.annual-local {
+  border-block: 1px solid var(--line);
+  padding-block: 10px;
+}
+
+.annual-local p {
+  flex: 1 1 290px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.annual-source-actions { gap: 6px; }
+.annual-source-actions button { min-height: 44px; }
+.annual-source-actions button:not(.primary-cta) { color: var(--heading); background: var(--selected); }
+.annual-source-actions button:not(.primary-cta):hover { background: var(--hover); }
+
 form.wrapped-controls {
   display: flex;
   flex-wrap: wrap;
@@ -1586,7 +1611,7 @@ form.wrapped-controls {
     padding: 10px 12px;
   }
 
-  .sidebar nav button, .topbar button, #sources button, #report button,
+  .sidebar nav button, .topbar button, #galaxyEmpty button, #sources button, #report button,
   #report .wrapped-field select, #report .wrapped-field input {
     min-height: 44px;
   }

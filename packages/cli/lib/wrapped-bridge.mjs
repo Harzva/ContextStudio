@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto';
 
 export const DEFAULT_WRAPPED_DIR = fileURLToPath(new URL('./vendor/context-wrapped/', import.meta.url));
 export const DEFAULT_THEME = 'toybox';
-export const WRAPPED_DISCLAIMER = 'ContextStudio 按本机日历统计，默认只用元数据。';
+export const WRAPPED_DISCLAIMER = 'ContextStudio 按本机日历统计，年报不含原始对话。';
 
 export const WRAPPED_THEMES = Object.freeze([
   Object.freeze({ id: 'aurora', name: '极光年轮', alias: null }),
@@ -529,6 +529,7 @@ export function renderWrappedShareHtml({
   name,
   wrappedDir,
   nonce,
+  publicCase = false,
 } = {}) {
   const dir = resolveWrappedDir({ wrappedDir });
   const meta = getWrappedMeta({ wrappedDir: dir });
@@ -634,5 +635,52 @@ export function renderWrappedShareHtml({
     html = html.replace(chaptersTag, () => extraModules.join('\n') + '\n' + chaptersTag);
   }
 
-  return html;
+  let licenseText = '';
+  for (const candidate of [path.join(dir, 'LICENSE'), path.join(DEFAULT_WRAPPED_DIR, 'LICENSE')]) {
+    try {
+      const text = fs.readFileSync(candidate, 'utf8').trim();
+      if (text) { licenseText = text.replace(/--!?>/g, '-- >'); break; }
+    } catch {}
+  }
+  if (licenseText && html.includes('</body>')) {
+    const notice = '<!-- Context Wrapped v2.4.0 (https://github.com/Harzva/context-wrapped)\n' + licenseText + '\n-->\n';
+    html = html.replace('</body>', () => notice + '</body>');
+  }
+
+  return path.resolve(dir) === path.resolve(DEFAULT_WRAPPED_DIR)
+    ? studioReader(html, finalReport, publicCase)
+    : html;
+}
+
+// Keep the bundled reader's six skins and data model. Route its copy action
+// back to this repository, with the actual skin the visitor has selected.
+function studioReader(html, report, publicCase) {
+  const repo='https://github.com/Harzva/ContextStudio';
+  const gallery='https://harzva.github.io/ContextStudio/';
+  const year=reportYear(report.year);
+  const start='自动汇总本机各智能体的真实输入，无需手动导入，生成 '+year+' 年度报告。下载 '+repo+' 主分支，在仓库根目录用 Node.js 22.13+ 运行\n';
+  const end='\n只在本机统计我的原话，不上传会话。交付互动年报、四张分享图、文案和带声音的竖屏视频，检查后告诉我保存位置。';
+  html=html.replace(/<section class="page-width privacy-manifesto"[^>]*>[\s\S]*?<\/section>/,
+      '<section class="page-width privacy-manifesto" aria-label="关于这份年报"><h2>这份年报怎么算？</h2>'+
+      '<p class="section-intro">按本机日历汇总有记录的日期。短语榜使用固定词表，每条输入中同一个词最多计一次。只读年报包含选择分享的统计与项目短名，不提供原始对话。</p></section>')
+    .replace(/<div class="hero-tools" aria-label="支持的来源">[\s\S]*?<\/div>/,
+      '<div class="hero-tools" aria-label="本机采集"><span>支持 14 种智能体</span><span>自动识别本机记录</span></div>')
+    .replace(' · Context Wrapped">',' · ContextStudio">')
+    .replace(' · Context Wrapped</title>',' · ContextStudio</title>')
+    .replace(/<p>复制下面这段话，发给有本地文件权限的智能体。[^<]*<\/p>/,
+      '<p>把下面的话交给本机的 Codex 或 Claude Code。切换皮肤，命令会一起更新。</p>')
+    .replace(/<blockquote id="agent-request">[\s\S]*?<\/blockquote>/,
+      '<blockquote id="agent-request">'+start+'node scripts/recap.mjs --local --year '+year+' --theme '+report.theme+end+'</blockquote>')
+    .replace(/request\.textContent=request\.dataset\.original\+[^;]+;/,
+      "request.textContent=request.dataset.original.replace(/--theme [a-z]+/, '--theme '+theme.id);")
+    .replaceAll('https://github.com/Harzva/context-wrapped/releases/latest/download/context-wrapped.html',repo+'/releases/tag/v0.2.0-alpha.11')
+    .replaceAll('https://github.com/Harzva/context-wrapped#本机使用',repo+'#readme')
+    .replaceAll('https://github.com/Harzva/context-wrapped"',repo+'"')
+    .replaceAll('href="https://harzva.online/context-wrapped/"','href="'+(publicCase?'./':gallery)+'"')
+    .replace('<span>Context Wrapped</span>','<span>ContextStudio</span>')
+    .replace('aria-label="Context Wrapped 首页"','aria-label="ContextStudio 首页"')
+    .replace('>Context Wrapped</a>','>ContextStudio · Context Wrapped</a>')
+    .replace('查看本机命令','查看生成指南')
+    .replace('下载离线工具','下载离线包');
+  return html.replace(/[ \t]+$/gm,'');
 }

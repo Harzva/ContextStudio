@@ -39,15 +39,21 @@ export function annualReport(db, requestedYear) {
   const year = reportYear(requestedYear) ?? availableYears[0] ?? new Date().getFullYear();
   const start = new Date(year,0,1).toISOString();
   const end = new Date(year+1,0,1).toISOString();
-  const daily = Array((Date.UTC(year+1,0,1)-Date.UTC(year,0,1))/86400000).fill(0);
-  const hours = Array(24).fill(0), depth = Array(4).fill(0);
-  const months = new Map(), sources = new Map(), projects = new Map(), sizes = new Map();
-  let userInputs = 0, longest = 0, estimatedInputs = 0;
   const rows = db.prepare(`
     SELECT a.*, s.source, s.project, s.project_id
     FROM (${activity}) a JOIN sessions s ON s.id=a.session_id
     WHERE at>=? AND at<? ORDER BY at
   `).iterate(start,end);
+  return summarizeActivity(year,availableYears,rows);
+}
+
+// Both the persistent index and a one-off local scan supply chronological rows.
+// In particular, never add up truncated project lists or per-tool top tens.
+export function summarizeActivity(year, availableYears, rows) {
+  const daily = Array((Date.UTC(year+1,0,1)-Date.UTC(year,0,1))/86400000).fill(0);
+  const hours = Array(24).fill(0), depth = Array(4).fill(0);
+  const months = new Map(), sources = new Map(), projects = new Map(), sizes = new Map();
+  let userInputs = 0, longest = 0, estimatedInputs = 0;
   for (const {session_id, at, n, source, project, project_id, estimated} of rows) {
     const date = new Date(at);
     const day = (Date.UTC(year,date.getMonth(),date.getDate())-Date.UTC(year,0,1))/86400000;
@@ -65,7 +71,7 @@ export function annualReport(db, requestedYear) {
     for (const row of [
       group(months,month,{month}),
       group(sources,source,{source}),
-      group(projects,project_id,{project_id,project}),
+      ...(project_id ? [group(projects,project_id,{project_id,project})] : []),
     ]) {
       row.userInputs += n;
       if (first) row.sessions++;

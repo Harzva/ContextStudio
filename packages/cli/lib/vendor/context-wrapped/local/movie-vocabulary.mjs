@@ -89,7 +89,7 @@ const PROJECT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}(?:-[0-9a-f]{4}(?:-
 const PROJECT_HEX_RE = /^[0-9a-f]{16,}$/i;
 const PROJECT_NUM_DATE_RE = /^\d+(?:[-_.]\d+)*$/;
 const PROJECT_SENSITIVE_EXT_RE = /\.(?:env|pem|key|p12|pfx|crt|cer|jks|kdbx|secret|jsonl|ndjson|json|log|sqlite|db)$/i;
-const PROJECT_ROOT_HOME_OR_VOL_RE = /^(?:[a-z]:)?\/(?:users|home|volumes|mnt|media)\/[^/]+$/i;
+const PROJECT_ROOT_HOME_OR_VOL_RE = /^(?:\/?[a-z]:)?\/(?:users|home|volumes|mnt|media)\/[^/]+$/i;
 const PROJECT_ENCODED_PATH_RE = /^(?:proj[_-])?(?:[a-z][-_])?(?:users|home|volumes|mnt|media|private[-_]var|var[-_]folders|library[-_]caches|library[-_]application)[-_]/i;
 const GENERIC_DIRS = new Set([
   'home', 'users', 'user', 'mac', 'root', 'admin', 'administrator',

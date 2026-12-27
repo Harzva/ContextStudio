@@ -201,9 +201,11 @@ if (themeToggle) {
   });
 }
 
-let annualData, engine;
+let annualData, engine, localId, scanning;
+const annualNote = $('annualNote').textContent;
 const movie = moviePanel(api, () => ({
   year: annualData?.year,
+  localId: annualData?.localId,
   name: $('wrappedName').value.trim(),
   includeCommands: $('wrappedCommands').checked && !$('wrappedCommands').disabled,
  }), () => annualData, enabled => {
@@ -237,12 +239,12 @@ function resetWrappedForm() {
   clearWrappedPreview();
   const checkbox = $('wrappedCommands');
   const enabled = checkbox.checked && !checkbox.disabled;
-  $('wrappedScopeTag').textContent = enabled ? '含指令统计 · 本机统计' : '仅元数据 · 本机统计';
+  $('wrappedScopeTag').textContent = annualData?.localId ? '本次汇总 · '+annualData.sources.length+' 种智能体' : enabled ? '含指令统计 · 本机统计' : '仅元数据 · 本机统计';
   $('wrappedGenerate').disabled = !engine?.available || !annualData?.sessions.n;
   if (!engine?.available) {
     wrappedState('年报引擎不可用', '请检查本机的 Context Wrapped 资源目录。', true);
   } else if (!annualData?.sessions.n) {
-    wrappedState('还没有可用的年度记录', '请在「数据源」授权并扫描含日期的会话记录。');
+    wrappedState('还没有可用的年度记录', '点击「扫描本机并生成年报」，或在「数据源」连接长期搜索索引。');
   } else {
     const year = annualData.year;
     wrappedState(enabled ? '2018 年的代码，'+year+' 年的对话' : year+' 年的记录已就绪',
@@ -250,7 +252,79 @@ function resetWrappedForm() {
   }
 }
 
-async function loadAnnualReport() {
+function scanControls() {
+  const busy = Boolean(scanning);
+  $('annualScan').disabled = busy;
+  $('annualScan').textContent = busy ? '正在扫描…' : localId ? '重新扫描' : '扫描本机并生成年报';
+  $('annualScan').classList.toggle('primary-cta', !annualData?.sessions.n);
+  $('annualClear').hidden = !busy && !localId;
+  $('annualClear').textContent = busy ? '取消扫描' : '清除本次汇总';
+  if (!localId && !busy) $('annualNote').textContent = annualNote;
+}
+
+async function stopLocal() {
+  const id = scanning?.id || localId;
+  scanning = localId = undefined;
+  ++reportRevision;
+  $('wrappedCommands').checked = false;
+  $('wrappedYear').replaceChildren();
+  scanControls();
+  if (id) await api('wrapped/local-clear',{localId:id}).catch(()=>{});
+}
+
+$('annualClear').onclick = () => action(async()=>{
+  await stopLocal();
+  await loadAnnualReport();
+});
+
+$('annualScan').onclick = () => action(async()=>{
+  if (scanning) return;
+  const job = scanning = {};
+  ++reportRevision;
+  annualData = localId = undefined;
+  clearWrappedPreview();
+  movie.reset(false,true);
+  scanControls();
+  $('summary').replaceChildren();
+  $('wrappedYear').disabled = $('wrappedCommands').disabled = $('wrappedGenerate').disabled = true;
+  $('wrappedScopeTag').textContent = '本次汇总';
+  $('wrappedDisclaimer').textContent = '正在查找本机记录';
+  $('wrappedCommandNote').textContent = '';
+  $('annualNote').textContent = '只读本机记录，数据量较大时可能需要几分钟。';
+  wrappedState('正在汇总智能体输入…','按本机日历分年，跳过重复记录。');
+  try {
+    const started = await api('wrapped/local',{});
+    job.id = started.localId;
+    if (job!==scanning) {
+      await api('wrapped/local-clear',{localId:job.id}).catch(()=>{});
+      return;
+    }
+    while (job===scanning) {
+      const result = await api('wrapped/local-status',{localId:job.id});
+      if (job!==scanning) return;
+      if (!result.pending) {
+        localId = job.id;
+        scanning = undefined;
+        await loadAnnualReport(result);
+        if (page==='report' && annualData?.localId===job.id && !$('wrappedGenerate').disabled) {
+          $('wrappedForm').requestSubmit();
+        }
+        return;
+      }
+      if (result.agent) $('annualNote').textContent = '正在处理 '+result.agent+' 的本机记录…';
+      await new Promise(resolve=>setTimeout(resolve,750));
+    }
+  } catch (error) {
+    if (job!==scanning && localId!==job.id) return;
+    await stopLocal();
+    await loadAnnualReport();
+    $('annualNote').textContent=error.message;
+    throw error;
+  }
+});
+
+async function loadAnnualReport(fresh) {
+  if (scanning) return;
   const revision = ++reportRevision;
   const select = $('wrappedYear'), checkbox = $('wrappedCommands');
   const requested = select.value;
@@ -261,12 +335,14 @@ async function loadAnnualReport() {
   $('summary').replaceChildren();
   $('wrappedDisclaimer').textContent = '按本机日历统计';
   $('wrappedCommandNote').textContent = '';
-  wrappedState('正在读取年份…', '只查询本机索引。');
+  wrappedState('正在读取年份…', localId ? '读取本次汇总。' : '只查询本机索引。');
   try {
     const meta = await api('wrapped/meta');
     const icons = await api('wrapped/movie-icons').catch(() => null);
     let data;
-    try {
+    if (localId) {
+      data = fresh || await api('wrapped/local-status',{localId,year:requested || undefined});
+    } else try {
       data = await api('report?annual=1'+(requested ? '&year='+requested : ''));
       if (requested && data.availableYears.length && !data.availableYears.includes(Number(requested))) {
         data = await api('report?annual=1');
@@ -278,6 +354,15 @@ async function loadAnnualReport() {
     engine = meta;
     movie.libraryForReport(icons, meta.automaticIcons);
     annualData = data;
+    scanControls();
+    if (data?.localId) {
+      const skipped = data.coverage.filter(item=>item.warnings || item.undated).map(item=>item.name);
+      const notes = data.sessions.n
+        ? [data.movieAgents.join('、'), '汇总在本机内存中保留一小时。']
+        : ['没有找到带日期的用户输入，请检查本机记录和文件权限。'];
+      if (skipped.length) notes.push(skipped.join('、')+' 部分记录未能读取或缺少日期。');
+      $('annualNote').textContent=notes.join(' · ');
+    }
     const theme = $('wrappedTheme');
     const prev = theme.value;
     theme.replaceChildren(...meta.themes.map(t=>new Option(t.name,t.id)));
@@ -288,10 +373,11 @@ async function loadAnnualReport() {
     else select.value = String(data.year);
     checkbox.disabled = !meta.languageRace || !data?.commandInputs;
     if (checkbox.disabled) checkbox.checked = false;
+    else if (fresh) checkbox.checked = true;
     $('wrappedCommandNote').textContent = !meta.languageRace
       ? '需要 Context Wrapped 2.4.0 或更新版本。'
       : !data?.commandInputs
-        ? '本年没有已授权的带日期原话。可在「数据源」开启原话授权后重新扫描。'
+        ? (localId ? '本年没有可用于短语榜的输入。' : '扫描本机或在「数据源」开启原话索引后可统计短语。')
         : '在本机匹配 '+data.commandInputs.toLocaleString('zh-CN')+' 条已授权输入，只导出固定词条和次数。';
     resetWrappedForm();
     if (!data?.sessions.n) return;
@@ -313,6 +399,8 @@ $('wrappedTheme').onchange = $('wrappedCommands').onchange = $('wrappedName').on
 
 function clearEvidence() {
   ++reportRevision;
+  scanning = localId = undefined;
+  scanControls();
   annualData = null;
   movie.reset(false,true);
   $('wrappedYear').replaceChildren();
@@ -389,9 +477,13 @@ function showAnnualSummary(r) {
   const d = $('summary');
   d.replaceChildren(el('h2', r.year + ' 年 · ' + r.sessions.n + ' 个会话 · ' + r.sessions.userInputs + ' 次用户输入'));
   d.append(el('h2', '按数据源'));
-  for (const x of r.sources) row(d, el('strong', x.source), el('span', x.sessions + ' 场会话', 'muted'));
+  for (const x of r.sources) row(d, el('strong', x.source), el('span', x.sessions + ' 场会话 · ' + x.userInputs.toLocaleString('zh-CN') + ' 条输入', 'muted'));
   d.append(el('h2', '工程'));
   for (const x of r.projects) {
+    if (r.localId) {
+      row(d,el('strong',x.project),el('span',x.sessions+' 场会话 · '+x.userInputs+' 条输入','muted'));
+      continue;
+    }
     row(
       d,
       el('strong', x.project),
@@ -521,7 +613,7 @@ $('wrappedForm').onsubmit = (e) => {
     wrappedState('正在生成 '+year+' 年报告…', includeCommands ? '正在本机统计已授权的短指令。' : '正在汇总会话元数据。');
     try {
       const res = await api('wrapped/export', {
-        year, includeCommands, theme:$('wrappedTheme').value, name:$('wrappedName').value.trim(),
+        year, localId:annualData.localId, includeCommands, theme:$('wrappedTheme').value, name:$('wrappedName').value.trim(),
       });
       if (revision !== previewRevision) return;
       if (res.year !== year || !res.html || !res.previewUrl) throw Error('请刷新年度统计后重试。');

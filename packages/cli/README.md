@@ -1,6 +1,6 @@
 # ContextStudio / 续境（Alpha）
 
-A local-first workspace for authorized AI session metadata and human-prompt evidence. No automatic scans, cloud uploads or automatic model calls. Local semantic embeddings are explicitly opt-in.
+A local-first workspace for authorized AI session metadata and human-prompt evidence. No background scans, cloud uploads or automatic model calls. Annual discovery runs only when requested. Local semantic embeddings are explicitly opt-in.
 
 Requires Node.js 22.13+ with built-in SQLite and ContextStudio Kernel 0.1.1 (SDK and native package). Public npm publication is pending. For a verified offline release, install the CLI tarball, kernel SDK and native package together into a new private project.
 
@@ -25,7 +25,7 @@ Pack limits are UTF-8 bytes of compact JSON, not exact model tokens. Pack text i
 
 ## Data & privacy
 
-- Current kernel supports Codex and Claude Code JSONL. Other original archive adapters remain a separate legacy migration target.
+- The persistent search kernel supports Codex and Claude Code JSONL and compressed archives. Annual reports use a separate one-shot collector for 14 local sources.
 - State lives under the operating system's local user data directory; override it with --home ABSOLUTE_STATE_DIR. Use a distinct private state directory for each trust domain.
 - source remove clears local derived index and memories; external grants are preserved. Global purge clears all derived data and external grants. Source logs are not modified. A shared external cache is not managed by this CLI.
 - Metadata can itself contain sensitive project names. Text search and Context Pack require explicit content consent. CLI/MCP output can contain private information.
@@ -40,17 +40,25 @@ Exposes legacy context_report, context_search, context_pack and new context_quer
 
 ## Archived sessions
 
-Grant each log directory separately. To include Codex archives, add the selected `archived_sessions` directory and run `contextstudio scan`. The kernel reads `.jsonl` and `.jsonl.zst` in place, including records larger than 32 MiB. When both `name.jsonl` and `name.jsonl.zst` exist together, the plain file takes precedence.
+For the persistent search index, grant each log directory separately. To include Codex archives, add the selected `archived_sessions` directory and run `contextstudio scan`. The kernel reads `.jsonl` and `.jsonl.zst` in place, including records larger than 32 MiB. When both `name.jsonl` and `name.jsonl.zst` exist together, the plain file takes precedence.
 
 Inspect `archivesSeen`, `archivesDecoded`, `shadowedArchives` and `oversizedRecords` in the scan statistics. An unchanged archive can be reused without decompression. Run `contextstudio scan --verify digest` after restoring files with preserved timestamps. If an archive fails to decode, the scan stops and the previous view stays available. Repair the source and scan again.
 
 ## 中文
 
-普通日志和归档日志都支持直接读取，单行超过 32 MiB 也能处理。Codex 的归档目录需单独授权。若压缩归档损坏，工作台保留上次成功的结果，修复归档后重新扫描。
+持久搜索索引的普通日志和归档日志都支持直接读取，单行超过 32 MiB 也能处理。Codex 的归档目录需单独授权。若压缩归档损坏，工作台保留上次成功的结果，修复归档后重新扫描。
 
-先选择数据源，明确授权，手动扫描，然后在工作台查看会话统计、全文检索、证据记忆和上下文包。年报可在「统计与工程」中选择年份、主题、署名并下载离线 HTML。默认使用最近有记录的年份。下载的报告可能包含工程名，分享前请预览。
+持久搜索索引需先选择数据源，明确授权并手动扫描，才能在工作台全文检索、查看证据记忆和上下文包。只做年报可在「统计与工程」点「扫描本机并生成年报」，无需先建索引或导入。年报可在「统计与工程」中选择年份、主题、署名并下载离线 HTML。默认使用最近有记录的年份。下载的报告可能包含工程名，分享前请预览。
 
 ### 年报和编程语言榜
+
+默认年报自动检测本机 14 种来源：Codex（含归档）、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE、Antigravity CLI、OpenCode、ZCode、Hermes 和 Bot Studio。Codex 或 Claude Code 也可以作为代你执行首页提示词的助手，这与采集范围不同。
+
+`node scripts/recap.mjs --local --year 2026 --theme toybox` 在完整主分支根目录运行，默认输出互动年报、四张分享图、三份配文和有声竖屏视频。`--list-sources` 只列工具名和位置是否存在，不读正文；`--sources codex,kimi,opencode` 筛选本次采集。`--metadata` 只支持 Codex 与 Claude Code 元数据；显式 `--source "记录目录"` 仅处理指定的这两类会话目录，替代自动检测，不与 `--sources` 或 `--list-sources` 混用。无记录会提示检查年份和目录，绝不虚构。
+
+[Context Wrapped](https://github.com/Harzva/context-wrapped) 是独立 MIT 项目。Studio 内置其 v2.4.0 阅读器、六款皮肤、分析和经适配的多来源采集器，无需另外安装或手工导入。本次采集只保留最终统计；持久搜索和原话索引另行授权。
+
+以下元数据与原话授权说明适用于持久索引年报：
 
 - 年报按本机日历统计。跨年会话在有输入的各年各计一场，输入按实际日期拆分。每年内的场次计入该年首次活跃的月份。默认只授权元数据时，仅有会话起止时间。需要逐条时间时，在「数据源」对相应目录勾选「允许本地索引用户原话」，重新授权并扫描。只有会话级时间时，同年输入按会话开始时间归入，并标明数量。跨年且缺少逐条时间的输入不归入任何一年。
 - 默认仅使用元数据。要看个人榜，在「数据源」允许索引用户原话并扫描，再勾选「加入编程语言榜」。榜单只处理已授权且有逐条时间的输入。左栏为 2018 年示意榜，右栏按所选年份固定词表的命中条数排序，最多显示十项。没有命中时不补示例数据。
@@ -60,17 +68,17 @@ Inspect `archivesSeen`, `archivesDecoded`, `shadowedArchives` and `oversizedReco
 
 ### 一键生成年度短片
 
-1. 在「数据源」授权会话目录并扫描，打开「统计与工程」，选择年份并填写可选署名。
+1. 打开「统计与工程」，点「扫描本机并生成年报」，选择年份并填写可选署名。也可使用另行授权并扫描的持久索引。
 2. 直接点「一键生成视频」即可下载年度精选。短片自动选取有数据的片段，包含智能体、代表工程、每周和每天的工作节奏、日历、最长对话等。无需选择图片或逐项勾选。
 3. 想自己剪辑时，打开「自定义短片」。可选完整、精简或自选。完整会加入全年热力图、对话长度分布和其他已授权的分析。精简保留原来的 32 秒六幕。仅选「自选」才展开可用场景。添加图片后，时长会相应增加。
 4. 最多选择 6 张 JPG、PNG 或 WebP，每张不超过 20 MB。可填写作品标题、前移或移除图片。浏览器在本机缩放、重新编码，不带入原始文件名和定位元数据。图片中的文字和人脸仍会可见。
 5. 「下载动效 HTML」保存可离线播放和重新剪辑的文件。可跳到任一章节、暂停后点日期、单独开关配乐与音效。离线页只能使用文件已经包含的分析。改选年份或撤销授权会清除当前预览，已下载的文件需自行保管。
 
-原生采集支持 Codex 和 Claude Code。用过其他智能体时，可在「自定义短片」点「导入年报」，选择 Context Wrapped 的单年统计 JSON 或含嵌入汇总的年报 HTML。也可在本机未建索引时导入。导入只替换这一次短片的数据，不与当前索引相加。文件在浏览器内按文本解析，选用的汇总字段和图片只交给本机工作台。模型和 Token 只使用原报告已经记录的部分，缺失的分析会跳过。
+年报默认自动检测上述 14 种来源。旧汇总导入仅为兼容：可在「自定义短片」点「导入年报」，选择 Context Wrapped 的单年统计 JSON 或含嵌入汇总的年报 HTML。harzva 的 13 种工具案例是历史合并示例，保留原数据口径。也可在本机未建索引时导入。导入只替换这一次短片的数据，不与当前索引相加。文件在浏览器内按文本解析，选用的汇总字段和图片只交给本机工作台。模型和 Token 只使用原报告已经记录的部分，缺失的分析会跳过。
 
 **点亮智能体**　有输入的工具跟着声音逐个点亮、弹跳，按输入次数落到排行榜。用过多少种、各自多少次、合计多少次都会显示。未使用的工具保留灰色位置，不参与排名。
 
-**自动匹配图标**　默认开启。首次生成需要图标的短片时，工作台向 cdn.jsdelivr.net、api.github.com、zcode.z.ai 和 is1-ssl.mzstatic.com 获取一组固定的 22 张 PNG。在本机按长度和 SHA-256 校验，优先复用校验通过的缓存。来源看不到年报、使用名单或令牌。支持 17 种智能体和 7 个模型系列，找不到图片时保留名称与数据。浏览器预览、已下载的动效 HTML 以及视频均无需联网。要避免图片请求，取消勾选，或用 `contextstudio serve --no-auto-icons` 启动。直接调用 API 需显式传入 `autoIcons: true`。
+**自动匹配图标**　默认开启。首次生成需要图标的短片时，工作台向 cdn.jsdelivr.net、api.github.com、zcode.z.ai 和 is1-ssl.mzstatic.com 获取一组固定的 22 张 PNG。在本机按长度和 SHA-256 校验，优先复用校验通过的缓存。来源看不到年报、使用名单或令牌。自动图标覆盖 17 / 18 种工具（18 个槽位不等于 18 个采集源）和 7 / 10 个模型系列（共 23 个精确名称），找不到图片时保留名称与数据。浏览器预览、已下载的动效 HTML 以及视频均无需联网。要避免图片请求，取消勾选，或用 `contextstudio serve --no-auto-icons` 启动。直接调用 API 需显式传入 `autoIcons: true`。
 
 **替换或隐藏**　自选图标优先。「排行图标」中能单独隐藏或恢复自动匹配。离线 HTML 含本次所用的图片，分享前请检查内容和使用范围。[查看来源和授权说明](https://github.com/Harzva/ContextStudio/blob/main/docs/MOVIE-ARTWORK.md)
 
@@ -80,7 +88,7 @@ Inspect `archivesSeen`, `archivesDecoded`, `shadowedArchives` and `oversizedReco
 
 生成前请检查「显示工程短名」旁的预览。工作台默认显示最多 6 个有效短名，每个最多 48 个字符。长名称自动换行，通用目录、纯日期、路径和疑似敏感标识会被过滤。同名条目只选输入较多的一项，不把同名目录的次数相加。工作台关掉此选项后，新生成的 HTML 和视频不会嵌入工程名。此时按输入次数展示工程记录分布。如果导入的统计不完整，只展示总数。已经保存的有名版 HTML 可在「自定义短片」里隐藏名字后重新导出视频，原 HTML 本身仍然包含名字。直接调用导出 API 时，需显式传入 `includeProjects: true` 才会写入工程名。
 
-固定短语榜、主题分析默认关闭。统计已授权输入需允许原话索引并重新扫描。开启「加入编程语言榜」且有命中时，左侧显示 2018 经典语言示意，右侧显示所选年份的固定短语命中数。主题、热词与协作方向按固定词表汇总。短片不嵌入原话、源文件路径或费用。分享前请核对署名、日期、所选统计、工程名、作品图片和标题。HTML 也会包含逐日输入数及选用的图文。
+固定短语榜、主题分析在工作台默认关闭。本次本机年报可选择加入；使用持久索引时，需允许原话索引并重新扫描。开启「加入编程语言榜」且有命中时，左侧显示 2018 经典语言示意，右侧显示所选年份的固定短语命中数。主题、热词与协作方向按固定词表汇总。短片不嵌入原话、源文件路径或费用。分享前请核对署名、日期、所选统计、工程名、作品图片和标题。HTML 也会包含逐日输入数及选用的图文。
 
 推荐桌面版 Chrome 或 Edge。浏览器需支持 WebCodecs。优先导出 H.264 与 AAC 的 MP4，最高 1080 × 1920、60 帧/秒。若缺少相应编码器，将尝试 VP8 和 Opus 的 WebM。两者都不可用时仍可下载动效 HTML，换支持编码的浏览器打开。不需要安装 FFmpeg、录屏权限、外部服务或模型额度。
 

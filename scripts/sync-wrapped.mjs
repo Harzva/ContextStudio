@@ -1,5 +1,7 @@
 // Offline, reproducible update from a trusted Context Wrapped checkout.
 // Do not copy example.js, personal reports, event logs or the generator.
+// The six adapted files in local/collectors are maintained separately. Review
+// them against this revision when updating. Never overwrite them in this sync.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,8 +17,16 @@ for (const [file,bytes] of source) {
   fs.mkdirSync(path.dirname(dest),{recursive:true});
   fs.writeFileSync(dest,bytes);
 }
-fs.writeFileSync(path.join(DEFAULT_WRAPPED_DIR,'SOURCE.txt'),
-  'Context Wrapped '+version+' (MIT)\nhttps://github.com/Harzva/context-wrapped/tree/'+revision+'\n');
+fs.writeFileSync(path.join(DEFAULT_WRAPPED_DIR,'SOURCE.txt'),[
+  'Context Wrapped '+version+' (MIT)',
+  'https://github.com/Harzva/context-wrapped/tree/'+revision,
+  '',
+  'Verbatim synced files (via scripts/sync-wrapped.mjs): LICENSE, docs/*, local/index.html, local/share.js',
+  'Generated derived file (via scripts/sync-wrapped.mjs): local/movie-vocabulary.mjs (from local/insights.js)',
+  'Locally adapted files (maintained separately under MIT, see LICENSE): local/collectors/classifier.js,',
+  'local/collectors/redactor.js, local/collectors/sources/filter.js, local/collectors/sources/jsonl-agents.js,',
+  'local/collectors/sources/sqlite-agents.js, local/collectors/sources/bot-studio.js','',
+].join('\n'));
 console.log('Synced',files.length,'reader files from',version);
 
 // Only the pinned classifier, known labels and project sanitization are needed

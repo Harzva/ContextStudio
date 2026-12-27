@@ -10,16 +10,19 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
 ## 做一份自己的
 
-复制下面的提示词，发给 **Codex 或 Claude Code**。也可以先[挑一款皮肤](#六款年报预览)。
+复制下面的提示词，发给有本机文件访问能力的 **Codex 或 Claude Code**，请它代你执行。它们是执行提示词的助手，不代表采集来源只有两种。也可以先[挑一款皮肤](#六款年报预览)。
 
 ```text
-用我本机 Codex（含归档）和 Claude Code 的输入做一份 2026 AI 年报。
+用我本机自动检测到的智能体记录做一份 2026 AI 年报，无需手工导入。
 从 https://github.com/Harzva/ContextStudio 获取主分支，
 在仓库根目录用 Node.js 22.13 或更高版本运行
 node scripts/recap.mjs --local --year 2026 --theme toybox
 导出互动年报、四张分享图、三份配文和带配乐与日历音效的竖屏视频。
-原话只在本机统计。不要上传日志或代发，检查成品后告诉我保存位置。
+没有数据就说明原因，绝不虚构或套用示例。原话只在本机统计。
+不要上传日志或代发，检查成品后告诉我保存位置。
 ```
+
+默认无需导入，年报会自动检测本机 14 种来源：Codex（含归档）、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE、Antigravity CLI、OpenCode、ZCode、Hermes 和 Bot Studio。可先用 `node scripts/recap.mjs --list-sources` 只看记录位置是否存在，再用 `--sources codex,kimi,opencode` 筛选。`--metadata` 仅处理 Codex 和 Claude Code 元数据；显式 `--source "记录目录"` 只读指定的这两类会话目录，替代自动检测。没有数据绝不虚构。
 
 用近期桌面版 Chrome 或 Edge 导出图片和视频。生成带排行的短片时会自动获取一组公开图标，在本机匹配。下载完整仓库后，在命令末尾加 `--no-auto-icons` 可完全离线运行。成品保存在下载目录的新文件夹里。[运行环境和常见问题](docs/ANNUAL.md)
 
@@ -119,7 +122,7 @@ https://harzva.github.io/ContextStudio/
 <details>
 <summary>harzva 的真实案例用了哪些数据？</summary>
 
-记录覆盖 2026 年 6 月 12 日至 12 月 26 日，共 111 个活跃日。原生采集支持 Codex 和 Claude Code。案例还导入了 Context Wrapped 的其他 11 种工具汇总，并选用了自己的作品图。2018 年的语言榜是趣味示意，2026 年按命中短语的输入条数排名。共 852 条短指令命中「继续」。
+记录覆盖 2026 年 6 月 12 日至 12 月 26 日，共 111 个活跃日。这是历史合并示例，保留原数据口径：当时使用 Codex 和 Claude Code 记录，并导入 Context Wrapped 的其他 11 种工具汇总，选用了自己的作品图。案例的 13 种工具不代表当前采集范围。2018 年的语言榜是趣味示意，2026 年按命中短语的输入条数排名。共 852 条短指令命中「继续」。
 
 </details>
 
@@ -127,11 +130,11 @@ https://harzva.github.io/ContextStudio/
 
 **A local-first AI context workspace.** Recover, search and reuse AI session context without uploading raw logs.
 
-ContextStudio 0.2.0-alpha.10 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.10) includes the workbench.
+ContextStudio 0.2.0-alpha.11 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.11) includes the workbench.
 
 ## Features
 
-- Separate directory grants for Codex, Codex archives and Claude Code. Scans start with metadata only.
+- Persistent search: separate directory grants for Codex, Codex archives and Claude Code. Index scans start with metadata only.
 - Native streaming reads for `.jsonl` and `.jsonl.zst`, including records larger than 32 MiB. The kernel includes the Zstandard decoder.
 - Opt-in human-prompt text, SQLite FTS5, CJK lexical search and compound identifiers.
 - Durable incremental scan projection, cache cursor recovery and review history.
@@ -148,31 +151,33 @@ ContextStudio 0.2.0-alpha.10 is a portable CLI and loopback web workbench built 
 
 Requires Node.js 22.13+. [Back up existing state before upgrading](docs/RELEASE.md#upgrade-and-rollback). Install the CLI, SDK and matching native tarball together from a verified release directory. This example uses Apple Silicon.
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.10.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.11.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
     npx --offline --no-install contextstudio --help
     npx --offline --no-install contextstudio serve
 
 Match your own authorized images by exact product name or select one row at a time. Unmatched rows keep the product name and data. The workbench can remember chosen artwork on this device when you opt in. The [artwork inventory](docs/MOVIE-ARTWORK.md) explains why third-party product logos are excluded and how to use your own images.
 
-Open the private localhost URL. Grant a specific log directory and select whether human prompts may be indexed. Nothing is scanned automatically.
+Open the private localhost URL. Grant a specific log directory and select whether human prompts may be indexed. The persistent search index scans only after authorization; the annual report has a separate, user-triggered local scan.
 
 See [Context protocol](docs/CONTEXT-PROTOCOL.md), [Bot Studio coordination](docs/BOTSTUDIO-HANDOFF.md), [CLI guide](packages/cli/README.md), [architecture](docs/ARCHITECTURE.md), [release gates](docs/RELEASE.md), [integration candidates](extensions/README.md) and [roadmap](docs/ROADMAP.md).
 
 ## 中文
 
-ContextStudio 是本地优先的 AI 上下文工作区，将授权会话组织为可检索、可追溯、可撤销的上下文资产。初次使用先授权日志目录；元数据和原话权限分开。Context Pack 用于跨工具交接，导出前仍须人工检查。扫描支持 Codex 和 Claude 的 `.jsonl` 与 `.jsonl.zst`，无需手动解压。要统计已归档的 Codex 会话，请单独授权归档目录并扫描。外部数据通过授权 Context 协议接入。新增混合检索、关系图与知识候选审核。Bot Studio 宿主联调仍待其并行升级完成。
+ContextStudio 是本地优先的 AI 上下文工作区，将授权会话组织为可检索、可追溯、可撤销的上下文资产。使用持久搜索索引时先授权日志目录；元数据和原话权限分开。Context Pack 用于跨工具交接，导出前仍须人工检查。持久搜索索引的扫描支持 Codex 和 Claude Code 的 `.jsonl` 与 `.jsonl.zst`，无需手动解压。要将 Codex 归档加入持久索引，请单独授权归档目录并扫描。外部数据通过授权 Context 协议接入。新增混合检索、关系图与知识候选审核。Bot Studio 宿主联调仍待其并行升级完成。
 
 ### 生成自己的年度视频
 
-打开「统计与工程」，选择年份，点「一键生成视频」。默认的年度精选会把智能体搭档、代表工程、活跃时段和会响的日历剪成带配乐的竖屏短片。可以不选图片和场景。
+打开「统计与工程」，点「扫描本机并生成年报」汇总 14 种来源，再选择年份，点「一键生成视频」。这次汇总无需先建持久索引；长期搜索和原话索引仍需另行授权。默认的年度精选会把智能体搭档、代表工程、活跃时段和会响的日历剪成带配乐的竖屏短片。可以不选图片和场景。
 
 打开「自定义短片」可切换完整或精简版。选择「自选」才会展开场景列表。可选 1–6 张作品图、改标题和顺序，也可单独允许短语榜或主题分析。如需替换或隐藏某个图标，展开「排行图标」。自选图片优先，可在本机记住。工作台预先显示最多六个工程短名。关闭「显示工程短名」后只显示工程分布，生成的 HTML 和视频都不含工程名。互动 HTML 也能离线调整剪辑。详见[生成指南](packages/cli/README.md#一键生成年度短片)。
 
 工作台默认开启「自动匹配图标」。首次需要图片时获取固定图集，之后优先读缓存。图标来源看不到你的对话、使用名单或统计。没有匹配图标时仍会点亮名称并统计次数。可取消勾选，或在命令后加 `--no-auto-icons`。[查看图标来源、覆盖范围与分享说明](docs/MOVIE-ARTWORK.md)
 
-原生采集支持 Codex 和 Claude Code。需要更多智能体时，可从「自定义短片」导入 Context Wrapped 单年汇总 JSON 或年报 HTML，使用其中已有的统计。每部短片只使用一份汇总，避免重复计数。分享前请检查署名、作品、逐日活动和主动选择的分析。
+年报默认自动检测本机多工具记录，无需另外安装 Context Wrapped 或手工导入。旧版 Context Wrapped 单年汇总 JSON 和年报 HTML 的导入仅为兼容；每部短片只使用一份汇总，不与本次采集相加。短片可识别的 18 个工具槽位（其中 17 种支持自动匹配图标）不等于 18 个采集源。分享前请检查署名、作品、逐日活动和主动选择的分析。
 
 ## Development
+
+[Context Wrapped](https://github.com/Harzva/context-wrapped) 是独立的 MIT 项目。Studio 内置其 v2.4.0 阅读器、六款皮肤、分析和经适配的多来源采集器，无需另外安装或手工导入。
 
 The Studio reader embeds a pinned, MIT-licensed Context Wrapped release. Regenerate the allowlisted reader files with `node scripts/sync-wrapped.mjs PATH_TO_CONTEXT_WRAPPED` from a checkout containing the pinned commit. Review the dictionary and classification tests when changing the pinned revision. Do not vendor examples, personal exports or source logs.
 

@@ -25,7 +25,7 @@ const DOMAIN_RULES = [
   ['media-video-tts', /\b(?:tts|doubao|voice|audio|video|remotion|ffmpeg|whisper|subtitle|subtitles|caption|sfx|youtube|bilibili|wemedia|render|mp4|wav|prores|chladni|lip-?sync)\b/i],
   ['ui-web', /\b(?:ui|ux|css|html|svg|canvas|tailwind|react|vue|svelte|shadcn|dark\s*mode|layout|viewport|responsive|aria|wcag|a11y|accessibility|frontend|dom|browser|playwright|button|modal|sidebar|font|typography|contrast)\b/i],
   ['testing', /\b(?:test|tests|unit\s*test|integration\s*test|e2e|assert|assertion|assertions|fixture|mock|stub|coverage|regression|flake|flaky|tdd|spec|node:test|jest|vitest|pytest)\b/i],
-  ['infra-builds', /\b(?:build|builds|infra|docker|kubernetes|k8s|ci\/cd|github\s*actions|deploy|deployment|sqlite|database|migration|port|server|daemon|ssh|colab|gpu|cuda|nas|disk|sandisk|device-doctor|npm|cargo|rust|compile|wal)\b/i],
+  ['infra-builds', /\b(?:build|builds|infra|docker|kubernetes|k8s|ci\/cd|github\s*actions|deploy|deployment|sqlite|database|migration|port|server|daemon|ssh|colab|gpu|cuda|nas|disk|device-doctor|npm|cargo|rust|compile|wal)\b/i],
   ['workflow', /\b(?:workflow|process|sop|pipeline|checklist|handoff|protocol|review|approve|approval|triage|routing|orchestrat|swarm|subagent|policy|convention|rule|directive|guideline)\b/i],
 ];
 

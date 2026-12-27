@@ -3,7 +3,8 @@ import {parseArgs} from 'node:util';
 import {homedir,tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {mkdir,mkdtemp,realpath,rm,writeFile} from 'node:fs/promises';
-import {Studio,candidateSources} from '../packages/cli/lib/studio.mjs';
+import {Studio} from '../packages/cli/lib/studio.mjs';
+import {collectLocalYears,listAnnualSources,localReport} from '../packages/cli/lib/local-annual.mjs';
 import {buildMovieData,generateMovie} from '../packages/cli/lib/annual-movie.mjs';
 import {buildWrappedReport,ALLOWED_THEME_IDS} from '../packages/cli/lib/wrapped-bridge.mjs';
 import {shareCards,shareCardSvg} from './recap/cards.mjs';
@@ -15,51 +16,81 @@ import {socialCopy,storyHtml} from './recap/story.mjs';
 const help = [
   'ContextStudio · 我的 AI 年报',
   'node scripts/recap.mjs --local --year 2026 --theme toybox',
-  '  --local        本次在临时工作区本地索引 Codex、归档和 Claude Code 的输入，用于逐日统计和固定短语榜。',
-  '  --source DIR   只处理指定记录目录，可重复。替代 --local 的目录范围。',
-  '  --metadata     只统计元数据。跨年缺少逐条时间的输入会跳过，不统计短语。',
+  '  --local        自动汇总本机可用的智能体记录，按输入时间分年。无需导入。',
+  '  --list-sources  仅查看支持的工具和记录位置是否存在，不读会话正文。',
+  '  --sources IDS  搭配 --local 或 --list-sources，例如 --sources codex,kimi,opencode。',
+  '  --source DIR   只处理指定的 Codex 或 Claude Code 记录目录。可重复，替代自动发现。',
+  '  --metadata     仅 Codex 与 Claude Code 的元数据。跨年缺少逐条时间的输入会跳过，不统计短语。',
   '  --theme ID     HTML 皮肤 '+ALLOWED_THEME_IDS.join(', '),
   '  --format MODE  all（默认）、images、copy、motion、report',
   '  --name NAME    自选署名，默认不使用系统用户名。',
   '  --hide-projects  隐藏年报和短片中的工程名。',
   '  --no-auto-icons  不获取或使用自动匹配图标。默认生成视频时从公开来源获取固定图集并在本机匹配。',
   '  --out DIR      在此目录中新建独立输出文件夹，默认为下载目录。',
-  '  --offline ZIP  使用指定的 v0.2.0-alpha.9 内核来源包，并关闭自动图标。',
+  '  --offline ZIP  使用指定的 v0.2.0-alpha.11 内核来源包，并关闭自动图标。',
 ].join('\n');
 
 let stage='检查参数';
 async function main(){
   const {values:v}=parseArgs({options:{
-    local:{type:'boolean'},source:{type:'string',multiple:true},offline:{type:'string'},
+    local:{type:'boolean'},'list-sources':{type:'boolean'},sources:{type:'string'},source:{type:'string',multiple:true},offline:{type:'string'},
     year:{type:'string'},theme:{type:'string',default:'toybox'},format:{type:'string',default:'all'},
     name:{type:'string'},'hide-projects':{type:'boolean'},metadata:{type:'boolean'},
     'no-auto-icons':{type:'boolean'},out:{type:'string'},help:{type:'boolean',short:'h'}
   }});
-  if(v.help || !(v.local||v.source?.length)){console.log(help);return;}
+  if(v.help){console.log(help);return;}
+  if(v.source && (v.local || v.sources!==undefined || v['list-sources'])) throw Error('Incompatible sources');
+  const scope={sources:v.sources,metadata:!!v.metadata};
+  if(v['list-sources']){
+    for(const row of listAnnualSources(scope)) console.log(row.id+' · '+row.name+' · '+(row.available?'发现记录位置':'未发现记录位置'));
+    return;
+  }
+  if(!v.local && !v.source?.length){
+    if(v.sources!==undefined)throw Error('Expected --local');
+    console.log(help);return;
+  }
   const year=Number(v.year||new Date().getFullYear());
   if(!Number.isInteger(year)||year<2000||year>2099 || !ALLOWED_THEME_IDS.includes(v.theme) ||
     !['images','motion','copy','report','all'].includes(v.format)) throw Error('Invalid options');
   const want=key=>v.format==='all'||v.format===key;
   const content=!v.metadata;
   const includeProjects=!v['hide-projects'];
-  stage='查找会话目录';
-  const roots=[...new Set(v.source?.length ?
-    await Promise.all(v.source.map(path=>realpath(resolve(path)))) :
-    (await candidateSources()).map(s=>s.path))];
-  if(!roots.length){console.error('本机未找到 Codex 或 Claude Code 记录。可以用 --source 指定会话目录。');process.exitCode=2;return;}
+  stage='检查记录范围，请用 --list-sources 查看可用名称';
+  const roots=v.source ? [...new Set(await Promise.all(v.source.map(p=>realpath(resolve(p)))))] : null;
   const temp=await mkdtemp(join(tmpdir(),'contextstudio-annual-'));
   try {
-    stage='载入核验过的本机采集器，请检查平台、tar、unzip 和官方离线包是否完整';
-    const kernel=await kernelFor(temp,v.offline);
-    // Index in an isolated, throwaway home. Never open the normal Studio home.
-    const home=join(temp,'index');
-    const studio=new Studio({home,kernel});
-    stage='读取本机记录，请检查目录是否可读';
-    for(const root of roots) await studio.add(root,{content});
-    console.log('正在统计 '+roots.length+' 个目录，记录留在本机。');
-    await studio.scan();
-    const source=await studio.report({year,annual:true,includeCommands:content});
-    await rm(home,{recursive:true,force:true,maxRetries:4});
+    let source;
+    if(roots){
+      // Explicit directories are a hard boundary. Do not auto-discover any
+      // other account, application or database when --source is present.
+      stage='载入本机采集器';
+      const home=join(temp,'index');
+      const studio=new Studio({home,kernel:await kernelFor(temp,v.offline)});
+      stage='读取指定目录';
+      for(const root of roots) await studio.add(root,{content});
+      await studio.scan();
+      source=await studio.report({year,annual:true,includeCommands:content});
+      await rm(home,{recursive:true,force:true,maxRetries:4});
+    }else{
+      const found=listAnnualSources(scope).filter(r=>r.available);
+      if(!found.length){
+        console.error('未找到可读取的记录位置。运行 --list-sources 查看支持的工具。');
+        process.exitCode=2;return;
+      }
+      const needsKernel=found.some(row=>row.id==='codex'||row.id==='claude');
+      stage='载入核验过的本机采集器，请检查平台和离线包';
+      const kernel=needsKernel || v.offline ? await kernelFor(temp,v.offline) : undefined;
+      stage='统计本机记录';
+      const scan=await collectLocalYears({...scope,getKernel:()=>kernel,
+        onProgress:name=>console.log('正在本机统计 '+name+'…')});
+      source=localReport(scan,year);
+      for(const row of scan.coverage){
+        if(row.warnings) console.warn(row.name+' 部分记录未能读取，请检查本机文件权限或版本。');
+        if(row.undated) console.warn(row.name+' 有 '+row.undated+' 条输入无法确定年份，已跳过。');
+      }
+      if(source.sources.length) console.log(year+' 年 · '+source.sources.length+' 种智能体 · '+
+        source.sources.map(row=>row.source+' '+row.userInputs).join('，'));
+    }
     if(!source.sessions?.userInputs){
       console.error(year+' 年没有可统计的输入。请检查年份和目录，未使用示例数据。');
       process.exitCode=2;return;

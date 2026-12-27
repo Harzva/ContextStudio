@@ -1,2 +1,8 @@
 Context Wrapped v2.4.0 (MIT)
 https://github.com/Harzva/context-wrapped/tree/9ed44f5073af8590d1208999ba0fce3861a0e1fd
+
+Verbatim synced files (via scripts/sync-wrapped.mjs): LICENSE, docs/*, local/index.html, local/share.js
+Generated derived file (via scripts/sync-wrapped.mjs): local/movie-vocabulary.mjs (from local/insights.js)
+Locally adapted files (maintained separately under MIT, see LICENSE): local/collectors/classifier.js,
+local/collectors/redactor.js, local/collectors/sources/filter.js, local/collectors/sources/jsonl-agents.js,
+local/collectors/sources/sqlite-agents.js, local/collectors/sources/bot-studio.js

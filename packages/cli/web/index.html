@@ -21,7 +21,7 @@
       <button type="button" data-page="memory">记忆</button>
       <button type="button" data-page="pack">Context Pack</button>
     </nav>
-    <p class="sidebar-footer">本地工作区 · Alpha 10</p>
+    <p class="sidebar-footer">本地工作区 · Alpha 11</p>
   </aside>
 
   <main>
@@ -168,7 +168,7 @@
 
     <section id="sources" hidden>
       <h2>连接日志目录</h2>
-      <p>支持 .jsonl 和 .jsonl.zst。选择目录不会自动扫描。会话和归档目录需分别授权，索引原话需另行勾选。</p>
+      <p>此处为 Codex 和 Claude Code 的长期搜索索引，支持 .jsonl 和 .jsonl.zst。只想做年报？在「统计与工程」直接扫描 14 种智能体，无需在这里添加目录。</p>
       <div id="candidates"></div>
       <form id="grant">
         <label for="root">绝对目录</label>
@@ -273,6 +273,13 @@
           <span id="wrappedScopeTag" class="wrapped-scope-tag">仅元数据 · 本机统计</span>
         </div>
 
+        <div class="annual-local">
+          <div class="annual-source-actions">
+            <button id="annualScan" type="button" aria-describedby="annualNote">扫描本机并生成年报</button>
+            <button id="annualClear" type="button" hidden>返回已授权索引</button>
+          </div>
+          <p id="annualNote" class="muted" role="status">自动查找 14 种智能体的本机输入。只做本次统计，不写入搜索索引。</p>
+        </div>
         <form id="wrappedForm" class="wrapped-controls">
           <div class="wrapped-field wrapped-year">
             <label for="wrappedYear">报告年份</label>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.11
+
+- Generate a yearbook directly from up to 14 local tool profiles. The GitHub command, installed CLI and workbench share the same readers. An older Context Wrapped export remains optional.
+- Keep Codex archives and Claude Code on the 0.1.1 kernel. Adapt the other readers from MIT-licensed Context Wrapped v2.4.0. Prefer dated human turns, skip ambiguous years and keep one vote per input for each phrase.
+- Inspect available tools with `--list-sources` or narrow the one-shot scan with `--sources`. The workbench can switch years, preview the report, generate a video and clear the temporary results without adding a search grant.
+- Keep local history out of exports. Use the existing project-name visibility controls and review your files before sharing. The long-term index and native SDK are unchanged.
+
 ## 0.2.0-alpha.10
 
 - Match agent and model artwork automatically when exporting a movie in the workbench or with the GitHub yearbook command. No separate helper, installation or image import is needed.
