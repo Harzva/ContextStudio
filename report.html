@@ -2861,21 +2861,21 @@ body[data-skin="toybox"] .skin-choices button[aria-pressed="true"],
       <p class="section-index">CONTEXT WRAPPED <span>／</span> LOCAL</p>
       <h2 id="make-title">你的年报，交给自己的智能体。</h2>
       <p>把下面的话交给本机的 Codex 或 Claude Code。切换皮肤，命令会一起更新。</p>
-      <blockquote id="agent-request">请用我本机 Codex（含归档）和 Claude Code 的输入生成 2026 年度报告。下载 https://github.com/Harzva/ContextStudio 主分支，在仓库根目录用 Node.js 22.13+ 运行
+      <blockquote id="agent-request">自动汇总本机各智能体的真实输入，无需手动导入，生成 2026 年度报告。下载 https://github.com/Harzva/ContextStudio 主分支，在仓库根目录用 Node.js 22.13+ 运行
 node scripts/recap.mjs --local --year 2026 --theme toybox
 只在本机统计我的原话，不上传会话。交付互动年报、四张分享图、文案和带声音的竖屏视频，检查后告诉我保存位置。</blockquote>
       <div class="hero-actions">
         <button class="button-primary" type="button" data-copy="agent">复制给我的智能体 <span aria-hidden="true">↗</span></button>
         <a class="text-button" href="https://github.com/Harzva/ContextStudio#readme" target="_blank" rel="noreferrer">查看生成指南 ↗</a>
       </div>
-      <div class="hero-tools" aria-label="本机采集"><span>Codex</span><span>Claude Code</span></div>
+      <div class="hero-tools" aria-label="本机采集"><span>支持 14 种智能体</span><span>自动识别本机记录</span></div>
     </section>
   </main>
   <footer class="site-footer page-width">
     <a href="./">ContextStudio · Context Wrapped</a>
     <div class="footer-links">
       <a href="https://github.com/Harzva/ContextStudio" rel="noreferrer" target="_blank">GitHub ↗</a>
-      <a href="https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.10" rel="noreferrer">下载离线包 ↗</a>
+      <a href="https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.11" rel="noreferrer">下载离线包 ↗</a>
       <a href="#top">回到顶部 ↑</a>
     </div>
   </footer>
@@ -23654,5 +23654,28 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
   }
 })();
 </script>
+<!-- Context Wrapped v2.4.0 (https://github.com/Harzva/context-wrapped)
+MIT License
+
+Copyright (c) 2026 Context Wrapped Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 </body>
 </html>

@@ -27,12 +27,13 @@ function promptFor(kind,theme=picked[0]){
   }[kind];
   const flag=kind==='all'?'':' --format '+kind;
   return [
-    '用我本机 Codex（含归档）和 Claude Code 的输入做一份 2026 AI 年报。',
+    "用我本机自动检测到的智能体记录做一份 2026 AI 年报，无需手工导入。",
     '从 https://github.com/Harzva/ContextStudio 获取主分支，',
     '在仓库根目录用 Node.js 22.13 或更高版本运行',
     'node scripts/recap.mjs --local --year 2026 --theme '+theme+flag,
     task,
-    '原话只在本机统计。不要上传日志或代发，检查成品后告诉我保存位置。'
+    "没有数据就说明原因，绝不虚构或套用示例。原话只在本机统计。",
+    "不要上传日志或代发，检查成品后告诉我保存位置。"
   ].join('\n');
 }
 function showText(value,title,fallback=false){
