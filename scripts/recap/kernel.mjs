@@ -30,7 +30,16 @@ export async function kernelFor(dir, offline) {
   const windows = process.platform === 'win32';
   const tar = windows ? join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
   if (windows) await run(tar, ['-xf',zip,...tgz],opts);
-  else await run('unzip', ['-q',zip,...tgz],opts);
+  else {
+    const args = ['-q',zip,...tgz];
+    try { await run('unzip',args,opts); }
+    catch (error) {
+      // Some NAS distributions provide unzip only as a BusyBox applet.
+      // An actual extraction error must still fail instead of changing tools.
+      if (process.platform !== 'linux' || error.code !== 'ENOENT') throw error;
+      await run('busybox',['unzip',...args],opts);
+    }
+  }
   for (const [i,name] of names.entries()) {
     const dest = join(dir, 'node_modules', name);
     await mkdir(dest,{recursive:true,mode:0o700});

@@ -9,6 +9,7 @@ import {buildWrappedReport,ALLOWED_THEME_IDS} from '../packages/cli/lib/wrapped-
 import {shareCards,shareCardSvg} from './recap/cards.mjs';
 import {kernelFor} from './recap/kernel.mjs';
 import {render} from './recap/render.mjs';
+import {addMp4} from './recap/mp4.mjs';
 import {socialCopy,storyHtml} from './recap/story.mjs';
 
 const help = [
@@ -96,6 +97,12 @@ async function main(){
       stage='本机浏览器导出';
       console.log('正在本机导出，请保持终端打开。');
       const ok=await render({movie,cards,dir:temp,out}).catch(()=>false);
+      if(ok && movie){
+        stage='检查有声视频';
+        const exported=await addMp4(out,temp);
+        if(exported==='converted') console.log('已用本机 FFmpeg 另存有声 MP4，并保留原始 WebM。');
+        if(exported==='webm') console.log('已生成有声 WebM。若需 MP4，可用支持 H.264 和 AAC 的浏览器或带 libx264 和 AAC 的 FFmpeg。');
+      }
       if(!ok) {
         console.warn('浏览器导出未完成。'+(movie?'用桌面 Chrome 或 Edge 打开 motion.html 并点「导出有声视频」。':'')+
           (Object.keys(cards).length?'已保留 SVG 图片。':'')+'也可设置 CONTEXTSTUDIO_CHROME 后重试。');

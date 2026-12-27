@@ -8,7 +8,7 @@
 node scripts/recap.mjs --local --year 2026 --theme toybox
 ```
 
-需要 Node.js 22.13+。macOS 和 Linux 要有 `tar` 和 `unzip`，Windows x64 用系统的 `tar.exe`。支持 Apple 芯片和 Intel Mac、Linux arm64 和 x64、Windows x64。年报命令不需要先运行 npm install，也不用单独下载 Release。
+需要 Node.js 22.13+。macOS 和 Linux 使用 `tar` 和 `unzip`。精简 Linux 和 NAS 也可以使用 BusyBox 提供的 `unzip`。Windows x64 自动使用系统自带的 `tar.exe`。支持 Apple 芯片和 Intel Mac、Linux arm64 和 x64、Windows x64。年报命令不需要先运行 npm install，也不用单独下载 Release。
 
 ## 在哪里看成品
 
@@ -21,7 +21,13 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 | `--format copy` | `captions.txt` | 朋友圈、短视频和私聊三版文案 |
 | `--format motion` | `motion.html` 和 `annual.mp4` 或 `annual.webm` | 离线重剪或直接分享视频 |
 
-不加 `--format` 会全部生成。要输出 PNG 和视频，使用近期桌面版 Chrome 或 Edge。生成器使用独立临时配置，不连接日常浏览器。找不到浏览器时可以设置 `CONTEXTSTUDIO_CHROME` 指向浏览器的可执行文件，或用桌面浏览器打开已保存的 `motion.html` 后点「导出有声视频」。编码能力取决于浏览器和设备。
+不加 `--format` 会全部生成。要输出 PNG 和视频，使用近期桌面版 Chrome 或 Edge。生成器使用独立临时配置，不连接日常浏览器。找不到浏览器时可以设置 `CONTEXTSTUDIO_CHROME` 指向浏览器的可执行文件，或用桌面浏览器打开已保存的 `motion.html` 后点「导出有声视频」。编码能力取决于浏览器和设备。浏览器只能导出 WebM 时，生成器会保留 WebM，并尝试用系统搜索路径中的 FFmpeg 额外生成 H.264 与 AAC 双声道的 MP4。FFmpeg 需支持 libx264 和 AAC，缺少它也能保存浏览器原片。
+
+### Linux 与 NAS
+
+普通 Linux 电脑就能运行，无需 NAS。使用无桌面的 Linux 时，可将 `CONTEXTSTUDIO_CHROME` 设为可执行的 Chrome 或 Chromium 路径。需要正常的浏览器沙箱、中文字体和图形运行库。用普通账户运行。运行环境只提供 Node.js 和解压工具时，先生成互动年报、文案、SVG 和 `motion.html`，再用桌面浏览器打开短片导出。浏览器未能自动导出时，命令会提示并返回退出码 3。
+
+在另一台电脑或 NAS 上运行时，`--local` 只检查当前设备的记录。需要使用已复制的记录时改用 `--source` 指定会话目录。
 
 ## 换一款皮肤
 

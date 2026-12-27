@@ -90,3 +90,22 @@ test('standalone command uses the pinned local kernel, respects year and hidden 
   assert.equal(run(...cmd,'--year','2024','--format','copy').status,2);
   assert.equal((await readdir(out)).length,2);
 });
+test('MP4 fallback leaves browser output intact when no encoder is installed', async t=>{
+  const root=await scratch(t);
+  const output=join(root,'output');
+  await mkdir(output);
+  const {addMp4}=await import('../scripts/recap/mp4.mjs');
+  await writeFile(join(output,'annual.mp4'),'existing');
+  assert.equal(await addMp4(output,root),'native');
+  await writeFile(join(output,'annual.webm'),'browser original');
+  const script=[
+    "import {addMp4} from './scripts/recap/mp4.mjs';",
+    "console.log(await addMp4(process.argv[1],process.argv[2]));",
+  ].join('\n');
+  const proc=spawnSync(process.execPath,['--input-type=module','-e',script,output,root],
+    {cwd,encoding:'utf8',env:{...process.env,PATH:root},timeout:15000,windowsHide:true});
+  assert.equal(proc.status,0,proc.stderr);
+  assert.equal(proc.stdout.trim(),'webm');
+  assert.equal(await readFile(join(output,'annual.webm'),'utf8'),'browser original');
+  assert.equal(await readFile(join(output,'annual.mp4'),'utf8'),'existing');
+});
