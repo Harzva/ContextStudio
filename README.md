@@ -1,14 +1,16 @@
 # ContextStudio
 
-**harzva 的 2026 年度编程语言是「继续」。** 跟 13 种智能体聊了 2,917 场，11,350 条输入里，有 852 条短指令命中了这两个字。
+**harzva 的 2026 AI 年报** · 13 种智能体，2,917 场对话，11,350 条输入。
 
-[▶ 看 45 秒有声短片](https://harzva.github.io/ContextStudio/#video) · [读互动年报](https://harzva.github.io/ContextStudio/report.html?theme=toybox) · [搜索六款皮肤](https://harzva.github.io/ContextStudio/#skins) · [下载 MP4](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)
+https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
-<a href="https://harzva.github.io/ContextStudio/#video"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/media/tour.jpg"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/media/tour.webp" alt="harzva 的真实年报短片预览，点击播放有声版。第 24 秒，听听日历的声音。" width="100%"></picture></a>
+**点一下喇叭，听第 24 秒的日历。**
+
+[读互动年报](https://harzva.github.io/ContextStudio/report.html?theme=toybox) · [看竖屏版](https://harzva.github.io/ContextStudio/#video) · [下载竖屏 MP4](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)
 
 ## 做一份自己的
 
-点下面代码块右上角的复制按钮，发给你电脑上的 **Codex 或 Claude Code**。也可以在[演示页](https://harzva.github.io/ContextStudio/)选一款皮肤再复制。
+复制下面的提示词，发给 **Codex 或 Claude Code**。也可以先[挑一款皮肤](#六款年报预览)。
 
 ```text
 用我本机 Codex（含归档）和 Claude Code 的输入做一份 2026 AI 年报。
@@ -19,15 +21,107 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 原话只在本机统计。不要上传日志或代发，检查成品后告诉我保存位置。
 ```
 
-拿到完整仓库后即可离线运行。成品放进下载目录下的新文件夹。用近期桌面版 Chrome 或 Edge 自动导出视频。[运行环境和常见问题](docs/ANNUAL.md)
+下载完整仓库后可以离线运行。用近期桌面版 Chrome 或 Edge 导出图片和视频。成品保存在下载目录的新文件夹里。[运行环境和常见问题](docs/ANNUAL.md)
 
-| 想分享什么 | 先看 harzva 的作品 | 只生成这一种 |
-| --- | --- | --- |
-| 图片 | [海报、方图、横版封面、年历](https://harzva.github.io/ContextStudio/#images)，可直接拿去剪辑 | `--format images` |
-| 文案 | [朋友圈、短视频、发给朋友](https://harzva.github.io/ContextStudio/#copy) | `--format copy` |
-| Vibe Motion | [有声短片与分镜](https://harzva.github.io/ContextStudio/#motion) · [组件与提示词](docs/ANNUAL.md#motion) | `--format motion` |
+<details>
+<summary>只想生成图片、文案或视频？</summary>
 
-案例使用 harzva 在 2026 年 6 月 12 日至 12 月 26 日的真实统计，包括从 Context Wrapped 导入的多智能体汇总和自选作品。原生采集支持 Codex 和 Claude Code。2018 年的语言榜是趣味示意，2026 年按命中短语的输入条数排名。
+在命令末尾加一个选项即可。默认会全部生成。
+
+- 图片用 `--format images`
+- 文案用 `--format copy`
+- 视频用 `--format motion`
+- 互动年报用 `--format report`
+
+</details>
+
+## 四张分享图
+
+点图查看原尺寸。把海报、年历、方图和横版封面导入剪映，就能自己剪一版。
+
+<p align="center">
+  <a href="https://harzva.github.io/ContextStudio/art/poster-9x16.png"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/art/poster-9x16.png" width="40%" alt="9∶16 竖版海报，点击查看原图" title="9∶16 竖版海报"></a>
+  <a href="https://harzva.github.io/ContextStudio/art/calendar-4x5.png"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/art/calendar-4x5.png" width="57%" alt="4∶5 活跃年历，点击查看原图" title="4∶5 活跃年历"></a><br>
+  <a href="https://harzva.github.io/ContextStudio/art/card-1x1.png"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/art/card-1x1.png" width="35%" alt="1∶1 方图，点击查看原图" title="1∶1 方图"></a>
+  <a href="https://harzva.github.io/ContextStudio/art/banner-16x9.png"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/art/banner-16x9.png" width="62%" alt="16∶9 横版封面，点击查看原图" title="16∶9 横版封面"></a>
+</p>
+
+[下载四张 PNG](https://harzva.github.io/ContextStudio/art/harzva-images.zip) · [复制做图提示词](https://harzva.github.io/ContextStudio/#images)
+
+## 三段分享文案
+
+**发朋友圈**
+
+```text
+跟 AI 聊了 2,917 场。
+我一直以为我最常说的是「帮我」，
+结果它连前三都没进。
+
+「继续」「看看」「再就是」。
+连起来读一遍，
+熟悉我的人应该已经听到我的声音了。😂
+```
+
+**配短视频**
+
+```text
+我最常用的编程语言，只有两个字。
+
+第 24 秒记得开声音。
+日历每亮一天就响一下，
+11 月居然响满了 30 天。
+第 39 秒揭晓我的年度口头禅。
+
+#AI年度报告 #VibeCoding
+#ContextStudio
+```
+
+**发给朋友**
+
+```text
+我用 ContextStudio 做了份 AI 年报。
+你也跑一次呗，
+别发聊天记录，回我一个第一名就行。
+看看咱俩谁更爱说「继续」😂
+
+https://harzva.github.io/ContextStudio/
+```
+
+[用自己的数据写三版配文](https://harzva.github.io/ContextStudio/#copy)
+
+## Vibe Motion 分镜
+
+<a href="https://harzva.github.io/ContextStudio/#video"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/media/tour.jpg"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/media/tour.webp" alt="harzva 的真实年报短片预览，点击播放有声版。第 24 秒，听听日历的声音。" width="100%"></picture></a>
+
+智能体排行、代表工程、作品相册、会响的日历、年度短语榜。默认自动剪辑，打开 `motion.html` 也能自己选场景和图片。
+
+[看有声分镜](https://harzva.github.io/ContextStudio/#motion) · [视频提示词与组件](docs/ANNUAL.md#motion)
+
+## 六款年报预览
+
+点封面打开互动年报。去[皮肤广场](https://harzva.github.io/ContextStudio/#skins)搜「水墨」或「夜空」，选好后可以直接复制对应的提示词。
+
+<table>
+<tr>
+  <td width="50%" align="center"><a href="https://harzva.github.io/ContextStudio/report.html?theme=toybox"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/skins/toybox.webp" width="100%" alt="漫游手账年报首页"><br><b>漫游手账</b></a></td>
+  <td width="50%" align="center"><a href="https://harzva.github.io/ContextStudio/report.html?theme=celadon"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/skins/celadon.webp" width="100%" alt="东方青绿年报首页"><br><b>东方青绿</b></a></td>
+</tr>
+<tr>
+  <td width="50%" align="center"><a href="https://harzva.github.io/ContextStudio/report.html?theme=aurora"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/skins/aurora.webp" width="100%" alt="极光年轮年报首页"><br><b>极光年轮</b></a></td>
+  <td width="50%" align="center"><a href="https://harzva.github.io/ContextStudio/report.html?theme=dusk"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/skins/dusk.webp" width="100%" alt="暮色云海年报首页"><br><b>暮色云海</b></a></td>
+</tr>
+<tr>
+  <td width="50%" align="center"><a href="https://harzva.github.io/ContextStudio/report.html?theme=swiss"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/skins/swiss.webp" width="100%" alt="瑞士撞色年报首页"><br><b>瑞士撞色</b></a></td>
+  <td width="50%" align="center"><a href="https://harzva.github.io/ContextStudio/report.html?theme=paper"><img src="https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/skins/paper.webp" width="100%" alt="纸艺 Bento年报首页"><br><b>纸艺 Bento</b></a></td>
+</tr>
+</table>
+
+<details>
+<summary>harzva 的真实案例用了哪些数据？</summary>
+
+记录覆盖 2026 年 6 月 12 日至 12 月 26 日，共 111 个活跃日。原生采集支持 Codex 和 Claude Code。案例还导入了 Context Wrapped 的其他 11 种工具汇总，并选用了自己的作品图。2018 年的语言榜是趣味示意，2026 年按命中短语的输入条数排名。共 852 条短指令命中「继续」。
+
+</details>
 
 ## ContextStudio · 续境
 

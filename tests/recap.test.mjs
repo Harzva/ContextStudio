@@ -37,6 +37,29 @@ test('GitHub prompt, theme choices and local command remain in sync',async()=>{
   assert.equal(run('--local','--theme','unknown').status,1);
 });
 
+test('GitHub previews the video, linked artwork, copyable captions and each themed report',async()=>{
+  const readme=(await text('README.md')).replaceAll('\r\n','\n');
+  // GitHub expands a standalone attachment URL into its own native player.
+  const intro=readme.split('\n## ')[0];
+  assert.match(intro,/\n\nhttps:\/\/github\.com\/user-attachments\/assets\/[a-f0-9-]{36}\n\n/);
+  assert.doesNotMatch(readme,/private-user-images\.githubusercontent\.com|[?&](?:jwt|x-amz-signature)=/i);
+  const site='https://harzva.github.io/ContextStudio/';
+  const raw='https://raw.githubusercontent.com/Harzva/ContextStudio/main/site/';
+  function preview(href,file){
+    assert.ok(readme.includes('<a href="'+site+href+'"><img src="'+raw+file+'"'),file);
+  }
+  for(const {slug} of Object.values(shareCards)){
+    const file='art/'+slug+'.png';
+    preview(file,file);
+    assert.ok((await readFile(join(cwd,'site',file))).length>0);
+  }
+  for(const {id} of WRAPPED_THEMES) preview('report.html?theme='+id,'skins/'+id+'.webp');
+  const captions=readme.split('## 三段分享文案\n')[1].split('\n## ')[0];
+  const blocks=[...captions.matchAll(/^\*\*([^*]+)\*\*\n\n```text\n([\s\S]+?)\n```$/gm)];
+  assert.deepEqual(blocks.map(b=>b[1]),['发朋友圈','配短视频','发给朋友']);
+  assert.ok(blocks.every(b=>b[2].trim().length>0));
+});
+
 test('check release integrity before unpacking anything',async t=>{
   const dir=await scratch(t);
   const bogus=join(dir,'wrong.zip');
