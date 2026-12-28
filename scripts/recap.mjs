@@ -13,6 +13,8 @@ import {shareCards,shareCardSvg} from './recap/cards.mjs';
 import {kernelFor} from './recap/kernel.mjs';
 import {render} from './recap/render.mjs';
 import {addMp4} from './recap/mp4.mjs';
+import {loadMovieArtwork} from '../packages/cli/lib/movie-artwork.mjs';
+import {withMovieMarks} from './recap/report-artwork.mjs';
 import {socialCopy,storyHtml} from './recap/story.mjs';
 
 const help = [
@@ -112,10 +114,18 @@ async function main(){
     await mkdir(parent,{recursive:true,mode:0o700});
     const out=await mkdtemp(join(parent,stem));
     const save=(file,body)=>writeFile(join(out,file),body,{flag:'wx',mode:0o600});
+    const autoIcons=!v['no-auto-icons'] && !v.offline && process.env.CONTEXTSTUDIO_NO_AUTO_ICONS!=='1';
+    let marks;
+    const artwork=()=>marks??=loadMovieArtwork().catch(()=>new Map());
+    if(want('motion')&&autoIcons) console.log('正在匹配排行图标。缺少缓存时从公开来源获取固定图集，统计留在本机。');
     stage='生成年报';
     if(want('report')){
       const report=buildWrappedReport(includeProjects?source:{...source,projects:[]},options);
-      await save('report.html',storyHtml(report));
+      const page=storyHtml(report);
+      const showMarks=want('motion')&&autoIcons&&report.insights?.promptTrend?.series?.length>1;
+      await save('report.html',showMarks?withMovieMarks(page,report,await artwork()):page);
+      const usage=report.insights?.tokenUsage;
+      if(usage)console.log('已记录 '+usage.tokens.toLocaleString('zh-CN')+' Token，覆盖 '+usage.tokenSessions+' / '+report.sessions+' 场对话。');
       if(v.gallery){
         stage='检查逐日统计并生成广场预览';
         const json=await saveSubmission(out,projectEntry(report,v.gallery,v.theme));
@@ -136,9 +146,7 @@ async function main(){
       }
       if(want('motion')){
         stage='准备年度短片';
-        const autoIcons=!v['no-auto-icons'] && !v.offline && process.env.CONTEXTSTUDIO_NO_AUTO_ICONS!=='1';
-        if(autoIcons) console.log('正在匹配排行图标。缺少缓存时从公开来源获取固定图集，统计留在本机。');
-        const result=await generateMovie(source,{...options,autoIcons,music:v.music});
+        const result=await generateMovie(source,{...options,autoIcons,music:v.music},artwork);
         console.log(v.music==='none'?'只保留音效':'配乐《'+movieMusic[v.music].title+'》 · 打开 motion.html 可以换曲。');
         movie=result.html;
         const {automatic,missing}=result.summary.artwork;

@@ -61,9 +61,20 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 
 默认在本机统计。导出的网页可包含各工具的月度汇总，保留它就能离线切换。仅元数据模式和分享广场的普通投稿都不带这份分析。
 
+## Token 用量
+
+[看 harzva 的分项](https://harzva.github.io/ContextStudio/report.html?theme=toybox#usage)。只有实际读到用量，年报才显示合计和有记录的对话数。比如 1,090 / 2,917 场，说明其余对话没有计入这个合计。有记录的场次内也可能只有部分请求可用。输入次数和字数不用于估算 Token。
+
+- `--local` 会从 Codex、Claude Code 会话的用量事件中按年汇总。其他来源仍参与年报的输入、对话等统计。`--metadata` 和显式目录 `--source` 跳过这项。读取压缩记录中的用量需要 Node.js 提供原生 Zstandard 解压支持。
+- Codex 的累计计数按增量取值。命中缓存的输入只计一次。Claude Code 同一条回复的多个内容块不重复相加。输出已包含的推理用量不会再加一次。跨年时仅归入能确定属于该年的用量。
+- 当普通输入、输出、缓存读取和写入能与合计核对，才会展示分类和「不含缓存读取」。这项只减去缓存读取，仍含输出和写入。记录的用量包含会话上下文等内容，不能拿来当成个人输入字数或收费账单。
+- 已有完整报告换署名和皮肤无需重扫。个人站的 `--include-usage` 只带出原报告中能核验的汇总。没有数字时略过，旧报告不会凭空补出用量。
+
 ## 托管作品或投稿模板
 
-[年报投稿说明](../gallery/README.md)提供现有年报、重新采集、纯视频和两者一起四种入口。在根目录运行 `node scripts/recap.mjs --local --year 2026 --theme toybox --format report --gallery "River Song"`，替换公开英文署名。先看 `preview.html`。`report.html` 用于自己留存，投稿只需另一个 JSON。对于新皮肤或视频分镜，请按[模板规范](../templates/README.md)附上说明和示例。
+[发布到自己的 GitHub Pages](PAGES.md)可以复用 `report.html`。选 Fork 或独立作品仓库，只发布新生成的三个站点文件。另见[模板广场](https://harzva.github.io/ContextStudio/templates.html)与[模板规划](TEMPLATES.md)。
+
+[年报投稿说明](../gallery/README.md)提供现有年报、重新采集、纯视频和两者一起四种入口。在根目录运行 `node scripts/recap.mjs --local --year 2026 --theme toybox --format report --gallery "River Song"`，替换公开英文署名。先看 `preview.html`。`report.html` 用于自己留存，投稿只需另一个 JSON。对于新皮肤、视频分镜或图片版式，请按[模板规范](../templates/README.md)附上说明和示例。
 
 ## Motion
 
@@ -94,7 +105,7 @@ node scripts/recap.mjs --local --year 2026 --format motion
 
 运行首页命令或在工作台点「一键生成视频」。有智能体输入统计时，先看用过的工具依次点亮，再看它们按输入次数排好。总数随图标一起更新。没有图标的工具照样点亮并计数。点击[播放 harzva 的 11.6 秒片段](https://harzva.github.io/ContextStudio/#agents)。
 
-生成带排行的年度短片时，默认自动匹配图标。首次需要图标时，程序向四个公开来源请求固定的一组图片，在本机校验和缓存。来源可能看到网络地址，不会收到年报、使用名单或工作台令牌。自选图片优先。HTML 和视频可离线播放，断网不影响生成。只做年报、分享图或文案时，不请求图标。
+生成带排行的年度短片时，默认自动匹配图标。首次需要图标时，程序向四个公开来源请求固定的一组图片，在本机校验和缓存。来源可能看到网络地址，不会收到年报、使用名单或工作台令牌。自选图片优先。HTML 和视频可离线播放，断网不影响生成。同时生成网页和视频时，月度输入筛选器会复用视频匹配的图标。只做年报、分享图或文案时，不请求图标。没有可用图标时，按智能体名称切换。
 
 完全离线可在工作台取消「自动匹配图标」，或执行下面的命令。
 

@@ -20,17 +20,67 @@
     if (text != null) el.textContent = text;
     return el;
   };
-  const select = get('#prompt-tool'), scope = get('#prompt-scope');
+  const target = get('#prompt-tool'), scopeBar = get('#prompt-scope'), phrases = get('#prompt-word');
   const tools = [...trend.series.slice(1)].sort((a,b) => total(b) - total(a));
   const series = [trend.series[0], ...tools];
-  for (const [i,item] of series.entries()) {
-    select.add(new Option(i ? item.name : '全部智能体', String(i)));
+  let active=0, scope='all', word='';
+  const pressed=(host,value)=>{
+    for(const item of host.querySelectorAll('button')){
+      const on=item.dataset.value===String(value);
+      item.setAttribute('aria-checked',String(on));item.tabIndex=on?0:-1;
+    }
+  };
+  function option(host,value,name,callback){
+    const b=make('button','',name);b.type='button';b.setAttribute('role','radio');
+    b.dataset.value=String(value);
+    b.onclick=e=>{
+      if(b.getAttribute('aria-checked')==='true')return;
+      pressed(host,value);
+      if(e.detail && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        b.querySelector('.pt-emblem')?.animate?.(
+          [{transform:'translateY(0)'},{transform:'translateY(-5px) rotate(-5deg)'},{transform:'translateY(1px) rotate(1deg)'},{transform:'none'}],
+          {duration:256,easing:'cubic-bezier(.22,.7,.36,1)'});
+      callback(value);
+    };
+    host.append(b);
+    return b;
   }
-  select.parentElement.hidden = !tools.length;
+  for(const host of [target,scopeBar,phrases]){
+    host.onkeydown=e=>{
+      if(!['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'].includes(e.key))return;
+      const items=[...host.querySelectorAll('button')],i=items.indexOf(e.target);
+      if(i<0)return;
+      e.preventDefault();
+      const row=host===target && ['ArrowUp','ArrowDown'].includes(e.key);
+      const stride=row?getComputedStyle(target).gridTemplateColumns.split(' ').length:1;
+      const step=['ArrowRight','ArrowDown'].includes(e.key)?stride:-stride;
+      const next=items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+step%items.length+items.length)%items.length];
+      next.click();next.focus();
+    };
+  }
+  const marks = get('template.pt-art')?.content;
+  for (const [i,item] of series.entries()) {
+    const title=i ? item.name : '全部智能体';
+    const b=option(target,i,null,value=>{active=value;update();});
+    const label=make('span','pt-name',title);
+    const emblem=make('span','pt-emblem');
+    emblem.setAttribute('aria-hidden','true');
+    const picture=marks && [...marks.children].find(x=>x.dataset.name===title);
+    if (picture) emblem.append(picture.cloneNode());
+    else if(!i) emblem.classList.add('pt-atlas');
+    else emblem.classList.add('pt-no-mark');
+    const box=make('span','pt-facts');
+    box.append(label,make('span','pt-size',fmt(total(item))+' 条'));
+    b.append(emblem,box);
+    b.setAttribute('aria-label',title+'，'+fmt(total(item))+' 条可计字输入');
+  }
+  target.hidden=!tools.length;
+  for(const [key,name] of [['all','全部输入'],['first','每场首条'],['follow','后续追问']])
+    option(scopeBar,key,name,value=>{scope=value;update();});
+  pressed(target,0);
+  pressed(scopeBar,scope);
   const modes = [...root.querySelectorAll('[data-trend]')];
-  const words = get('#prompt-word');
   let selected = -1, mode = 'bins', data = [], monthButtons = [];
-
   const legend = get('.pt-key');
   for (const [i,label] of labels.entries()) {
     const item = make('span','',label);
@@ -38,7 +88,7 @@
     legend.append(item);
   }
   function measure(s) {
-    if (mode === 'words') return s.words.find(w=>w.name===words.value)?.count || 0;
+    if (mode === 'words') return s.words.find(w=>w.name===word)?.count || 0;
     return short(s);
   }
   function details(index) {
@@ -88,11 +138,11 @@
     host.replaceChildren();
     monthButtons = [];
     legend.hidden = !has || mode !== 'bins';
-    words.parentElement.hidden = !has || mode !== 'words';
+    phrases.hidden = !has || mode !== 'words';
     for (const button of modes) button.setAttribute('aria-pressed',String(button.dataset.trend===mode));
     if (!has) { details(-1);return; }
     const peak = Math.max(1,...data.map(s=>s?.p75||0));
-    const names = {bins:'各档占比',spread:'中间 50% 和中位数',words:'「'+words.value+'」命中占比'};
+    const names = {bins:'各档占比',spread:'中间 50% 和中位数',words:'「'+word+'」命中占比'};
     head.replaceChildren(...['月份',names[mode],mode==='words'?'命中':'中位数',mode==='words'?'占比':'≤20 字','样本'].map(v=>make('span','',v)));
     const bar=(parent,cls,left,width)=>{
       const part=make('i',cls);
@@ -126,7 +176,7 @@
       const value=wordsMode?fmt(measure(s))+' 条':fmt(s.median)+' 字';
       const percent=pct(measure(s),s.n);
       btn.append(make('b','',label),mark,make('span','',value),make('span','',percent),make('span','pt-n',fmt(s.n)));
-      btn.setAttribute('aria-label',label+'，'+fmt(s.n)+' 条。'+(wordsMode?'「'+words.value+'」命中 '+value+'，占 '+percent:
+      btn.setAttribute('aria-label',label+'，'+fmt(s.n)+' 条。'+(wordsMode?'「'+word+'」命中 '+value+'，占 '+percent:
         '中位数 '+value+'，20 字以内占 '+percent)+'。查看当月详情');
       btn.setAttribute('aria-controls','prompt-detail');
       btn.onclick=()=>details(i);
@@ -140,9 +190,9 @@
     details(data[selected]?selected:last);
   }
   function update(){
-    const picked=series[Number(select.value)];
-    data=picked.months.map(month=>month?.[scope.value]||null);
-    const current=words.value;
+    const picked=series[active];
+    data=picked.months.map(month=>month?.[scope]||null);
+    const current=word;
     const counts=new Map();
     let n=0;
     for(const row of data)if(row){
@@ -150,20 +200,19 @@
       for(const w of row.words) counts.set(w.name,(counts.get(w.name)||0)+w.count);
     }
     const keys=[...counts].sort((a,b)=>b[1]-a[1]);
-    words.replaceChildren(...keys.map(([name])=>new Option(name,name)));
-    if(counts.has(current))words.value=current;
+    phrases.replaceChildren();
+    word=counts.has(current) ? current : keys[0]?.[0] || '';
+    for(const [term] of keys)option(phrases,term,term,name=>{word=name;chart();});
+    pressed(phrases,word);
     get('[data-trend="words"]').hidden=!keys.length;
     if(!keys.length && mode==='words')mode='bins';
-    const active=Number(select.value);
     const base=active?report.tools.find(t=>t.name===picked.name)?.count:report.total;
-    get('.pt-count').textContent=scope.value==='all'
+    get('.pt-count').textContent=scope==='all'
       ? fmt(base)+' 条里，'+fmt(n)+' 条可计字数'
       : '本次选中 '+fmt(n)+' 条，共 '+fmt(total(picked))+' 条可计字数';
     compare();chart();
   }
   for(const button of modes)button.onclick=()=>{mode=button.dataset.trend;chart();};
-  words.onchange=chart;
-  select.onchange=scope.onchange=update;
   update();
   root.hidden=false;
   const link=make('a','pt-jump','每月提示词长度 ↓');

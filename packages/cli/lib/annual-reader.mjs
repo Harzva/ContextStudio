@@ -2,6 +2,7 @@
 // Render stable HTML first. The two small controls work offline with the same
 // nonce as the rest of the reader. Leave the pinned upstream assets untouched.
 import {readFileSync} from 'node:fs';
+import {safeUsage} from './report-usage.mjs';
 
 const asset = name => readFileSync(new URL('../web/' + name, import.meta.url), 'utf8');
 const count = n => Number.isSafeInteger(n) && n > 0 ? n : 0;
@@ -41,6 +42,53 @@ function spanOfDays(r) {
   const body = days === 1 ? '这份记录只覆盖这一天。' : '有输入的日子一共 ' + fmt(days) + ' 天。';
   return [day + '，写了 ' + fmt(high) + ' 条。', body,
     '单日最高', day + '，' + fmt(high) + ' 条输入。'];
+}
+
+
+function tokenLabel(value) {
+  if (value < 1e4) return fmt(value);
+  const [base, unit] = value >= 1e8 ? [1e8,' 亿'] : [1e4,' 万'];
+  return (value / base).toLocaleString('zh-CN',{maximumFractionDigits:2}) + unit;
+}
+
+function tokenSection(r) {
+  const usage = safeUsage(r.insights?.tokenUsage, r.sessions);
+  if (!usage) return null;
+  const {tokens,tokenSessions,tokenBreakdown:part} = usage;
+  const coverage = fmt(r.sessions) + ' 场对话里，' + fmt(tokenSessions) + ' 场记下了用量';
+  const missing = tokenSessions < r.sessions ? '，其余 ' + fmt(r.sessions-tokenSessions) + ' 场留空。' : '。';
+  const views = [['all',tokens]];
+  if (part?.cacheRead && part.cacheRead < tokens) views.push(['rest',tokens-part.cacheRead]);
+  const amounts = [], details = [];
+  for (const [key,n] of views) {
+    const attrs = ' data-account="' + key + '"' + (key==='rest' ? ' hidden' : '');
+    amounts.push('<div'+attrs+'><p class="yu-amount">' + tokenLabel(n) + '<small>Token</small></p>' +
+      '<p class="yu-whole">' + (key === 'rest' ? '已扣除缓存读取' : '有记录的对话合计') +
+      (n >= 1e4 ? ' ' + fmt(n) + ' Token' : '') + '</p></div>');
+    if (!part) {
+      details.push('<p class="yu-unknown">只有总量，没法把输入、输出和缓存分开看。</p>');
+      continue;
+    }
+    const rows = [['cacheRead','缓存读取'],['input','新输入'],['output','模型输出'],['cacheWrite','缓存写入']]
+      .filter(([k]) => !(k === 'cacheRead' && key === 'rest'))
+      .map(([k,title]) => '<div><dt>' + title + '</dt><dd><b>' + fmt(part[k]) + '</b><span>' +
+        (part[k] ? share(part[k],n) : '0%') + '</span></dd></div>').join('');
+    details.push('<dl class="yu-breakdown"' + attrs + ' aria-label="各项 Token 数和占比">' + rows + '</dl>');
+  }
+  const toggle = views.length > 1 ? '<div class="yu-toggle" role="group" aria-label="Token 统计范围" hidden>' +
+    '<button type="button" data-scope="all" aria-pressed="true">含缓存读取</button>' +
+    '<button type="button" data-scope="rest" aria-pressed="false">扣除缓存读取</button></div>' : '';
+  const explain = (part?.cacheRead ? '模型再次读取缓存中的上下文，也会记入用量。' : '') +
+    '一条短消息也可能带上前面的对话和工具结果。这里的数字没法直接换算成字数或费用。';
+  const summary = '<a class="yu-jump" href="#usage"><b>已记录 ' + tokenLabel(tokens) +
+    ' Token ↓</b><span>' + fmt(tokenSessions) + ' / ' + fmt(r.sessions) + ' 场有用量记录' +
+    (part?.cacheRead ? ' · 含缓存读取' : '') + '</span></a>';
+  const body = '<section id="usage" class="page-width report-section" aria-labelledby="yu-title">' +
+    '<h2 id="yu-title">这些对话用了多少 Token？</h2>' +
+    '<p class="yu-cover">' + coverage + missing + '</p><div class="yu-spread"><div class="yu-numbers">' +
+    '<div aria-live="polite" aria-atomic="true">' + amounts.join('') + '</div>' + toggle +
+    '</div>' + details.join('') + '</div><p class="yu-explain">' + explain + '</p></section>';
+  return {summary,body};
 }
 
 function notes(r) {
@@ -136,14 +184,21 @@ export function studioPages(sections, assets, r) {
   if (!r.signature && !['phrases','intents','topics','hotwords'].some(k => info[k]?.length)) {
     sections = splice(sections, '<section class="words-section ', '<section class="page-width atlas"', '');
   }
-  if (!r.metadataOnly && info.promptTrend) {
+  const usage = tokenSection(r);
+  const hasTrend = !r.metadataOnly && info.promptTrend;
+  if (usage || hasTrend) {
     // LanguageRace inserts its comparison after #report at mount time.
     // Place the distribution immediately below, including for empty rankings.
     const start = sections.indexOf('id="report"');
     const end = sections.indexOf('</section>', start);
     if (start < 0 || end < 0) throw Error('Unexpected report summary');
     const pos = end + '</section>'.length;
-    sections = sections.slice(0,pos) + '\n' + asset('prompt-trend.html') + sections.slice(pos);
+    sections = sections.slice(0,end) + (usage?.summary || '') + sections.slice(end,pos) +
+      '\n' + (hasTrend ? asset('prompt-trend.html') : '') + (usage?.body || '') + sections.slice(pos);
+    if (usage) {
+      assets['style.css'] += '\n' + asset('report-usage.css');
+      assets['reader.js'] += '\n' + asset('report-usage.js');
+    }
   }
   const note = notes(r);
   sections = splice(sections, '<section class="report-section page-width advice-section"', '<div class="closing-row">',

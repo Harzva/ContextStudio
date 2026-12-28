@@ -9,6 +9,7 @@ import {pipeline} from 'node:stream/promises';
 import {annualSources} from './annual-sources.mjs';
 import {reportYear, summarizeActivity} from './annual-report.mjs';
 import {commandCounter} from './command-ranking.mjs';
+import {usageCounter} from './annual-usage.mjs';
 import {sanitizeProject} from './vendor/context-wrapped/local/movie-vocabulary.mjs';
 
 export {listAnnualSources} from './annual-sources.mjs';
@@ -33,7 +34,7 @@ function projectInfo(cwd, blockedPaths) {
 }
 
 function collector({blockedPaths,includeInsights}) {
-  const years = new Map(), seen = new Set();
+  const years = new Map(), seen = new Set(), meter=usageCounter();
   function add(status, {source,sessionId,cwd,timestamp,text,messageKey,estimated=false,n=1}) {
     const year = yearOf(timestamp);
     if (!(year>=2000 && year<2100)) { status.undated+=n; return; }
@@ -57,16 +58,17 @@ function collector({blockedPaths,includeInsights}) {
   }
   function finish() {
     const availableYears = [...years.keys()].sort((a,b)=>b-a);
-    const reports = new Map();
+    const reports = new Map(), usageFor=meter.finish();
     for (const year of availableYears) {
       const {rows,commands}=years.get(year);
       rows.sort((a,b)=>a.at.localeCompare(b.at));
       const report=summarizeActivity(year,availableYears,rows);
-      reports.set(year,{...report,...commands.result()});
+      const usage=usageFor(year,rows);
+      reports.set(year,{...report,...commands.result(),...(usage?{usage}:{})});
     }
     return reports;
   }
-  return {add,finish};
+  return {add,finish,meter};
 }
 
 // The kernel accepts directories only and deliberately fails atomically. Keep
@@ -180,7 +182,7 @@ async function* recoverKernel(root,kernel,tempRoot,reports,status,signal) {
   }
 }
 
-async function fromKernel(entry, getKernel, tempRoot, metadata, status, add, signal) {
+async function fromKernel(entry, getKernel, tempRoot, metadata, status, {add,meter}, signal) {
   const kernel = await getKernel();
   const reports=[metadata?'discovery':'personal'];
   const cacheDir=path.join(tempRoot,'cache');
@@ -217,6 +219,16 @@ async function fromKernel(entry, getKernel, tempRoot, metadata, status, add, sig
         }
         if (undated && singleYear) add(status,{...common,timestamp:firstAt,estimated:true,n:undated});
         else status.undated+=undated;
+        if (!metadata && sessionId) {
+          try {
+            await meter.read(hash(entry.name,String(sessionId)),session,file=>checkedSource(root,file),signal);
+          } catch {
+            signal?.throwIfAborted();
+            // Usage is optional. A changing or unsupported archive must
+            // never erase human inputs already verified by the kernel.
+            status.warnings++;
+          }
+        }
       }
     }
   }
@@ -265,7 +277,7 @@ export async function collectLocalYears({
       coverage.push(status);
       onProgress(entry.name);
       try {
-        if (entry.roots) await fromKernel(entry,getKernel,temp,metadata,status,active.add,signal);
+        if (entry.roots) await fromKernel(entry,getKernel,temp,metadata,status,active,signal);
         else await fromAdapter(entry,status,active.add,signal);
       } catch {
         signal?.throwIfAborted();

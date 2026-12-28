@@ -1,8 +1,8 @@
 # 提交一款年报模板
 
-[浏览六款皮肤](https://harzva.github.io/ContextStudio/#skins) · [看一份写好的提案](example.md) · [把个人年报放进广场](../gallery/README.md)
+[打开模板广场](https://harzva.github.io/ContextStudio/templates.html) · [阅读模板规划](../docs/TEMPLATES.md) · [看一份写好的提案](example.md) · [把个人年报放进广场](../gallery/README.md)
 
-给大家换一套排版，投**网页皮肤**。想让某个数字换一种出场方式，投**视频分镜**。只想晒自己的作品，走[分享广场](../gallery/README.md)。
+给大家换一套排版，投**网页皮肤**。想让某个数字换一种出场方式，投**视频分镜**。为年历、海报和平台封面设计新构图，投**图片版式**，附上比例和安全裁切范围。只想晒自己的作品，走[分享广场](../gallery/README.md)。
 
 ## 最小的一次投稿
 
@@ -19,7 +19,7 @@
 帮我向 https://github.com/Harzva/ContextStudio 提交一款年报模板。
 读 main 上的 templates/README.md 和 templates/example.md。我想做一款「撕页日历」，让一页代表一个有输入的日子。
 先给我看一个月的预览。用明确标注的虚拟数据，包括空日期、闰日和只有一天的情况，不读我电脑上的对话。
-写明目标是网页皮肤还是视频分镜，说明数据字段、交互或节奏、缺数据的表现、减弱动效方案、素材来源和授权。
+写明要做网页皮肤、视频分镜或图片版式，说明数据字段、交互或节奏、缺数据的表现、减弱动效方案、素材来源和授权。
 只准备 templates/proposals/paper-calendar/ 下的 README.md 和原创静态预览，链接用相对路径。
 先展示文件清单和预览。确认投稿后，从我的 fork 向上游 main 提 PR，把链接给我。
 ~~~
@@ -30,6 +30,7 @@
 | --- | --- | --- |
 | 网页皮肤 | [阅读器适配](../packages/cli/lib/wrapped-bridge.mjs)、[样式](../packages/cli/web/annual-reader.css)、[首页](../site/main.js) 和 `site/skins/` | 对照同一数据，切换样式不改变统计。测 320px 手机、宽屏、键盘、减少动画和断网打开。 |
 | 视频分镜 | [片段计划](../packages/cli/web/movie-plan.js)、[场景](../packages/cli/lib/motion/scenes.js)、[声音](../packages/cli/lib/motion/sound.js) | 检查第一帧和结尾，试听配乐与只留音效，核对导出时长、字幕和缺数据时的跳过逻辑。 |
+| 图片版式 | [导出版式](../scripts/recap/cards.mjs) | 核对 PNG 与 SVG、长署名、缺数据和平台裁切。B 站需看 4∶3 与 16∶9 两种效果。 |
 
 改代码时在单独的分支集成，保持上游固定版本可复现。新增皮肤要同步注册可选 ID、CLI、预览图、名称和搜索词。验证模板切换、现有导出和分享广场都能使用。
 

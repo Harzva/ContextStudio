@@ -1,3 +1,4 @@
+import { safeUsage } from './report-usage.mjs';
 import {knownTool} from './source-label.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -386,6 +387,7 @@ export function buildWrappedReport(studioReport = {}, options = {}) {
 
   const monthsSum = months.reduce((acc, n) => acc + n, 0);
   const sessions = rawSessions;
+  const tokenUsage = safeUsage(src.usage, sessions);
   const total = rawUserInputs || (sessionMonths ? 0 : monthsSum);
   const hasCommands = opts.includeCommands !== false && Array.isArray(src.commandRanking) && cleanInt(src.commandInputs) > 0;
   const ranking = hasCommands ? safeRanking(src.commandRanking, Math.min(src.commandInputs, total)) : [];
@@ -433,6 +435,7 @@ export function buildWrappedReport(studioReport = {}, options = {}) {
       projects: projects.length,
       ...(hasCommands ? {commandRanking:ranking} : {}),
       ...(promptTrend ? {promptTrend} : {}),
+      ...(tokenUsage ? {tokenUsage} : {}),
       peakDay,
       ...(portfolio ? { portfolio } : {}),
     },
@@ -517,7 +520,7 @@ export function renderWrappedShareHtml({
     }
     const pf=report.portfolio ?? report.insights?.portfolio;
     const input = {
-      year:report.year, byline:report.byline,
+      year:report.year, byline:report.byline, usage:report.insights?.tokenUsage,
       sessions:report.sessions, total:report.total, longest:report.longest,
       days:report.days, streak:report.streak, daily:report.daily, depth:report.depth,
       months:report.monthUnit==='sessions' ? [] : report.months, hours:report.hours, weekdays:report.weekdays, tools:report.tools,

@@ -105,7 +105,7 @@ function promptFor(kind,theme=picked[0]){
     "帮我向 https://github.com/Harzva/ContextStudio 提交一款年报模板。",
     "读 main 上的 templates/README.md 和 templates/example.md。我想做一款「撕页日历」，让一页代表一个有输入的日子。",
     "先给我看一个月的预览。用明确标注的虚拟数据，包括空日期、闰日和只有一天的情况，不读我电脑上的对话。",
-    "写明目标是网页皮肤还是视频分镜，说明数据字段、交互或节奏、缺数据的表现、减弱动效方案、素材来源和授权。",
+    "写明要做网页皮肤、视频分镜或图片版式，说明数据字段、交互或节奏、缺数据的表现、减弱动效方案、素材来源和授权。",
     "只准备 templates/proposals/paper-calendar/ 下的 README.md 和原创静态预览，链接用相对路径。",
     "先展示文件清单和预览。确认投稿后，从我的 fork 向上游 main 提 PR，把链接给我。"
   ].join('\n');
@@ -228,7 +228,7 @@ tabs.forEach((tab,i)=>{
 });
 function followHash(){
   const target=location.hash.slice(1);
-  if(['gallery','skins','submit','share'].includes(target)){
+  if(['gallery','skins','submit','share','pages','continue','propose'].includes(target)){
     $('#video video').pause();agentClip.pause();sample.pause();
   }else if(target==='agents'){
     setTab('motion');
@@ -254,6 +254,7 @@ for(const [key,title,style] of themes) {
 }
 function refresh(){
   $$('[data-read]').forEach(a=>a.href='report.html?theme='+picked[0]);
+  updateStudioLinks();
   $('#selected').textContent=picked[1];
   $('#useSkin').textContent='复制'+picked[1]+'提示词';
   $$('[data-pick]').forEach(b=>{
@@ -306,6 +307,7 @@ function syncSample(){
 }
 $('#music').hidden=false;
 song.onchange=()=>{
+  updateStudioLinks();
   sample.pause();
   listen.hidden=song.value==='none';
   feedback('已更新年报和视频提示词。示例短片保留原配乐。');
@@ -427,3 +429,27 @@ video.addEventListener('error',()=>{
   $('#video .transport').hidden=true;middle.hidden=true;video.controls=true;
   $('#calendar').hidden=true;$('#film-caption span').textContent='请下载后播放';
 });
+
+function updateStudioLinks(){
+  for(const a of $$('[data-studio]'))a.href='templates.html?theme='+picked[0]+'&music='+(songIds.includes(song.value)?song.value:'starlight')+a.hash;
+  for(const a of $$('[data-usage]'))a.href='report.html?theme='+picked[0]+'#usage';
+}
+updateStudioLinks();
+ContextStudioPages.picker($('#homePages'),()=>picked[0],text=>copy(text),showText);
+const cinema=$('#cinema'), film=$('#cinema video');
+for(const a of $$('[data-film]'))a.addEventListener('click',e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!cinema.showModal)return;
+  e.preventDefault();userPlayed=true;
+  video.pause();agentClip.pause();sample.pause();
+  film.src=a.href;
+  cinema.showModal();
+  film.play().catch(()=>{});
+});
+$('#exitCinema').onclick=()=>cinema.close();
+cinema.addEventListener('click',e=>{
+  const r=cinema.getBoundingClientRect();
+  if(e.target===cinema&&(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom))cinema.close();
+});
+cinema.onclose=()=>{film.pause();film.removeAttribute('src');film.load();};
+for(const b of $$('[data-cut]'))b.onclick=()=>{film.currentTime=Number(b.dataset.cut);film.play().catch(()=>{});};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)film.pause();});

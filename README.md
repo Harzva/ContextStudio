@@ -8,7 +8,15 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
 [读互动年报](https://harzva.github.io/ContextStudio/report.html?theme=toybox) · [看竖屏版](https://harzva.github.io/ContextStudio/#video) · [下载竖屏 MP4](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)
 
-[看提示词每月有多长](https://harzva.github.io/ContextStudio/report.html?theme=toybox#prompts) · [试听配乐](https://harzva.github.io/ContextStudio/#music) · [分享广场](https://harzva.github.io/ContextStudio/#gallery) · [模板广场](https://harzva.github.io/ContextStudio/#skins) · [如何投稿](#把年报或模板放上来)
+[看提示词每月有多长](https://harzva.github.io/ContextStudio/report.html?theme=toybox#prompts) · [试听配乐](https://harzva.github.io/ContextStudio/#music) · [分享广场](https://harzva.github.io/ContextStudio/#gallery) · [模板广场](https://harzva.github.io/ContextStudio/templates.html) · [如何投稿](#把年报或模板放上来)
+
+[看 Token 用量与缓存](https://harzva.github.io/ContextStudio/report.html?theme=toybox#usage) · [发布到我的 GitHub Pages](https://harzva.github.io/ContextStudio/#pages)
+
+**[播放 58 秒特别版《继续》](https://harzva.github.io/ContextStudio/templates.html#watch-continue)**　我以为自己最常说的是「帮我」。翻完 11,350 条输入，它连前三都没进。
+
+[<img src="site/art/bili-space.jpg" width="408" alt="《继续》白色键盘和红色回车键，点击看 58 秒定制样片">](https://harzva.github.io/ContextStudio/templates.html#watch-continue)
+
+[下载《继续》原片](https://harzva.github.io/ContextStudio/media/continue.mp4) · [试听同一段视频的三种配乐](https://harzva.github.io/ContextStudio/templates.html#motion) · [哪些款式能直接生成](docs/TEMPLATES.md)
 
 ## 做一份自己的
 
@@ -42,6 +50,32 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 
 </details>
 
+### 这一年用了多少 Token
+
+harzva 的 2,917 场对话中，有 1,090 场留下用量记录。这些记录合计 **136.42 亿 Token**，其中 **133.39 亿** 是缓存读取。[看分项，切换是否计入缓存读取](https://harzva.github.io/ContextStudio/report.html?theme=toybox#usage)。缺记录的场次不估算，也不据此推算费用。
+
+本机自动采集支持 14 种来源，其中 Codex 和 Claude Code 会额外读取用量。年报会标出覆盖场次。仅元数据、指定目录和缺失数据时的处理见[统计说明](docs/ANNUAL.md#token-用量)。
+
+## 发布到我的 GitHub Pages
+
+[选 Fork 或独立作品仓库，复制建站提示词](https://harzva.github.io/ContextStudio/#pages) · [手动建站、更新和撤下](docs/PAGES.md)
+
+已经有年报，换署名和皮肤可以直接复用。想保留项目源码就 Fork，想让仓库只放成品就选独立仓库 `ai-2026`。两种方式都用自己的账号托管，和下面的社区投稿分开。
+
+~~~text
+把我的 2026 AI 年报发布到我自己的 GitHub Pages。复用 GitHub 登录和我指定的英文署名，没指定时用我的个人 GitHub 登录名。
+从 https://github.com/Harzva/ContextStudio 取最新 main，用 Node.js 22.13+ 在仓库根目录按 docs/PAGES.md 操作。
+优先用我已生成的单年 report.html，核对年份和条数，换署名或皮肤不重扫。不能用 site/report.html 或他人样例。
+仅在没有成品时运行 node scripts/recap.mjs --local --year 2026 --format report --theme toybox --hide-projects。没数据就停止。
+换成我的路径和署名，运行 node scripts/pages.mjs --report "<我的报告路径>" --alias "<公开署名>" --theme toybox
+打开新目录的 index.html，核对署名、数据和手机排版。我确认公开后，只 Fork 默认分支到我的账号，已有同源 Fork 就复用。
+在自己的 Fork 新建独立无父提交的 gh-pages 分支，只提交新目录里的 index.html、report.html 和 .nojekyll。遇到已有站点先核实，不覆盖、不强推。
+从 gh-pages 分支根目录开启 Pages，等部署成功，实测首页和报告后给我公开链接。
+不改上游，不提 PR，不上传原报告、项目、日志、原话、配置或凭据。
+~~~
+
+要公开用量，可在 `scripts/pages.mjs` 命令后加 `--include-usage`。要分享月度字数分布和固定短语榜，加 `--include-trends`。两项默认都关。逐日和分时汇总会反映作息，公开提交也会保留历史。
+
 ## 把年报或模板放上来
 
 [harzva](https://harzva.github.io/ContextStudio/report.html?theme=toybox) 的「继续」排了第一。[otis](https://harzva.github.io/ContextStudio/people/otis-2026.html?theme=toybox) 最长的一场对话有 712 轮。[Mr. Cool](https://harzva.github.io/ContextStudio/people/mr-cool-2026.html?theme=toybox) 一年里有 146 天留下了记录。三份都能在[分享广场](https://harzva.github.io/ContextStudio/#gallery)翻到。
@@ -49,7 +83,7 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 | 想分享什么 | 从这里开始 | PR 里放什么 |
 | --- | --- | --- |
 | 我的年报、视频或两者一起 | [选形式，复制投稿提示词](https://harzva.github.io/ContextStudio/#submit) · [托管、更新和撤回](gallery/README.md) | 一份 `gallery/entries/` 下的汇总 JSON。本站托管网页，视频用已发布的直链。 |
-| 一款网页皮肤或视频分镜 | [选模板](https://harzva.github.io/ContextStudio/#skins) · [提交流程](templates/README.md) · [看提案示例](templates/example.md) | `templates/proposals/` 下的设计说明和可选的原创预览。维护者集成、测试后上线。 |
+| 网页皮肤、视频分镜或图片版式 | [选模板](https://harzva.github.io/ContextStudio/templates.html) · [提交流程](templates/README.md) · [看提案示例](templates/example.md) | `templates/proposals/` 下的设计说明和可选的原创预览。维护者集成、测试后上线。 |
 
 生成和投稿分开操作。自己先看 `preview.html`，再决定是否把数据放上 GitHub。普通投稿只收汇总数字和公开信息。逐日记录也能看出作息，公开仓库会保留提交历史。
 
@@ -76,7 +110,7 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 帮我向 https://github.com/Harzva/ContextStudio 提交一款年报模板。
 读 main 上的 templates/README.md 和 templates/example.md。我想做一款「撕页日历」，让一页代表一个有输入的日子。
 先给我看一个月的预览。用明确标注的虚拟数据，包括空日期、闰日和只有一天的情况，不读我电脑上的对话。
-写明目标是网页皮肤还是视频分镜，说明数据字段、交互或节奏、缺数据的表现、减弱动效方案、素材来源和授权。
+写明要做网页皮肤、视频分镜或图片版式，说明数据字段、交互或节奏、缺数据的表现、减弱动效方案、素材来源和授权。
 只准备 templates/proposals/paper-calendar/ 下的 README.md 和原创静态预览，链接用相对路径。
 先展示文件清单和预览。确认投稿后，从我的 fork 向上游 main 提 PR，把链接给我。
 ~~~

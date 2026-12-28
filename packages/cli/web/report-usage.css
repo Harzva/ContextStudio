@@ -1,0 +1,33 @@
+#usage{font-variant-numeric:tabular-nums;scroll-margin-top:6rem;overflow-wrap:anywhere}
+#usage [hidden]{display:none!important}
+#usage h2{font-size:clamp(23px,6.5vw,44px);letter-spacing:-.045em;line-height:1.22}
+#usage .yu-cover{font-size:clamp(15px,1.45vw,20px);color:var(--ink);line-height:1.65;margin:12px 0}
+#usage .yu-spread{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7%;align-items:start;border-block:1px solid var(--line);padding:26px 0}
+#usage .yu-numbers{color:var(--heading)}
+#usage .yu-amount{line-height:1.2;font-size:clamp(33px,4.9vw,68px);font-weight:720;letter-spacing:-.046em;color:var(--heading);margin:0 0 6px}
+#usage .yu-amount small{font-size:.44em;letter-spacing:-.02em;margin-inline-start:10px}
+#usage .yu-whole{font-size:15px;color:var(--muted);margin:0}
+#usage .yu-toggle{display:flex;gap:20px;margin-top:16px;align-items:center;flex-wrap:wrap}
+#usage .yu-toggle button{border:none;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:15px;cursor:pointer;padding:0;min-height:44px;text-align:left}
+#usage .yu-toggle button[aria-pressed=true]{color:var(--violet);font-weight:690;border-bottom-color:currentColor}
+#usage .yu-toggle button:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+#usage .yu-breakdown{margin:0;font-size:15px;color:var(--ink)}
+#usage .yu-breakdown div{display:flex;gap:12px;align-items:baseline;border-top:1px solid var(--line);padding:10px 0}
+#usage .yu-breakdown div:first-child{padding-top:0;border:0}
+#usage .yu-breakdown dt{font-weight:570;flex:none}
+#usage .yu-breakdown dd{margin:0 0 0 auto;display:grid;grid-template-columns:1fr minmax(74px,auto);gap:12px;text-align:right}
+#usage .yu-breakdown b{font-weight:610;color:var(--heading)}
+#usage .yu-breakdown span{color:var(--muted);font-size:.94em}
+#usage .yu-explain{max-width:54em;margin:16px 0 0;font-size:15px;line-height:1.72;color:var(--muted)}
+#usage .yu-unknown{margin:0;color:var(--ink);line-height:1.75}
+.yu-jump{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;font-size:15px;line-height:1.5;color:var(--ink);padding:15px 0 4px;text-decoration:none}
+.yu-jump b{font-weight:640;color:var(--violet)}
+@media(max-width:760px){
+ #usage .yu-spread{grid-template-columns:minmax(0,1fr);gap:22px;padding:20px 0 12px}
+ #usage .yu-amount{font-size:clamp(31px,10.5vw,54px)}
+ #usage .yu-breakdown dd{gap:8px;grid-template-columns:1fr minmax(54px,auto)}
+ #usage .yu-breakdown div{gap:6px}
+ .yu-jump{display:grid;gap:4px;font-size:14px}
+}
+@media(max-width:440px){#usage .yu-breakdown{font-size:14px}#usage .yu-spread{gap:18px}#usage .yu-toggle{gap:16px}}
+@media(max-width:360px){#usage .yu-breakdown{font-size:13px}#usage .yu-toggle button{font-size:14px}}

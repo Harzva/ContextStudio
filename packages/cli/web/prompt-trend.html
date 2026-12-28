@@ -1,12 +1,10 @@
 <section id="prompts" class="page-width report-section" aria-labelledby="prompt-title" hidden>
   <h2 id="prompt-title">我的提示词越写越短了吗？</h2>
+  <p class="pt-note">点一个智能体，对比首条和追问。数字只算能统计字数的输入。</p>
+  <template class="pt-art"></template>
+  <div role="radiogroup" id="prompt-tool" class="pt-roster" aria-label="智能体"></div>
   <div class="pt-controls">
-    <label>工具<select id="prompt-tool"></select></label>
-    <label>轮次<select id="prompt-scope">
-      <option value="all">全部输入</option>
-      <option value="first">每场首条</option>
-      <option value="follow">后续输入</option>
-    </select></label>
+    <div role="radiogroup" id="prompt-scope" aria-label="轮次"></div>
     <span class="pt-count"></span>
   </div>
   <p id="prompt-summary" aria-live="polite"></p>
@@ -14,8 +12,8 @@
     <button data-trend="bins" type="button">长度分布</button>
     <button data-trend="spread" type="button">中位数和区间</button>
     <button data-trend="words" type="button">短语占比</button>
-    <label hidden>短语<select id="prompt-word"></select></label>
   </div>
+  <div role="radiogroup" id="prompt-word" aria-label="短语" hidden></div>
   <div class="pt-key"></div>
   <div class="pt-header pt-row" aria-hidden="true"></div>
   <div class="pt-months" role="group" aria-label="点月份看明细，可用上下方向键切换"></div>

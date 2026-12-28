@@ -127,3 +127,7 @@ body.reader[data-skin="toybox"] .lang-now .lang-item:first-child :is(.lang-label
   border: 0; color: var(--heading); font: inherit; font-weight: 650; cursor: pointer;
 }
 .reader-links .yr-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* A public alias can be one long word. Keep it on the reader's paper. */
+body.reader .report-heading > div,body.reader .hero-copy,body.reader .hero-kicker,body.reader .sample-mark { min-width: 0; }
+body.reader :is(.report-heading h2,.hero .eyebrow,#report-owner,.sample-mark,.report-note) { overflow-wrap: anywhere; }
