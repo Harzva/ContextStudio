@@ -1,6 +1,10 @@
-用我本机自动检测到的智能体记录做一份 2026 AI 年报，无需手工导入。
-从 https://github.com/Harzva/ContextStudio 获取主分支，
-在仓库根目录用 Node.js 22.13 或更高版本运行
+用我的真实记录做一份 2026 AI 年报。已有成品就接着做，只补缺的部分。
+从 https://github.com/Harzva/ContextStudio 获取主分支，在仓库根目录用 Node.js 22.13+ 运行
+node scripts/resume.mjs --year 2026
+也检查我刚才提到的成品目录。有多份时先核对年份和归属，保留原件。
+已导出的视频不要重做。只有 motion.html 时，先从它导出。只差网页时用 --format report。
+如果已有同步好的多机目录，按 docs/MULTI-DEVICE.md 直接汇总，不重扫。
+确实缺少统计时，才自动检测本机智能体记录，无需手工导入。完整生成命令为
 node scripts/recap.mjs --local --year 2026 --theme toybox
 导出互动年报、四张分享图、三份配文和带配乐与日历音效的竖屏视频。
 没有数据就说明原因，绝不虚构或套用示例。原话只在本机统计。

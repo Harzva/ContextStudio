@@ -13,10 +13,10 @@
 <meta property="og:type" content="website">
 <title>这一年，你和 AI 做了什么？ · ContextStudio</title>
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=annual8">
+<link rel="stylesheet" href="style.css?v=annual15">
 <link rel="stylesheet" href="pages-prompt.css">
-<script src="pages-prompt.js" defer></script>
-<script src="main.js?v=annual7" defer></script>
+<script src="pages-prompt.js?v=annual15" defer></script>
+<script src="main.js?v=annual15" defer></script>
 </head>
 <body>
 <a class="skip" href="#start">跳到内容</a>
@@ -59,7 +59,7 @@
         <a class="read" href="report.html?theme=toybox" data-read>读互动年报 <span>↗</span></a>
       </div>
       <p class="hint">粘贴给本机的 Codex 或 Claude Code。<button class="link" data-view="all">查看提示词</button></p>
-      <div class="quick"><a class="link" href="#pages">在自己的 GitHub 建站</a><a class="link" href="report.html?theme=toybox#usage" data-usage>看 Token 用量 ↗</a></div>
+      <div class="quick"><a class="link" href="#devices">多台电脑一起算</a><a class="link" href="#pages">在自己的 GitHub 建站</a><a class="link" href="report.html?theme=toybox#usage" data-usage>看 Token 用量 ↗</a></div>
     </div>
     <div class="theatre" id="video">
       <div class="screen">
@@ -148,11 +148,26 @@
     </div>
     <p class="submit-note"><span id="bookDisclosure">网页版保留署名、逐日输入量、时段、对话和智能体统计，去掉原话和项目名。</span>先在本机预览。投稿文件在 GitHub 上公开，审核合并后随官网更新。</p>
   </section>
+  <section id="devices" class="rule own-page" aria-labelledby="devicesTitle">
+    <div>
+      <h2 id="devicesTitle">几台电脑，一份年报</h2>
+      <p>harzva 的五台电脑，活跃日加起来是 469 天。同一天用过两三台，也只算一天。合起来是 <strong>298 天</strong>。</p>
+      <div class="quick"><a class="link" href="harzva/2026/index.html#devices">看五机对比 ↗</a><a class="link" href="https://github.com/Harzva/ContextStudio/blob/main/docs/MULTI-DEVICE.md">看操作步骤 ↗</a></div>
+    </div>
+    <div>
+      <ol class="device-steps">
+        <li><b>第一台</b>生成一个私人文件夹。</li>
+        <li><b>下一台</b>先同步同一份文件夹，再用同一条提示词。</li>
+        <li><b>汇总时</b>自动去重，点设备名就能看单机年报。</li>
+      </ol>
+      <div class="actions"><button class="primary" data-prompt="devices"><span class="copyicon"></span>复制多机提示词</button><button class="link" data-view="devices">查看提示词</button></div>
+    </div>
+  </section>
   <section id="pages" class="rule own-page" aria-labelledby="pagesTitle">
     <div>
       <h2 id="pagesTitle">把年报发到自己的 github.io</h2>
-      <p>有了 <code>report.html</code>，换署名、换皮肤就能用。只发布公开版的三个文件，不用重扫对话，也不用投到分享广场。</p>
-      <p>公开版保留逐日与分时统计，可能看出作息。原话和项目名留在本机。</p>
+      <p>先找做过的网页和视频。只做了视频也能建站。已有自己的站点就接着更新，多台电脑共用一个仓库。</p>
+      <p>建站和本地生成分开。网页保留逐日与分时统计。视频会原样复制，请先检查画面和声音。</p>
     </div>
     <div id="homePages"></div>
   </section>
@@ -250,7 +265,7 @@ https://harzva.github.io/ContextStudio/</p><button class="link" data-caption>复
     <details><summary>「继续」是怎么算出来的？</summary><p>右侧排行榜按固定短语在短指令中命中的输入条数排序。同一条输入多次提到同一短语只记一次。2018 年的左榜是趣味示意。</p></details>
   </section>
 </main>
-<footer class="wrap"><span>ContextStudio · 续境</span><a href="https://github.com/Harzva/ContextStudio">GitHub ↗</a><a href="https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.12">离线工具 ↗</a></footer>
+<footer class="wrap"><span>ContextStudio · 续境</span><a href="https://github.com/Harzva/ContextStudio">GitHub ↗</a><a href="https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.15">离线工具 ↗</a></footer>
 <dialog id="viewer" aria-labelledby="viewerTitle">
   <div class="dialoghead"><h2 id="viewerTitle">提示词</h2><button id="close" type="button" aria-label="关闭">×</button></div>
   <textarea id="promptText" readonly aria-label="可复制文字"></textarea>

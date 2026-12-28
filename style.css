@@ -315,3 +315,10 @@ body:has(#cinema[open]){overflow:hidden}
  .editions>div:first-child .edition-links{width:100%;grid-template-columns:1fr 1fr auto}
  .editions>div:first-child .edition-links a:last-child{grid-column:auto}
 }
+
+.device-steps{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:12px;line-height:1.65}
+.device-steps li{display:grid;grid-template-columns:4.5em 1fr;align-items:baseline}
+.device-steps b{color:var(--red);font-weight:650}
+#devices .actions{margin-top:0;gap:8px 20px}
+#devices .actions .link{min-height:44px}
+@media(max-width:480px){.device-steps{font-size:15px;gap:8px}#devices .actions .link{font-size:14px}}

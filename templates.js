@@ -46,8 +46,9 @@ function promptFor(kind){
   const flags=(kind==='all'||kind==='report'?' --theme '+state.report:'')+
     (kind!=='all'?' --format '+kind:'')+(video?' --music '+song.id:'');
   return [
-    '用本机自动检测到的智能体记录做一份 2026 AI 年报，不需要手动导入。',
-    '从 https://github.com/Harzva/ContextStudio 获取最新 main，在仓库根目录用 Node.js 22.13 或更新版本运行',
+    '用我的真实记录做一份 2026 AI 年报。优先复用已有作品。',
+    '从 https://github.com/Harzva/ContextStudio 获取最新 main，用 Node.js 22.13+ 在根目录先运行 node scripts/resume.mjs --year 2026。',
+    '也核对我提过的成品目录。只补缺少或这次明确要换的部分，保留原件。只有 motion.html 也能接着导出。已有多机包按 docs/MULTI-DEVICE.md 汇总。缺统计才读取本机记录。',
     'node scripts/recap.mjs --local --year 2026'+flags,
     task+(video?(song.id==='none'?'保留小组件音效，不加背景音乐。':'视频配乐选《'+song.name+'》，保留日历音效。'):''),
     ...(kind==='all'||kind==='report'?['网页里只展示有记录的 Token 用量，标明覆盖的对话数。缺失用量不估算。']:[]),
