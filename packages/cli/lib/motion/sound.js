@@ -1,14 +1,20 @@
-// One clock drives the frames, calendar and both audio stems. The extended
-// score repeats eight bars of the original 112 BPM instrumental with an
-// equal-power splice. Keep the 32-second mix intact for the compact cut.
-const rate = 48000,
-  loopSeconds = (32 * 60) / 112,
-  joinAt = 26.68;
-function scorePosition(sec) {
-  if (S.duration <= 32 || sec < joinAt) return sec;
-  return joinAt - loopSeconds + ((sec - joinAt) % loopSeconds);
+// Every score has its own eight-bar loop and motion envelope. Capture the
+// choice with the montage before asynchronous decoding starts.
+const rate = 48000;
+function scorePosition(sec, duration, { joinAt, bpm }) {
+  if (duration <= 32 || sec < joinAt) return sec;
+  const loop = (32 * 60) / bpm;
+  return joinAt - loop + ((sec - joinAt) % loop);
 }
-function soundtrack(score, fx, plan) {
+function strengthAt(sec) {
+  if (cut.music === 'none') return 0;
+  const meter = scores[scoreId].meter;
+  const at = scorePosition(sec, S.duration, movieMusic[scoreId]);
+  return meter[clamp(Math.floor(at * 60), 0, meter.length - 1)] / 255;
+}
+function soundtrack(score, fx, plan, song) {
+  const { joinAt, bpm } = song;
+  const loopSeconds = (32 * 60) / bpm;
   const samples = Math.round(plan.duration * rate);
   const make = () => new AudioBuffer({ numberOfChannels: 2, sampleRate: rate, length: samples });
   const music = make(),
@@ -23,7 +29,7 @@ function soundtrack(score, fx, plan) {
     else
       for (let i = 0; i < samples; i++) {
         const sec = i / rate,
-          at = scorePosition(sec);
+          at = scorePosition(sec, plan.duration, song);
         let value = raw[Math.round(at * rate)] || 0;
         const splice = at - joinAt + 0.29;
         if (plan.duration > 32 && splice > 0) {
@@ -132,12 +138,15 @@ function audioStems() {
   if (!soundCache) {
     const decoder = new OfflineAudioContext(2, rate, rate);
     const plan = montage,
+      song = movieMusic[scoreId],
       shift = calendarOffset;
-    soundCache = Promise.all(
-      stems.map((str) => decoder.decodeAudioData(Uint8Array.from(atob(str), (x) => x.charCodeAt(0)).buffer)),
+    const pending = Promise.all(
+      [scores[scoreId].audio, effectAudio].map((str) =>
+        decoder.decodeAudioData(Uint8Array.from(atob(str), (x) => x.charCodeAt(0)).buffer),
+      ),
     )
       .then(([original, ui]) => {
-        const [score, effects] = soundtrack(original, ui, plan);
+        const [score, effects] = soundtrack(original, ui, plan, song);
         if (!plan.chapters.some((c) => c.id === 'calendar')) return [score, effects];
         const left = effects.getChannelData(0),
           right = effects.getChannelData(1);
@@ -185,11 +194,16 @@ function audioStems() {
         return [score, effects];
       })
       .catch((error) => {
-        soundCache = null;
+        if (soundCache === pending) soundCache = null;
         throw error;
       });
+    soundCache = pending;
   }
   return soundCache;
+}
+const mixLevels = [0.97, 1.41];
+function limitMix(x) {
+  return Math.abs(x) < 0.715 ? x : Math.sign(x) * (0.715 + 0.114 * Math.tanh((Math.abs(x) - 0.715) / 0.114));
 }
 function mixSound([music, effects], [bg, fx]) {
   const len = Math.round(rate * S.duration);
@@ -200,9 +214,8 @@ function mixSound([music, effects], [bg, fx]) {
       pcm = mix.getChannelData(ch);
     if (a.length < len - 2048 || b.length < len - 2048) throw Error('音频解码不完整。');
     for (let i = 0; i < len; i++) {
-      const x = (bg ? 0.97 * (a[i] || 0) : 0) + (fx ? 1.41 * (b[i] || 0) : 0);
-      pcm[i] =
-        Math.abs(x) < 0.715 ? x : Math.sign(x) * (0.715 + 0.114 * Math.tanh((Math.abs(x) - 0.715) / 0.114));
+      const x = (bg ? mixLevels[0] * (a[i] || 0) : 0) + (fx ? mixLevels[1] * (b[i] || 0) : 0);
+      pcm[i] = limitMix(x);
     }
   }
   return mix;

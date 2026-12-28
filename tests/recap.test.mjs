@@ -43,6 +43,9 @@ test('GitHub prompt, theme choices and local command remain in sync',async()=>{
   assert.equal(result.status,0);
   assert.ok(result.stdout.includes(prompt.split('\n').find(s=>s.startsWith('node '))));
   assert.equal(run('--local','--theme','unknown').status,1);
+  assert.equal(run('--local','--music','../other').status,1);
+  assert.equal(run('--local','--gallery','private/name').status,1);
+  assert.equal(run('--local','--gallery','someone','--format','copy').status,1);
 });
 
 test('GitHub previews the video, linked artwork, copyable captions and each themed report',async()=>{
@@ -120,6 +123,21 @@ test('standalone command uses the pinned local kernel, respects year and hidden 
   assert.ok(!/XQ-NEVER-TO-REPORT|PRIVATE-FIXTURE/.test(html));
   assert.equal(run(...cmd,'--year','2024','--format','copy').status,2);
   assert.equal((await readdir(out)).length,2);
+  assert.deepEqual(await readdir(join(out,second)),['report.html']);
+  const publicRun=run(...cmd,'--year','2026','--format','report','--gallery','my-name');
+  assert.equal(publicRun.status,0,publicRun.stderr);
+  const third=(await readdir(out)).find(f=>f!==first&&f!==second);
+  const folder=join(out,third);
+  assert.deepEqual((await readdir(folder)).sort(),['my-name-2026.json','preview.html','report.html']);
+  const raw=await readFile(join(folder,'my-name-2026.json'),'utf8');
+  const entry=JSON.parse(raw);
+  assert.equal(entry.theme,'paper');
+  assert.equal(entry.alias,'my-name');
+  assert.equal(entry.daily.reduce((a,b)=>a+b),2);
+  const preview=await readFile(join(folder,'preview.html'),'utf8');
+  assert.doesNotMatch(raw+preview,/XQ-NEVER-TO-REPORT|PRIVATE-FIXTURE|"byline":"tester"|class="yr-link"/);
+  assert.match(preview,/my-name/);
+  assert.match(preview,/https:\/\/harzva\.github\.io\/ContextStudio\/#gallery/);
 });
 test('MP4 fallback leaves browser output intact when no encoder is installed', async t=>{
   const root=await scratch(t);

@@ -49,7 +49,25 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 | [极光年轮](https://harzva.github.io/ContextStudio/report.html?theme=aurora) | `--theme aurora` | [暮色云海](https://harzva.github.io/ContextStudio/report.html?theme=dusk) | `--theme dusk` |
 | [瑞士撞色](https://harzva.github.io/ContextStudio/report.html?theme=swiss) | `--theme swiss` | [纸艺 Bento](https://harzva.github.io/ContextStudio/report.html?theme=paper) | `--theme paper` |
 
+## 提示词越来越短了吗？
+
+打开[每月输入习惯](https://harzva.github.io/ContextStudio/report.html?theme=toybox#prompts)，先看「长度分布」，再切到「中位数和区间」。选同一个智能体，把「每场首条」与「后续输入」分开看。开始一个新任务常要交代背景，后面可能只用两个字。
+
+- 卡片里的输入总数包含元数据可确认的记录。长度图只用能读到时间、会话和有效文字的输入。找不到原文、只有附件或只有代码的记录可能不入图。没有数据的月份留空。自动比较只取样本量各至少 30 条的首尾两月。
+- 按本机日历分月，跨月的对话只在该年最早有可计输入时记一次首条。按来源区分同名会话。尽量跳过自动标记、附件说明、链接、本机路径、围栏代码和空白，按 Unicode 码点计数，保留标点。
+- 分组为 1–5、6–20、21–80、81–200 和 201 字以上。偶数条时取中间两条的平均值。第 25、75、90 百分位从小到大取对应排名，向上取整。
+- 「短语占比」用命中某个固定短语的短指令条数，除以同月同一筛选下所有可计输入条数。重复命中同一个词只算一次。2018 年一栏沿用趣味示意。文字长度覆盖未上榜的输入和长文。
+- 任务、工具、粘贴的上下文及月份覆盖范围都会影响结果。要判断模型升级的效果，还得比较同类任务、相同环境和具体模型版本。
+
+默认在本机统计。导出的网页可包含各工具的月度汇总，保留它就能离线切换。仅元数据模式和分享广场的普通投稿都不带这份分析。
+
+## 托管作品或投稿模板
+
+[年报投稿说明](../gallery/README.md)提供现有年报、重新采集、纯视频和两者一起四种入口。在根目录运行 `node scripts/recap.mjs --local --year 2026 --theme toybox --format report --gallery "River Song"`，替换公开英文署名。先看 `preview.html`。`report.html` 用于自己留存，投稿只需另一个 JSON。对于新皮肤或视频分镜，请按[模板规范](../templates/README.md)附上说明和示例。
+
 ## Motion
+
+[试听三首配乐](https://harzva.github.io/ContextStudio/#music)。默认「星光手账」，在命令末尾加 `--music stroll` 换木吉他，`--music night` 换电钢琴，`--music none` 只留音效。打开成品目录的 `motion.html` 还能换曲、加照片、调整分镜。
 
 下面这段可以直接发给 Codex 或 Claude Code。没有选图时会自动安排场景。
 
@@ -62,7 +80,7 @@ node scripts/recap.mjs --local --year 2026 --format motion
 全程在本机统计，不上传对话或代发。
 ```
 
-打开 `motion.html` 可以换场景、选作品图、调整顺序后再导出。也可在[工作台](../packages/cli/README.md#一键生成年度短片)选择统计年份，直接点「一键生成视频」。需要自选片段时才展开场景列表。
+也可在[工作台](../packages/cli/README.md#一键生成年度短片)选择统计年份，直接点「一键生成视频」。需要自选片段时才展开场景列表。
 
 | 想改的地方 | 组件 |
 | --- | --- |

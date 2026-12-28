@@ -4,13 +4,14 @@
     bar = el('#seek'),
     clock = el('#clock'),
     note = el('#note'),
+    picker = el('#music'),
     tog = [el('#bg'), el('#fx')],
     menu = el('#chapters');
   const mm = matchMedia('(prefers-reduced-motion: reduce)');
   reduced = mm.matches;
   let ctx = null,
     channels = [],
-    enabled = [true, true],
+    enabled = [cut.music !== 'none', true],
     nodes = [],
     key = 0,
     frame = 0,
@@ -59,7 +60,7 @@
     );
   }
   function gain(i) {
-    return enabled[i] ? [0.766, 1.149][i] : 0;
+    return enabled[i] ? mixLevels[i] / 3 : 0;
   }
   async function ready() {
     if (!ctx) {
@@ -67,14 +68,21 @@
         latencyHint: 'interactive',
         sampleRate: 48000,
       });
+      // The shaper receives the mix divided by three to leave headroom.
+      // Apply exactly the export mix curve, including both calendar channels.
+      const limiter = ctx.createWaveShaper();
+      limiter.curve = Float32Array.from({length: 32769}, (_, i) => limitMix(3 * (i / 16384 - 1)));
+      limiter.connect(ctx.destination);
       channels = enabled.map((_, i) => {
         let g = ctx.createGain();
         g.gain.value = gain(i);
-        g.connect(ctx.destination);
+        g.connect(limiter);
         return g;
       });
     }
-    await ctx.resume();
+    // Resume inside the user gesture, then wait for both assets before
+    // caching the timing track, even on a direct calendar tap.
+    await Promise.all([ctx.resume(), pictureReady]);
     return audioStems();
   }
   function stop() {
@@ -148,8 +156,7 @@
     sync();
     note.textContent = hint(scene);
     try {
-      await pictureReady;
-      let audio = await ready();
+      const audio = await ready();
       if (key !== mine) return;
       let when = ctx.currentTime + 0.034;
       anchor = when - cursor;
@@ -164,6 +171,7 @@
       loading = false;
       tick();
     } catch (err) {
+      if (key !== mine) return;
       stop();
       sync();
       note.textContent = '音频未能启动，请用 Safari 或 Chrome 打开。';
@@ -171,31 +179,36 @@
   }
   const toggle = () => (active || loading ? pause() : run(cursor));
   play.onclick = toggle;
-  tog.forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        enabled[i] = !enabled[i];
-        b.setAttribute('aria-pressed', String(enabled[i]));
-        if (ctx) {
-          const g = channels[i].gain;
-          g.cancelScheduledValues(ctx.currentTime);
-          g.setTargetAtTime(gain(i), ctx.currentTime, 0.009);
-        }
-        note.textContent =
-          ['配乐', '音效'][i] +
-          (enabled[i] ? '已开启' : '已关闭') +
-          (enabled[0] || enabled[1] ? '' : ' · 当前静音');
-      }),
-  );
+  tog.forEach((b, i) => {
+    b.setAttribute('aria-pressed', String(enabled[i]));
+    b.onclick = () => {
+      enabled[i] = !enabled[i];
+      if (i === 0) {
+        cut.music = enabled[0] ? scoreId : 'none';
+        picker.value = cut.music;
+        chapters();
+      }
+      b.setAttribute('aria-pressed', String(enabled[i]));
+      if (ctx) {
+        const g = channels[i].gain;
+        g.cancelScheduledValues(ctx.currentTime);
+        g.setTargetAtTime(gain(i), ctx.currentTime, 0.009);
+      }
+      note.textContent =
+        ['配乐', '音效'][i] +
+        (enabled[i] ? '已开启' : '已关闭') +
+        (enabled[0] || enabled[1] ? '' : ' · 当前静音');
+    };
+  });
   bar.onpointerdown = () => {
-    scrubWas = active;
+    scrubWas = active || loading;
     drag = true;
     pause();
   };
   bar.oninput = () => {
     const next = Number(bar.value);
     if (!drag) {
-      scrubWas = active;
+      scrubWas ||= active || loading;
       pause();
     }
     manual = null;
@@ -227,7 +240,7 @@
       for (let j = 0; j < bars; j++) {
         const x = (380 * starts[i]) / S.duration + 2 + (j * (width - 4)) / bars;
         const sec = starts[i] + ((starts[i + 1] - starts[i]) * (j + 0.5)) / bars;
-        const strength = E[Math.floor(scorePosition(sec) * 60)] / 255;
+        const strength = strengthAt(sec);
         const r = 4 + 30 * strength;
         const line = document.createElementNS(g.namespaceURI, 'path');
         line.setAttribute('d', 'M' + x + ' ' + (40 - r) + 'V' + (40 + r));
@@ -330,7 +343,7 @@
     const end = () => encoding?.abort();
     document.body.classList.add('busy');
     manual = null;
-    for (const target of document.querySelectorAll('#customize,.transport,.timeline,.compact'))
+    for (const target of document.querySelectorAll('#customize,.music-choice,.transport,.timeline,.compact'))
       target.inert = true;
     if (channel)
       channel.onmessage = (e) => {
@@ -342,7 +355,7 @@
       await pictureReady;
       const result = await encodeMovie({
         signal: encoding.signal,
-        tracks: enabled,
+        tracks: [...enabled],
         progress: (percent, ext) => {
           const message = '生成 ' + ext.toUpperCase() + ' · ' + percent + '%';
           if (note.textContent !== message) {
@@ -379,7 +392,7 @@
       encoding = undefined;
       document.body.classList.remove('busy');
       save.textContent = '导出有声视频';
-      for (const target of document.querySelectorAll('#customize,.transport,.timeline,.compact'))
+      for (const target of document.querySelectorAll('#customize,.music-choice,.transport,.timeline,.compact'))
         target.inert = false;
       filmFrame(cursor || 3.42, true);
       sync();
@@ -388,6 +401,31 @@
   }
   if (window === window.parent) {
     document.body.classList.add('standalone');
+    for (const [id, item] of Object.entries(movieMusic))
+      picker.add(new Option(item.title + ' · ' + item.instrument, id));
+    picker.add(new Option('只保留音效', 'none'));
+    picker.value = cut.music;
+    el('.music-choice').hidden = false;
+    picker.onchange = () => {
+      if (encoding || !validMusic(picker.value)) return;
+      if (picker.value === 'none') {
+        if (enabled[0]) tog[0].click();
+        return;
+      }
+      const resume = active || loading;
+      pause();
+      scoreId = picker.value;
+      cut.music = scoreId;
+      soundCache = null;
+      // Changing the song is an explicit request to hear it. Leave FX alone.
+      if (!enabled[0]) tog[0].click();
+      chapters();
+      if (resume) run(cursor);
+      else {
+        filmFrame(cursor || 3.42, true);
+        note.textContent = '已选《' + movieMusic[scoreId].title + '》，点播放试听。';
+      }
+    };
     el('.actions').hidden = false;
     el('#customize').onclick = async () => {
       pause();
@@ -399,7 +437,7 @@
         note.textContent = '图片读取失败，已保留原片。';
         return;
       }
-      cut = next;
+      cut = { ...next, music: picker.value };
       pictureReady = prepareMarks(cut);
       await pictureReady;
       setMontage(cut);

@@ -2,7 +2,11 @@
 
 The player is an offline, self-contained Canvas and Web Audio composition. It uses the Context Wrapped mascot from the existing pinned reader (see ../vendor/context-wrapped/LICENSE and SOURCE.txt). The paper calendar, cue scheduler, layouts, export controls and sound design are original to this production. The sliding scale and reactive motion were inspired by the public Vibe Motion skills and Dance projects. No assets or code from those projects are bundled.
 
-- music.mp3 is the original instrumental “星光手账”, created with Sound for this project. meter.json holds 60 Hz beat strengths for the same score.
+- Three original instrumentals were created with Sound for this project. Each 32-second recording has its own 60 Hz motion envelope and tempo. Longer cuts repeat eight bars with an equal-power crossfade. The public gallery offers short listening excerpts.
+  - music.mp3 / meter.json — 星光手账 (starlight), light rhythmic instrumental, 112 BPM. This remains the default.
+  - stroll.mp3 / stroll.json — 晴天散步 (stroll), fingerpicked guitar, 120 BPM.
+  - night.mp3 / night.json — 夜班电台 (night), electric piano, 90 BPM.
+- Selecting none mutes the instrumental independently of the day and interface effects.
 - ui.mp3 is an original synthesized track of key clicks, transitions, counters and stamps. It contains no user audio or personalized date sequence. sound.js adds individual chirps and peak accents from the selected year's day counts. cues.json is the shared animation clock.
 - The two browser muxers below are unmodified MIT-licensed builds. Only their container writers are used, with WebCodecs handling actual audio and video encoding. Each license is included in the offline HTML. No third-party scripts are fetched at runtime.
 

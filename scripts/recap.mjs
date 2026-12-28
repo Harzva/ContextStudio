@@ -5,8 +5,10 @@ import {join,resolve} from 'node:path';
 import {mkdir,mkdtemp,realpath,rm,writeFile} from 'node:fs/promises';
 import {Studio} from '../packages/cli/lib/studio.mjs';
 import {collectLocalYears,listAnnualSources,localReport} from '../packages/cli/lib/local-annual.mjs';
+import {movieMusic,validMusic} from '../packages/cli/web/movie-plan.js';
 import {buildMovieData,generateMovie} from '../packages/cli/lib/annual-movie.mjs';
 import {buildWrappedReport,ALLOWED_THEME_IDS} from '../packages/cli/lib/wrapped-bridge.mjs';
+import {projectEntry,saveSubmission,validAlias} from './recap/gallery.mjs';
 import {shareCards,shareCardSvg} from './recap/cards.mjs';
 import {kernelFor} from './recap/kernel.mjs';
 import {render} from './recap/render.mjs';
@@ -22,7 +24,9 @@ const help = [
   '  --source DIR   只处理指定的 Codex 或 Claude Code 记录目录。可重复，替代自动发现。',
   '  --metadata     仅 Codex 与 Claude Code 的元数据。跨年缺少逐条时间的输入会跳过，不统计短语。',
   '  --theme ID     HTML 皮肤 '+ALLOWED_THEME_IDS.join(', '),
+  '  --music ID     '+Object.entries(movieMusic).map(([id,x])=>id+'（'+x.title+'）').join('、')+'、none（只保留音效）',
   '  --format MODE  all（默认）、images、copy、motion、report',
+  '  --gallery ID   为分享广场另存本机预览和汇总 JSON。用公开英文署名，搭配 report 或 all，不上传。',
   '  --name NAME    自选署名，默认不使用系统用户名。',
   '  --hide-projects  隐藏年报和短片中的工程名。',
   '  --no-auto-icons  不获取或使用自动匹配图标。默认生成视频时从公开来源获取固定图集并在本机匹配。',
@@ -34,12 +38,17 @@ let stage='检查参数';
 async function main(){
   const {values:v}=parseArgs({options:{
     local:{type:'boolean'},'list-sources':{type:'boolean'},sources:{type:'string'},source:{type:'string',multiple:true},offline:{type:'string'},
-    year:{type:'string'},theme:{type:'string',default:'toybox'},format:{type:'string',default:'all'},
-    name:{type:'string'},'hide-projects':{type:'boolean'},metadata:{type:'boolean'},
+    year:{type:'string'},theme:{type:'string',default:'toybox'},music:{type:'string',default:'starlight'},format:{type:'string',default:'all'},
+    gallery:{type:'string'},name:{type:'string'},'hide-projects':{type:'boolean'},metadata:{type:'boolean'},
     'no-auto-icons':{type:'boolean'},out:{type:'string'},help:{type:'boolean',short:'h'}
   }});
   if(v.help){console.log(help);return;}
   if(v.source && (v.local || v.sources!==undefined || v['list-sources'])) throw Error('Incompatible sources');
+  if(v.gallery!==undefined){
+    stage='检查 --gallery，需填写公开英文署名，搭配 --format report 或 all';
+    if(!validAlias(v.gallery)||v['list-sources']||!['report','all'].includes(v.format))throw Error('Invalid gallery option');
+    stage='检查参数';
+  }
   const scope={sources:v.sources,metadata:!!v.metadata};
   if(v['list-sources']){
     for(const row of listAnnualSources(scope)) console.log(row.id+' · '+row.name+' · '+(row.available?'发现记录位置':'未发现记录位置'));
@@ -50,7 +59,7 @@ async function main(){
     console.log(help);return;
   }
   const year=Number(v.year||new Date().getFullYear());
-  if(!Number.isInteger(year)||year<2000||year>2099 || !ALLOWED_THEME_IDS.includes(v.theme) ||
+  if(!Number.isInteger(year)||year<2000||year>2099 || !ALLOWED_THEME_IDS.includes(v.theme) || !validMusic(v.music) ||
     !['images','motion','copy','report','all'].includes(v.format)) throw Error('Invalid options');
   const want=key=>v.format==='all'||v.format===key;
   const content=!v.metadata;
@@ -107,6 +116,11 @@ async function main(){
     if(want('report')){
       const report=buildWrappedReport(includeProjects?source:{...source,projects:[]},options);
       await save('report.html',storyHtml(report));
+      if(v.gallery){
+        stage='检查逐日统计并生成广场预览';
+        const json=await saveSubmission(out,projectEntry(report,v.gallery,v.theme));
+        console.log('本机预览 preview.html。投稿只需 '+json+'，尚未上传。');
+      }
     }
     let movie=null;
     const cards={};
@@ -124,7 +138,8 @@ async function main(){
         stage='准备年度短片';
         const autoIcons=!v['no-auto-icons'] && !v.offline && process.env.CONTEXTSTUDIO_NO_AUTO_ICONS!=='1';
         if(autoIcons) console.log('正在匹配排行图标。缺少缓存时从公开来源获取固定图集，统计留在本机。');
-        const result=await generateMovie(source,{...options,autoIcons});
+        const result=await generateMovie(source,{...options,autoIcons,music:v.music});
+        console.log(v.music==='none'?'只保留音效':'配乐《'+movieMusic[v.music].title+'》 · 打开 motion.html 可以换曲。');
         movie=result.html;
         const {automatic,missing}=result.summary.artwork;
         if(automatic) console.log('已自动匹配 '+automatic+' 枚图标。');

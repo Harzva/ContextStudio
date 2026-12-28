@@ -1,3 +1,15 @@
+// The command line and both players use these same stable IDs. Join just
+// before a downbeat and repeat eight bars when the film runs past 32 s.
+export const movieMusic = Object.freeze({
+  starlight: { title: '星光手账', instrument: '轻快节拍', bpm: 112, joinAt: 26.68 },
+  stroll: { title: '晴天散步', instrument: '木吉他', bpm: 120, joinAt: 27.92 },
+  night: { title: '夜班电台', instrument: '电钢琴', bpm: 90, joinAt: 26.59 },
+});
+
+export function validMusic(id) {
+  return typeof id === 'string' && (id === 'none' || Object.hasOwn(movieMusic, id));
+}
+
 // Pure timeline shared by the workbench, CLI and isolated player. Times are
 // calculated in tenths first. The final length is a whole number of both
 // 1,024-sample AAC packets and 960-sample Opus packets at 48 kHz.

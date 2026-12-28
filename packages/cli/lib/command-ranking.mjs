@@ -1,7 +1,8 @@
 // Context Wrapped v2.4.0 (MIT, see vendor/context-wrapped/LICENSE).
-// Only this local, fixed vocabulary ever gets to see authorized input text.
+// Only local counters see authorized input text.
 // No text is passed to the optional external renderer or stored in the report.
 import { createHash } from 'node:crypto';
+import { promptCounter, safePromptTrend } from './prompt-trend.mjs';
 
 import {
   domains,
@@ -114,6 +115,10 @@ export function safeRanking(rows, total) {
     .slice(0, 10);
 }
 
+export function checkedTrend(raw, report) {
+  return safePromptTrend(raw, report, vocabulary);
+}
+
 export function commandStats(db, groupKey, year, enabled, includeInsights = false) {
   if (!groupKey) return { commandInputs: 0 };
   const scope = `
@@ -130,18 +135,20 @@ export function commandStats(db, groupKey, year, enabled, includeInsights = fals
   }
   const counter = commandCounter(enabled, includeInsights);
   for (const row of db
-    .prepare('SELECT s.source, so.native_id, o.occurred_at, substr(i.text,1,4097) AS text ' + scope)
+    .prepare('SELECT s.source, so.native_id, i.session_id, o.occurred_at, ' +
+      (enabled ? 'i.text' : 'substr(i.text,1,4097)') + ' AS text ' + scope + ' ORDER BY o.occurred_at, i.id')
     .iterate(...args)) {
     counter.add(row);
   }
   return counter.result();
 }
 
-// Keep only a fixed vocabulary and temporary fingerprints between inputs.
+// Keep only lengths, timestamps, temporary IDs and fixed dictionary hits between inputs.
 export function commandCounter(enabled, includeInsights) {
   const counts = new Map(),
     seen = new Set();
   const analysis = includeInsights ? movieCounters() : null;
+  const trend = enabled ? promptCounter() : null;
   let commandInputs = 0;
   function add(row) {
     commandInputs++;
@@ -150,23 +157,29 @@ export function commandCounter(enabled, includeInsights) {
       enabled && row.text.length <= 4096 && request.human.length <= 120
         ? new Set(request.human.match(matcher))
         : [];
-    if (!hits.size && !analysis) return;
+    if (!hits.size && !analysis) { trend?.add(row, []); return; }
     // The kernel has collapsed double-written turns. Ignore exact mirrors
     // between files too, while preserving repeated instructions at new times.
     // Wrapped gives identical long templates a single vote per year.
     const identity =
-      row.text.length > 160 ? row.text : [row.source, row.native_id, row.occurred_at, row.text];
+      row.text.length > 160 ? row.text.slice(0,4097) : [row.source, row.native_id, row.occurred_at, row.text];
     const id = createHash('sha256').update(JSON.stringify(identity)).digest('hex');
-    if (seen.has(id)) return;
+    const repeated = seen.has(id);
+    // Repeated templates still count toward input length. Keep the existing
+    // one-vote rule for their words, independent of the distribution.
+    trend?.add(row, repeated ? [] : hits);
+    if (repeated) return;
     seen.add(id);
     analysis?.add(request);
     for (const name of hits) counts.set(name, (counts.get(name) || 0) + 1);
   }
   function result() {
+    const promptTrend = trend?.result();
     const rows = [...counts].map(([name, count]) => ({ name, count }));
     return {
       commandInputs,
       ...(analysis ? { movieInsights: analysis.result() } : {}),
+      ...(promptTrend ? { promptTrend } : {}),
       ...(enabled && commandInputs ? { commandRanking: safeRanking(rows, commandInputs) } : {}),
     };
   }

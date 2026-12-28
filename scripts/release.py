@@ -28,9 +28,12 @@ SHARED = {
     CLI: (Path('packages/cli'), '''
         package.json README.md LICENSE bin/contextstudio.mjs
         web/app.js web/index.html web/style.css web/galaxy-engine.js web/galaxy-view.js
+        web/annual-cover.js web/annual-reader.js web/annual-reader.css lib/annual-reader.mjs lib/prompt-trend.mjs lib/source-label.mjs
+        web/prompt-trend.css web/prompt-trend.js web/prompt-trend.html
         web/annual-movie.js web/movie-plan.js web/movie-editor.js web/movie-editor.css lib/annual-movie.mjs lib/movie-library.mjs lib/movie-artwork.mjs lib/motion/vendor/lobe-icons.LICENSE
         lib/motion/vendor/kimi-code.LICENSE lib/motion/vendor/bot-studio.LICENSE
         lib/vendor/context-wrapped/local/movie-vocabulary.mjs lib/motion/chapters.js
+        lib/motion/stroll.mp3 lib/motion/stroll.json lib/motion/night.mp3 lib/motion/night.json
         lib/motion/SOURCES.md lib/motion/cues.json lib/motion/encode.js lib/motion/meter.json lib/motion/music.mp3 lib/motion/player.html lib/motion/player.js lib/motion/scenes.js lib/motion/sound.js lib/motion/ui.mp3
         lib/motion/vendor/mp4-muxer.LICENSE lib/motion/vendor/mp4-muxer.js lib/motion/vendor/webm-muxer.LICENSE lib/motion/vendor/webm-muxer.js
         lib/annual-sources.mjs lib/local-annual.mjs lib/workbench-annual.mjs lib/antigravity-annual.mjs

@@ -30,7 +30,9 @@ export function movieSummary(text) {
     (Array.isArray(x) ? x : [])
       .slice(0, 100)
       .map((a) => ({ name: typeof a?.name === 'string' ? a.name.slice(0, 64) : '', count: a?.count }));
-  const projects = pf?.projects ?? r.projects;
+  const redacted = r.sharePrefs?.projects === false ||
+    [r,r.portfolio,i.portfolio,r.archive?.portfolio].some(p=>p?.projectsRedacted || p?.publicProjects===false);
+  const projects = redacted ? [] : pf?.projects ?? r.projects;
   const result = {
     year: r.year,
     total: r.total,
@@ -45,9 +47,9 @@ export function movieSummary(text) {
     tools: rows(r.tools),
     estimatedInputs: r.estimatedInputs,
     portfolio: {
-      totalProjects: pf?.totalProjects ?? i.projects,
+      totalProjects: redacted ? 0 : pf?.totalProjects ?? i.projects,
       projects: (Array.isArray(projects) ? projects : []).slice(0, 100).map((p) => ({
-        name: typeof p?.name === 'string' && p.name.length <= 48 ? p.name : '',
+        name: typeof p?.name === 'string' && [...p.name].length <= 48 ? p.name : '',
         inputs: p?.inputs,
         sessions: p?.sessions,
       })),

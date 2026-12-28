@@ -88,6 +88,8 @@ try {
   assert.equal(await page.locator('#movieExamples').innerText(), 'CalendarApp');
   await page.check('#wrappedCommands');
   await page.fill('#wrappedName', 'Demo');
+  assert.equal(await page.inputValue('#movieMusic'), 'starlight');
+  await page.selectOption('#movieMusic', 'night');
   const pending = page.waitForEvent('download', { timeout: 180000 });
   await start();
   const download = await pending;
@@ -155,7 +157,13 @@ try {
   }));
   assert.ok(timing.hasTools && timing.hasClock && timing.count > 6);
   assert.ok(Math.abs(Number(format.duration) - timing.length) < 0.08);
+  assert.equal(await offline.inputValue('#music'), 'night');
+  const wave = () => offline.locator('#pulse').innerHTML();
+  const first = await wave();
+  await offline.selectOption('#music', 'stroll');
+  assert.notEqual(await wave(), first);
   await offline.click('#bg');
+  assert.equal(await offline.inputValue('#music'), 'none');
   await offline.click('#calJump');
   await offline.waitForFunction(
     (time) => Number(document.getElementById('seek').value) > time + 1.1,
@@ -273,7 +281,9 @@ try {
   assert.equal(await offline.locator('.fe-strip img').count(), 0);
   await offline.click('.fe-close');
   assert.equal(await offline.evaluate(() => pictures.length), 1);
-  await offline.click('#bg');
+  assert.equal(await offline.inputValue('#music'), 'none');
+  assert.equal(await offline.locator('#bg').getAttribute('aria-pressed'), 'false');
+  assert.equal(await offline.locator('#fx').getAttribute('aria-pressed'), 'true');
   const shorter = offline.waitForEvent('download', { timeout: 100000 });
   await offline.click('#save');
   const reedit = await shorter;

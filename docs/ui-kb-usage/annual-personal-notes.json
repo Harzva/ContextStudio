@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "iteration": "contextstudio-annual-reader",
+  "scope": "共用年报、每月提示词分布、选曲和两种投稿入口。",
+  "problem_evidence": [
+    "旧项目页把没有记录的场数写成 0 场，标题和说明重复。",
+    "个人年报的常用短语榜只有词频，无法判断每月有多少长输入。",
+    "官网缺少投稿路径，手机上需要区分作品、模板和配乐。"
+  ],
+  "components": [
+    {
+      "library": "Project",
+      "component": "年报正文、月份行与项目明细",
+      "source": "packages/cli/lib/annual-reader.mjs#studioPages",
+      "version": "0.2.0-alpha.12",
+      "mode": "adapted",
+      "mechanism": "按可验证的统计字段生成正文。月份可用键盘选中，按钮旁的图形配文字和样本量。",
+      "implementation": [
+        "packages/cli/lib/annual-reader.mjs",
+        "packages/cli/web/annual-reader.css",
+        "packages/cli/web/prompt-trend.html",
+        "packages/cli/web/prompt-trend.js",
+        "packages/cli/web/prompt-trend.css"
+      ],
+      "reason": "六款皮肤共享统计口径，导出后可断网查看。"
+    },
+    {
+      "library": "Project",
+      "component": "作品目录、搜索和投稿预览",
+      "source": "site/main.js#filterBooks",
+      "version": "0.2.0-alpha.12",
+      "mode": "adapted",
+      "mechanism": "纯 HTML 展示作品。搜索可收起，按网页或视频筛选。沿用预览对话框查看投稿提示词。",
+      "implementation": [
+        "site/index.html",
+        "site/style.css",
+        "site/main.js"
+      ],
+      "reason": "手机上先看到作品与链接，选择投稿时再展开所需步骤。"
+    }
+  ],
+  "aesthetic_review": [
+    {
+      "dimension": "hierarchy",
+      "before": 1,
+      "after": 2,
+      "evidence": "漫游手账改用白纸、细线和红色数字，保留年度圆盘。项目用实际名称和计数。"
+    }
+  ],
+  "verification": [
+    {
+      "check": "Chrome 视口与交互测试",
+      "status": "PASS",
+      "evidence": "在 320、390、768、1440 像素宽度核对画面，还检查了深色系统设置、六款皮肤、按工具与轮次筛选、链接和复制回退。"
+    },
+    {
+      "check": "macOS WebKit",
+      "status": "PASS",
+      "evidence": "在 320、390 宽度重新打开首页提示词，开头可见，已选中全文。"
+    },
+    {
+      "check": "UI-KB 运行时审计",
+      "status": "PASS",
+      "evidence": "首页、三份年报、离线动效播放器，四个视口通过。"
+    }
+  ],
+  "limitations": [
+    "手机大小为模拟视口。自动有声播放仍取决于浏览器策略。"
+  ]
+}

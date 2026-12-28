@@ -1,0 +1,31 @@
+<section id="prompts" class="page-width report-section" aria-labelledby="prompt-title" hidden>
+  <h2 id="prompt-title">我的提示词越写越短了吗？</h2>
+  <div class="pt-controls">
+    <label>工具<select id="prompt-tool"></select></label>
+    <label>轮次<select id="prompt-scope">
+      <option value="all">全部输入</option>
+      <option value="first">每场首条</option>
+      <option value="follow">后续输入</option>
+    </select></label>
+    <span class="pt-count"></span>
+  </div>
+  <p id="prompt-summary" aria-live="polite"></p>
+  <div class="pt-views" role="group" aria-label="选择月度指标">
+    <button data-trend="bins" type="button">长度分布</button>
+    <button data-trend="spread" type="button">中位数和区间</button>
+    <button data-trend="words" type="button">短语占比</button>
+    <label hidden>短语<select id="prompt-word"></select></label>
+  </div>
+  <div class="pt-key"></div>
+  <div class="pt-header pt-row" aria-hidden="true"></div>
+  <div class="pt-months" role="group" aria-label="点月份看明细，可用上下方向键切换"></div>
+  <div id="prompt-detail" class="pt-detail" aria-live="polite" aria-atomic="true"></div>
+  <p class="pt-note">换个工具，或改看每场的第一条，结果可能就不一样。任务难度和附带的上下文也会影响字数。光看长短，判断不了模型有没有变好。</p>
+  <details class="pt-method">
+    <summary>一条输入怎么算？</summary>
+    <p>按本机日期归到每个月。只算能读到文字、时间和会话的输入。尽量去掉系统标记、附件说明、网址、路径、围栏代码和空白，按 Unicode 码点计数，标点也算。没有剩余文字的记录不入图。</p>
+    <p>首条指当年每场对话中最早能计字数的一条，跨月不重算。没有可计输入的月份会留空。只比较各有至少 30 条的最早和最晚两个月，部分月份可能只覆盖几天。</p>
+    <p>把长度从小到大排列，中位数取正中间的值，偶数条取中间两条的平均值。区间两端是第 25 和第 75 百分位，详情里还列出第 90 百分位。</p>
+    <p>短语占比用本月命中该短语的短指令条数除以本月可计输入条数。同条重复只算一次，按固定词表匹配。长输入不必命中任何词也会计入长度。</p>
+  </details>
+</section>

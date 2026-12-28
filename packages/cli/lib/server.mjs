@@ -98,7 +98,7 @@ export async function serve(studio,{port=0,embedder,wrappedDir,autoIcons=true,an
         case 'POST /api/wrapped/movie-icons':result=await updateMovieLibrary(studio,data);break;
         case 'POST /api/wrapped/movie':{
           const year=reportYear(data.year);
-          const {name,includeCommands=false,includeInsights=false,includeProjects=false,preset,scenes,images,labels,icons,wrapped}=data;
+          const {name,includeCommands=false,includeInsights=false,includeProjects=false,music,preset,scenes,images,labels,icons,wrapped}=data;
           if(typeof includeInsights!=='boolean'||typeof includeProjects!=='boolean')throw Error('请选择有效的分析和工程范围。');
           if(!year || typeof includeCommands!=='boolean') throw Error('请选择报告年份和榜单范围。');
           const stamp=await studio.previewStamp();
@@ -108,7 +108,7 @@ export async function serve(studio,{port=0,embedder,wrappedDir,autoIcons=true,an
             : await studio.report({year,annual:true,includeCommands,...(includeInsights?{includeInsights:true}:{})});
           // Older clients that do not send the switch retain offline behaviour.
           const {html,nonce,summary}=await generateMovie(source,{
-            year,name,includeCommands,includeProjects,includeInsights,preset,scenes,images,labels,icons,
+            year,name,includeCommands,includeProjects,includeInsights,music,preset,scenes,images,labels,icons,
             autoIcons:allowArtwork && data.autoIcons===true,hiddenIcons:data.hiddenIcons
           });
           if((data.localId!==undefined && !local.valid(data.localId,stamp))||stamp!==await studio.previewStamp())throw Error('授权或索引已变化，请重新生成视频。');

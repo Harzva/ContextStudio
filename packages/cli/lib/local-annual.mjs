@@ -52,7 +52,7 @@ function collector({blockedPaths,includeInsights}) {
     const {rows,commands} = years.get(year);
     const session_id = hash(source,sid);
     rows.push({session_id,at,n,source,estimated,...projectInfo(cwd,blockedPaths)});
-    if (!estimated && text) commands.add({source,native_id:key,occurred_at:at,text:text.slice(0,4097)});
+    if (!estimated && text) commands.add({source,native_id:key,session_id,occurred_at:at,text});
     status.inputs+=n;
   }
   function finish() {

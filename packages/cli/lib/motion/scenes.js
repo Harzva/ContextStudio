@@ -852,7 +852,7 @@ function filmFrame(seconds, paused = false) {
   c.globalAlpha = 1;
   c.lineJoin = 'round';
   c.lineCap = 'round';
-  meter = reduced ? 0.25 : E[Math.min(E.length - 1, Math.floor(scorePosition(absolute) * 60))] / 255;
+  meter = reduced ? 0.25 : strengthAt(absolute);
   const zoom = sc === calendarIndex || reduced ? 1 : 1 + 0.008 * meter;
   drawAt(360, 640, 0, zoom, zoom, () => {
     c.translate(-360, -640);

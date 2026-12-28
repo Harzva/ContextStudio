@@ -85,9 +85,9 @@ export function annualScan(homeDir) {
   function report(id,stamp,year,{includeCommands=false,includeInsights=false,allowEmptyYear=false}={}) {
     const job=get(id,stamp);
     if (!job.scan) throw Error('本机汇总尚未完成。');
-    const {commandRanking,movieInsights,...base}=localReport(job.scan,year);
+    const {commandRanking,promptTrend,movieInsights,...base}=localReport(job.scan,year);
     if (year!=null && !allowEmptyYear && !base.sessions.n) throw Error('所选年份没有可用记录。');
-    return {...base,...(includeCommands?{commandRanking}:{}),...(includeInsights?{movieInsights}:{})};
+    return {...base,...(includeCommands?{commandRanking,promptTrend}:{}),...(includeInsights?{movieInsights}:{})};
   }
   function status(id,stamp,year) {
     const job=get(id,stamp);

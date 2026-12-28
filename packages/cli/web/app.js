@@ -377,8 +377,8 @@ async function loadAnnualReport(fresh) {
     $('wrappedCommandNote').textContent = !meta.languageRace
       ? '需要 Context Wrapped 2.4.0 或更新版本。'
       : !data?.commandInputs
-        ? (localId ? '本年没有可用于短语榜的输入。' : '扫描本机或在「数据源」开启原话索引后可统计短语。')
-        : '在本机匹配 '+data.commandInputs.toLocaleString('zh-CN')+' 条已授权输入，只导出固定词条和次数。';
+        ? (localId ? '本年没有可分析的文字输入。' : '扫描本机或在「数据源」开启原话索引后可统计短语和长度。')
+        : '在本机分析 '+data.commandInputs.toLocaleString('zh-CN')+' 条已授权输入。只导出固定词条次数和按月汇总的字数分布。';
     resetWrappedForm();
     if (!data?.sessions.n) return;
     const estimate = data.estimatedInputs ? ' · 其中 '+data.estimatedInputs+' 条按会话开始时间归入' : '';

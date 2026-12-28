@@ -1,9 +1,11 @@
+import {knownTool} from './source-label.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { reportYear } from './annual-report.mjs';
-import { safeRanking } from './command-ranking.mjs';
+import { studioPages } from './annual-reader.mjs';
+import { checkedTrend, safeRanking } from './command-ranking.mjs';
 import { randomBytes } from 'node:crypto';
 
 export const DEFAULT_WRAPPED_DIR = fileURLToPath(new URL('./vendor/context-wrapped/', import.meta.url));
@@ -49,36 +51,6 @@ export const REQUIRED_ASSETS = Object.freeze([
   ...DOCS_COMMON.map((f) => 'docs/' + f),
   'docs/reader.js',
 ]);
-
-const SOURCE_TO_TOOL = Object.freeze({
-  codex: 'Codex',
-  claude: 'Claude Code',
-  'claude-code': 'Claude Code',
-  claudecode: 'Claude Code',
-  kimi: 'Kimi Code',
-  'kimi-code': 'Kimi Code',
-  kimicode: 'Kimi Code',
-  chatgpt: 'ChatGPT',
-  botstudio: 'Bot Studio',
-  'bot-studio': 'Bot Studio',
-  openbot: 'Bot Studio',
-  workbuddy: 'WorkBuddy',
-  codebuddy: 'CodeBuddy',
-  zcode: 'ZCode',
-  pi: 'Pi',
-  opencode: 'OpenCode',
-  antigravity: 'Antigravity IDE',
-  'antigravity-ide': 'Antigravity IDE',
-  'antigravity-cli': 'Antigravity CLI',
-  agy: 'Antigravity CLI',
-  gemini: 'Gemini CLI',
-  'gemini-cli': 'Gemini CLI',
-  hermes: 'Hermes',
-  grok: 'Grok',
-  cursor: 'Cursor',
-  windsurf: 'Windsurf',
-  copilot: 'Copilot',
-});
 
 const SECRET_RE = /\b(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{12,}|Bearer\s+[A-Za-z0-9._~-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[A-Za-z0-9_-]{20,})\b/gi;
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
@@ -196,6 +168,9 @@ function sanitizeLabel(raw, maxLen = 48) {
 
 export function sanitizeByline(raw) {
   if (typeof raw !== 'string') return '';
+  // Reject sensitive identifiers before stripping characters like @ and /.
+  if (/[\\/@:]|[\u202a-\u202e\u2066-\u2069]/u.test(raw) ||
+      raw.replace(SECRET_RE,'') !== raw || /(?:^|[^a-z0-9])sk-[\w-]{12,}/i.test(raw)) return '';
   const cleaned = raw
     .replace(/[\u0000-\u001f\u007f<>'"`/~\\@]+/g, '')
     .replace(SECRET_RE, '')
@@ -213,7 +188,7 @@ export function mapSourceToTool(rawSource) {
   if (typeof rawSource !== 'string') return '';
   const trimmed = rawSource.trim();
   if (!trimmed) return '';
-  const direct = SOURCE_TO_TOOL[trimmed.toLowerCase()];
+  const direct = knownTool(trimmed);
   if (direct) return direct;
   return sanitizeLabel(trimmed, 32);
 }
@@ -267,6 +242,11 @@ export function buildWrappedReport(studioReport = {}, options = {}) {
 
   // Monthly distribution: populate exact real counts for the selected year
   const months = new Array(12).fill(0);
+  // A legacy session-only month series is still useful. Preserve its unit
+  // through the JS API, never add it to input totals or input charts.
+  const sessionMonths = Array.isArray(src.months) && !(Array.isArray(src.daily) && src.daily.some(cleanInt)) &&
+    src.months.some(r=>r && cleanInt(r.sessions)) &&
+    src.months.every(r=>r?.userInputs==null && r?.inputs==null && r?.count==null);
   if (Array.isArray(src.months)) {
     const hasObjects = src.months.some((item) => item && typeof item === 'object');
     if (hasObjects) {
@@ -276,7 +256,7 @@ export function buildWrappedReport(studioReport = {}, options = {}) {
         if (!m || Number(m[1]) !== year) continue;
         const idx = Number(m[2]) - 1;
         if (idx >= 0 && idx < 12) {
-          months[idx] += cleanInt(row.userInputs ?? row.inputs ?? row.count ?? row.sessions);
+          months[idx] += cleanInt(sessionMonths ? row.sessions : row.userInputs ?? row.inputs ?? row.count);
         }
       }
     } else {
@@ -360,11 +340,11 @@ export function buildWrappedReport(studioReport = {}, options = {}) {
     : (Array.isArray(src.tools) ? src.tools : []);
   for (const item of rawTools) {
     if (!item || typeof item !== 'object') continue;
-    const name = mapSourceToTool(item.source ?? item.name ?? item.tool ?? '');
+    const name = mapSourceToTool([item.source,item.name,item.tool].find(v=>typeof v==='string'&&v.trim()));
     if (!name) continue;
     const inputs = cleanInt(item.userInputs ?? item.inputs ?? item.count);
     const sess = cleanInt(item.sessions);
-    const count = inputs > 0 ? inputs : sess;
+    const count = inputs;
     if (count <= 0) continue;
     const prev = toolTotals.get(name) || { name, count: 0, sessions: 0 };
     prev.count += count;
@@ -377,7 +357,10 @@ export function buildWrappedReport(studioReport = {}, options = {}) {
 
   // Projects mapped cleanly with strict label sanitization (zero path/secret/prompt leakage)
   const projects = [];
-  if (Array.isArray(src.projects)) {
+  const canShareProjects = opts.includeProjects !== false && src.sharePrefs?.projects !== false &&
+    ![src,src.portfolio,src.insights?.portfolio,src.archive?.portfolio]
+      .some(p=>p?.projectsRedacted || p?.publicProjects === false);
+  if (canShareProjects && Array.isArray(src.projects)) {
     for (const row of src.projects.slice(0, 100)) {
       if (!row || typeof row !== 'object') continue;
       const name = sanitizeLabel(row.project ?? row.name ?? '', 48);
@@ -403,43 +386,20 @@ export function buildWrappedReport(studioReport = {}, options = {}) {
 
   const monthsSum = months.reduce((acc, n) => acc + n, 0);
   const sessions = rawSessions;
-  const total = rawUserInputs || monthsSum;
-  const hasCommands = Array.isArray(src.commandRanking) && cleanInt(src.commandInputs) > 0;
+  const total = rawUserInputs || (sessionMonths ? 0 : monthsSum);
+  const hasCommands = opts.includeCommands !== false && Array.isArray(src.commandRanking) && cleanInt(src.commandInputs) > 0;
   const ranking = hasCommands ? safeRanking(src.commandRanking, Math.min(src.commandInputs, total)) : [];
 
-  const projectTotalSessions = projects.reduce((acc, p) => acc + p.sessions, 0);
-  const projectTotalInputs = projects.reduce((acc, p) => acc + (p.inputs > 0 ? p.inputs : p.sessions), 0);
+  // Optional statistics from future readers are omitted, never passed
+  // through. A malformed v1 summary is still a data error.
+  const promptTrend = hasCommands && src.promptTrend?.version === 1
+    ? checkedTrend(src.promptTrend, {year,total,months,tools}) : undefined;
 
-  const portfolio = projects.length > 0
-    ? {
-        totalProjects: projects.length,
-        publicProjects: true,
-        deliverables: {
-          websites: 0,
-          software: projects.length,
-          agentTools: 0,
-          mediaResearch: 0,
-        },
-        directions: [
-          {
-            name: '代码工程',
-            projects: projects.length,
-            inputs: projectTotalInputs,
-            sessions: projectTotalSessions,
-          },
-        ],
-        projects: projects.map((p) => ({
-          id: p.id,
-          name: p.name,
-          category: 'software',
-          deliverableType: '工程',
-          direction: '代码工程',
-          sessions: p.sessions,
-          inputs: p.inputs > 0 ? p.inputs : p.sessions,
-        })),
-      }
+  // A directory and its counts say nothing about its product category.
+  // Do not turn a session count into an input count, or guess deliverables.
+  const portfolio = projects.length
+    ? { totalProjects: Math.max(projects.length,cleanInt(src.projectCount),src.projects.length), publicProjects: true, projects }
     : null;
-
 
   return {
     year,
@@ -450,6 +410,7 @@ export function buildWrappedReport(studioReport = {}, options = {}) {
     longest,
     streak,
     months,
+    ...(sessionMonths ? {monthUnit:'sessions'} : {}),
     hours,
     weekdays,
     depth,
@@ -463,7 +424,7 @@ export function buildWrappedReport(studioReport = {}, options = {}) {
     metadataOnly: !hasCommands,
     pricingHidden: true,
     sharePrefs: {
-      projects: true,
+      projects: canShareProjects,
       pricing: false,
       traces: false,
     },
@@ -471,6 +432,7 @@ export function buildWrappedReport(studioReport = {}, options = {}) {
     insights: {
       projects: projects.length,
       ...(hasCommands ? {commandRanking:ranking} : {}),
+      ...(promptTrend ? {promptTrend} : {}),
       peakDay,
       ...(portfolio ? { portfolio } : {}),
     },
@@ -524,12 +486,13 @@ function extractReaderMarkup(localIndexHtml) {
 export function renderWrappedShareHtml({
   report,
   studioReport,
-  theme = DEFAULT_THEME,
+  theme,
   year,
   name,
   wrappedDir,
   nonce,
   publicCase = false,
+  projectCaptions,
 } = {}) {
   const dir = resolveWrappedDir({ wrappedDir });
   const meta = getWrappedMeta({ wrappedDir: dir });
@@ -540,29 +503,62 @@ export function renderWrappedShareHtml({
     throw err;
   }
 
-  const safeTheme = normalizeTheme(theme ?? report?.theme ?? DEFAULT_THEME, meta.themes);
+  const safeTheme = normalizeTheme(theme ?? report?.theme ?? studioReport?.theme ?? DEFAULT_THEME, meta.themes);
   let finalReport;
   if (isBuiltWrappedReport(report)) {
-    finalReport = structuredClone(report);
-    finalReport.theme = safeTheme;
-    if (report.metadataOnly === false && Array.isArray(report.insights?.commandRanking)) {
-      finalReport.insights.commandRanking = safeRanking(report.insights.commandRanking, report.total);
-    } else {
-      finalReport.metadataOnly = true;
-      if (finalReport.insights) delete finalReport.insights.commandRanking;
+    // Reproject instead of cloning arbitrary fields into a public <script>.
+    // Older exports still work without the optional text analysis or tools.
+    if (!Number.isSafeInteger(report.year) || !reportYear(report.year) ||
+        report.daily.length !== (isLeapYear(report.year) ? 366 : 365)) {
+      throw Error('Expected a single calendar year with matching day counts');
     }
-    if (year !== undefined && reportYear(year) !== finalReport.year) {
+    if (year !== undefined && reportYear(year) !== report.year) {
       throw Error('Cannot relabel a report from another year');
     }
-    if (name !== undefined) {
-      finalReport.byline = sanitizeByline(name);
+    const pf=report.portfolio ?? report.insights?.portfolio;
+    const input = {
+      year:report.year, byline:report.byline,
+      sessions:report.sessions, total:report.total, longest:report.longest,
+      days:report.days, streak:report.streak, daily:report.daily, depth:report.depth,
+      months:report.monthUnit==='sessions' ? [] : report.months, hours:report.hours, weekdays:report.weekdays, tools:report.tools,
+      granularity:report.granularity, estimatedInputs:report.estimatedInputs,
+      sharePrefs:report.sharePrefs, projectsRedacted:report.projectsRedacted,
+      publicProjects:report.publicProjects, portfolio:pf, insights:report.insights, archive:report.archive,
+      projects:pf?.projects ?? report.projects, projectCount:pf?.totalProjects,
+    };
+    if (report.metadataOnly === false && Array.isArray(report.insights?.commandRanking)) {
+      input.commandInputs=report.total;
+      input.commandRanking=report.insights.commandRanking;
+      input.promptTrend=report.insights.promptTrend;
+    }
+    finalReport=buildWrappedReport(input,{theme:safeTheme,year,name});
+    // Public aliases may include a period and a space ("Mr. Cool").
+    // Personal exports retain the existing compact display-name policy.
+    const alias=report.byline;
+    if (publicCase && name===undefined && typeof alias==='string' && alias.length<=39 &&
+        /^[a-z0-9]+(?:(?:-|\.? )[a-z0-9]+)*$/i.test(alias) && sanitizeByline(alias)) {
+      finalReport.byline=alias;
     }
   } else {
     finalReport = buildWrappedReport(report || studioReport || {}, {
-      theme: safeTheme,
-      year,
-      name,
+      theme: safeTheme, year, name,
     });
+  }
+  const sessionValues = finalReport.monthUnit==='sessions' ? finalReport.months :
+    report?.monthUnit==='sessions' ? report.months :
+    (!finalReport.months.some(Boolean) ? report?.sessionMonths : null);
+  if (Array.isArray(sessionValues) && sessionValues.length===12 && !finalReport.daily.some(Boolean)) {
+    finalReport.sessionMonths=Array.from(sessionValues,cleanInt);
+    finalReport.months=Array(12).fill(0);
+    delete finalReport.monthUnit;
+  }
+  // Captions are a publishing decision, not a field accepted from imported data.
+  if (publicCase && projectCaptions instanceof Map && finalReport.portfolio) {
+    const items = finalReport.portfolio.projects.map(p => {
+      const caption=projectCaptions.get(p.name);
+      return typeof caption==='string' ? {...p,summary:caption} : p;
+    });
+    finalReport.portfolio.projects=items;
   }
 
   const localIndexHtml = fs.readFileSync(path.join(dir, 'local', 'index.html'), 'utf8');
@@ -593,6 +589,10 @@ export function renderWrappedShareHtml({
     @media (max-width: 370px) { .month-plot { column-gap:2px; } }
     @media (max-width: 319px) { .month-plot { grid-template-columns:repeat(4,1fr); } }
   `;
+
+  if (path.resolve(dir) === path.resolve(DEFAULT_WRAPPED_DIR)) {
+    markup.sections = studioPages(markup.sections, docsAssets, finalReport);
+  }
 
   const sandbox = Object.create(null);
   sandbox.globalThis = sandbox;
@@ -660,9 +660,20 @@ function studioReader(html, report, publicCase) {
   const year=reportYear(report.year);
   const start='自动汇总本机各智能体的真实输入，无需手动导入，生成 '+year+' 年度报告。下载 '+repo+' 主分支，在仓库根目录用 Node.js 22.13+ 运行\n';
   const end='\n只在本机统计我的原话，不上传会话。交付互动年报、四张分享图、文案和带声音的竖屏视频，检查后告诉我保存位置。';
+  if (!report.daily.some(cleanInt)) {
+    const detail = [
+      report.sessions && cleanInt(report.sessions).toLocaleString('zh-CN')+' 场对话',
+      report.total && cleanInt(report.total).toLocaleString('zh-CN')+' 条输入',
+    ].filter(Boolean).join('，');
+    html = html.replace(/<p class="hero-deck">[^<]*<\/p>/, '<p class="hero-deck">' +
+      (detail ? '这份记录里有 '+detail+'。' : '') + '没有逐日数据。</p>');
+  }
   html=html.replace(/<section class="page-width privacy-manifesto"[^>]*>[\s\S]*?<\/section>/,
-      '<section class="page-width privacy-manifesto" aria-label="关于这份年报"><h2>这份年报怎么算？</h2>'+
-      '<p class="section-intro">按本机日历汇总有记录的日期。短语榜使用固定词表，每条输入中同一个词最多计一次。只读年报包含选择分享的统计与项目短名，不提供原始对话。</p></section>')
+      '')
+    .replace('CONTEXT WRAPPED <span>／</span> LOCAL','ContextStudio')
+    .replace('你的年报，交给自己的智能体。','我也做一份')
+    .replace('<a href="#make">怎么生成？</a>', '<a href="#make">怎么生成？</a>'+
+      (publicCase ? '<button class="yr-link" type="button" hidden>复制年报链接</button><a href="./#gallery">分享广场 ↗</a>' : ''))
     .replace(/<div class="hero-tools" aria-label="支持的来源">[\s\S]*?<\/div>/,
       '<div class="hero-tools" aria-label="本机采集"><span>支持 14 种智能体</span><span>自动识别本机记录</span></div>')
     .replace(' · Context Wrapped">',' · ContextStudio">')
@@ -680,6 +691,9 @@ function studioReader(html, report, publicCase) {
     .replace('<span>Context Wrapped</span>','<span>ContextStudio</span>')
     .replace('aria-label="Context Wrapped 首页"','aria-label="ContextStudio 首页"')
     .replace('>Context Wrapped</a>','>ContextStudio · Context Wrapped</a>')
+    .replace('<a href="#portfolio-studio">工程版图 ↓</a>',html.includes('id="portfolio-studio"') ?
+      '<a href="#portfolio-studio">做过的项目 ↓</a>' : '')
+    .replace(/<a [^<>]*>GitHub 源码 ↗<\/a>/,'')
     .replace('查看本机命令','查看生成指南')
     .replace('下载离线工具','下载离线包');
   return html.replace(/[ \t]+$/gm,'');

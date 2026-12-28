@@ -1,5 +1,5 @@
 import { editMovie } from './movie-editor.js';
-import { showsMovieProjects } from './movie-plan.js';
+import { showsMovieProjects, movieMusic } from './movie-plan.js';
 // An opaque, script-only preview sends its finished Blob over a dedicated
 // channel. The workbench retains the capability token and owns all downloads.
 export function moviePanel(api, options, report, setCommands) {
@@ -7,6 +7,11 @@ export function moviePanel(api, options, report, setCommands) {
   const frame = $('Frame'),
     progress = $('Progress'),
     message = $('Message');
+  const music = $('Music');
+  for (const [id, item] of Object.entries(movieMusic))
+    music.add(new Option(item.title + ' · ' + item.instrument, id));
+  music.add(new Option('只保留音效', 'none'));
+  music.onchange = () => reset(available);
   let library = { icons: {}, revision: '' };
   let automaticNames = [];
   const preference = 'contextstudio.autoIcons';
@@ -42,6 +47,7 @@ export function moviePanel(api, options, report, setCommands) {
   function busy(on) {
     $('Generate').disabled = !available || on;
     $('Names').disabled = on;
+    music.disabled = on;
     $('AutoIcons').disabled = on || !automaticNames.length;
     $('Edit').hidden = $('Generate').hidden = on;
     $('Cancel').hidden = progress.hidden = !on;
@@ -94,7 +100,7 @@ export function moviePanel(api, options, report, setCommands) {
       mode +
       images +
       (!library ? ' · 本机图标未载入' : Object.keys(activeIcons()).length ? ' · 含自选图标' : '') +
-      ' · 竖屏配乐与日历音效' +
+      (music.value === 'none' ? ' · 竖屏，仅保留音效' : ' · 竖屏配乐与日历音效') +
       (names ? ' · 请在分享前核对工程名' : '') +
       (showRank ? ' · 含固定短语统计' : '') +
       (settings.includeInsights ? ' · 含主题分析' : '');
@@ -226,6 +232,7 @@ export function moviePanel(api, options, report, setCommands) {
       ...settings,
       ...options(),
       icons: activeIcons(),
+      music: music.value,
       autoIcons: $('AutoIcons').checked,
       includeProjects: settings.includeProjects && showsMovieProjects(settings),
     };

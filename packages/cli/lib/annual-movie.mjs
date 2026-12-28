@@ -12,7 +12,7 @@ const read = (name, type = 'utf8') => readFileSync(new URL('./' + name, import.m
 const motion = (file, type) => read('motion/' + file, type);
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 
-import { moviePlan, pictureLabel, movieModelRows, movieIconNames } from '../web/movie-plan.js';
+import { moviePlan, movieMusic, validMusic, pictureLabel, movieModelRows, movieIconNames } from '../web/movie-plan.js';
 import {
   domains,
   intents,
@@ -100,7 +100,9 @@ export function wrappedMovieSource(r) {
     throw Error('所选汇总的月份或星期与逐日记录不符。');
   const i = r.insights || {};
   const portfolio = r.portfolio ?? i.portfolio;
-  const projects = list(portfolio?.projects ?? r.projects);
+  const redacted = r.sharePrefs?.projects === false ||
+    [r, r.portfolio, i.portfolio, r.archive?.portfolio].some(p => p?.projectsRedacted || p?.publicProjects === false);
+  const projects = redacted ? [] : list(portfolio?.projects ?? r.projects);
   return {
     year,
     granularity: 'day',
@@ -114,7 +116,7 @@ export function wrappedMovieSource(r) {
     tools: r.tools,
     commandRanking: i.commandRanking,
     commandInputs: list(i.commandRanking).length ? r.total : 0,
-    projectCount: portfolio?.totalProjects ?? i.projects ?? projects.length,
+    projectCount: redacted ? 0 : portfolio?.totalProjects ?? i.projects ?? projects.length,
     projects,
     movieInsights: i,
   };
@@ -171,7 +173,8 @@ function extraStats(source, report, { includeProjects = false, includeInsights =
   };
 }
 
-function movieSettings({ preset = 'highlights', scenes = [], images = [], labels = [] }) {
+function movieSettings({ preset = 'highlights', scenes = [], images = [], labels = [], music = 'starlight' }) {
+  if (!validMusic(music)) throw Error('请选择内置配乐，或只保留音效。');
   if (
     !Array.isArray(scenes) ||
     scenes.length > 20 ||
@@ -197,6 +200,7 @@ function movieSettings({ preset = 'highlights', scenes = [], images = [], labels
     throw Error('请检查作品标题，限 22 个字，不要使用链接、路径或账号。');
   return {
     preset,
+    music,
     scenes: preset === 'custom' ? scenes : [],
     images,
     labels: images.map((_, i) => labels[i] || ''),
@@ -421,7 +425,12 @@ function renderPrepared({ data, settings, plan }, nonce = randomBytes(18).toStri
     MUX: motion('vendor/mp4-muxer.js') + '\n' + motion('vendor/webm-muxer.js'),
     DATA: safeJson(data),
     SOUND: safeJson(sound),
-    METER: safeJson(JSON.parse(motion('meter.json'))),
+    // No file paths come from the request. Offline HTML includes every choice
+    // but only the selected recording is decoded for playback and export.
+    SCORES: safeJson(Object.fromEntries(Object.keys(movieMusic).map((id) => [id, {
+      audio: motion(id === 'starlight' ? 'music.mp3' : id + '.mp3', 'base64'),
+      meter: JSON.parse(motion(id === 'starlight' ? 'meter.json' : id + '.json')),
+    }]))),
     SETUP: safeJson(settings),
     OPTIONS: client('movie-plan.js') + '\n' + client('movie-editor.js'),
     CONTROLS: read('../web/movie-editor.css'),
@@ -429,7 +438,6 @@ function renderPrepared({ data, settings, plan }, nonce = randomBytes(18).toStri
     AUDIO: motion('sound.js'),
     PLAYER: motion('player.js'),
     EXPORT: motion('encode.js'),
-    MUSIC: motion('music.mp3', 'base64'),
     FX: motion('ui.mp3', 'base64'),
   };
   const html = motion('player.html').replace(/@@([A-Z]+)@@/g, (_, key) => {
@@ -447,6 +455,7 @@ function renderPrepared({ data, settings, plan }, nonce = randomBytes(18).toStri
       commands: data.ranking.length,
       estimatedInputs: data.estimatedInputs,
       seconds: sound.duration,
+      music: settings.music,
       agents: data.agents.length,
       projectCount: data.portfolio.count,
       chapters: plan.chapters.map(({ id, start, end }) => ({ id, start, end })),

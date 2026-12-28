@@ -241,7 +241,7 @@ test('README, prompt.txt and executable website default prompt stay identical',a
   const [readme,promptFile,js]=await Promise.all(['README.md','site/prompt.txt','site/main.js'].map(read));
   const first=readme.match(/```text\n([\s\S]*?)\n```/)[1];
   const code=js.slice(js.indexOf('function promptFor('),js.indexOf('function showText('));
-  const sandbox={picked:['toybox']};
+  const sandbox={picked:['toybox'],song:{value:'starlight'},songIds:['starlight','night','stroll','none']};
   vm.runInNewContext(code+'\nresult=promptFor("all");',sandbox);
   assert.equal(sandbox.result,first);
   assert.equal(promptFile,first+'\n');
@@ -249,6 +249,15 @@ test('README, prompt.txt and executable website default prompt stay identical',a
     vm.runInNewContext('result=promptFor('+JSON.stringify(kind)+',"paper");',sandbox);
     assert.ok(sandbox.result.includes('--theme paper --format '+kind));
     assert.ok(sandbox.result.includes('没有数据'));
+  }
+  for (const value of ['none','stroll','night','../outside']) {
+    sandbox.song.value=value;
+    vm.runInNewContext('result=promptFor("all");',sandbox);
+    if (value==='../outside') assert.equal(sandbox.result,first);
+    else assert.ok(sandbox.result.includes('--theme toybox --music '+value));
+    if(value==='none')assert.ok(sandbox.result.includes('不加配乐'));
+    vm.runInNewContext('result=promptFor("images");',sandbox);
+    assert.ok(!sandbox.result.includes('--music'));
   }
 });
 

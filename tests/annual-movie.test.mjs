@@ -101,9 +101,20 @@ test('standalone movie is self-contained, executable and strips unsafe bylines a
     assert.equal(n, nonce);
     new Script(code);
   }
-  const media = html.match(/const stems=\['([^']+)','([^']+)'\]/);
-  assert.ok(media);
-  for (const file of media.slice(1)) assert.ok(Buffer.from(file, 'base64').length > 30000);
+  for (const music of ['starlight', 'stroll', 'night', 'none']) {
+    const choice = renderMovieHtml(fixture, { ...options, music });
+    assert.equal(choice.summary.music, music);
+    assert.ok(choice.html.includes('"music":"' + music + '"'));
+  }
+  const scores = JSON.parse(html.match(/const scores=(.*);/)[1]);
+  assert.deepEqual(Object.keys(scores), ['starlight', 'stroll', 'night']);
+  const tracks = Object.values(scores);
+  assert.equal(new Set(tracks.map((t) => t.audio)).size, 3);
+  for (const { audio, meter } of tracks) {
+    assert.ok(Buffer.from(audio, 'base64').length > 30000);
+    assert.ok(meter.length >= 32 * 60 && meter.every((v) => Number.isInteger(v) && v >= 0 && v <= 255));
+  }
+  assert.ok(Buffer.from(html.match(/const effectAudio='([^']+)'/)[1], 'base64').length > 30000);
   assert.notEqual(renderMovieHtml(fixture).nonce, nonce);
   assert.throws(() => renderMovieHtml(fixture, options, '"><script>'));
   assert.equal(buildMovieData(fixture, { name: 'folder/private' }).byline, '');
@@ -570,6 +581,7 @@ test('excluded, overridden, invalid, suppressed and disabled rows cause no looku
     assert.deepEqual(readIcons(html), options.icons ?? {});
   }
   for (const options of [
+    { music: 'constructor' }, { music: '../night.mp3' }, { music: 1 }, { music: ['stroll'] }, { music: null },
     { hiddenIcons: '__proto__' }, { hiddenIcons: ['https://example.invalid'] },
     { icons: { Codex: squareIcon(640) } }, { autoIcons: 'true' }, { icons: null }, { preset: 'none' },
   ]) await assert.rejects(generateMovie(src, options, load));

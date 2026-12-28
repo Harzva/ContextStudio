@@ -8,6 +8,8 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
 [读互动年报](https://harzva.github.io/ContextStudio/report.html?theme=toybox) · [看竖屏版](https://harzva.github.io/ContextStudio/#video) · [下载竖屏 MP4](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)
 
+[看提示词每月有多长](https://harzva.github.io/ContextStudio/report.html?theme=toybox#prompts) · [试听配乐](https://harzva.github.io/ContextStudio/#music) · [分享广场](https://harzva.github.io/ContextStudio/#gallery) · [模板广场](https://harzva.github.io/ContextStudio/#skins) · [如何投稿](#把年报或模板放上来)
+
 ## 做一份自己的
 
 复制下面的提示词，发给有本机文件访问能力的 **Codex 或 Claude Code**，请它代你执行。它们是执行提示词的助手，不代表采集来源只有两种。也可以先[挑一款皮肤](#六款年报预览)。
@@ -26,6 +28,8 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 
 用近期桌面版 Chrome 或 Edge 导出图片和视频。生成带排行的短片时会自动获取一组公开图标，在本机匹配。下载完整仓库后，在命令末尾加 `--no-auto-icons` 可完全离线运行。成品保存在下载目录的新文件夹里。[运行环境和常见问题](docs/ANNUAL.md)
 
+[试听三首配乐](https://harzva.github.io/ContextStudio/#music)。默认「星光手账」，在命令末尾加 `--music stroll` 换木吉他，`--music night` 换电钢琴，`--music none` 只留音效。打开成品目录的 `motion.html` 还能换曲、加照片、调整分镜。
+
 <details>
 <summary>只想生成图片、文案或视频？</summary>
 
@@ -35,6 +39,47 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 - 文案用 `--format copy`
 - 视频用 `--format motion`
 - 互动年报用 `--format report`
+
+</details>
+
+## 把年报或模板放上来
+
+[harzva](https://harzva.github.io/ContextStudio/report.html?theme=toybox) 的「继续」排了第一。[otis](https://harzva.github.io/ContextStudio/people/otis-2026.html?theme=toybox) 最长的一场对话有 712 轮。[Mr. Cool](https://harzva.github.io/ContextStudio/people/mr-cool-2026.html?theme=toybox) 一年里有 146 天留下了记录。三份都能在[分享广场](https://harzva.github.io/ContextStudio/#gallery)翻到。
+
+| 想分享什么 | 从这里开始 | PR 里放什么 |
+| --- | --- | --- |
+| 我的年报、视频或两者一起 | [选形式，复制投稿提示词](https://harzva.github.io/ContextStudio/#submit) · [托管、更新和撤回](gallery/README.md) | 一份 `gallery/entries/` 下的汇总 JSON。本站托管网页，视频用已发布的直链。 |
+| 一款网页皮肤或视频分镜 | [选模板](https://harzva.github.io/ContextStudio/#skins) · [提交流程](templates/README.md) · [看提案示例](templates/example.md) | `templates/proposals/` 下的设计说明和可选的原创预览。维护者集成、测试后上线。 |
+
+生成和投稿分开操作。自己先看 `preview.html`，再决定是否把数据放上 GitHub。普通投稿只收汇总数字和公开信息。逐日记录也能看出作息，公开仓库会保留提交历史。
+
+<details>
+<summary>复制给本机助手，提交我的作品</summary>
+
+~~~text
+帮我把 2026 年报投到 ContextStudio 分享广场，公开署名用 River Song。
+从 https://github.com/Harzva/ContextStudio 获取 main，用 Node.js 22.13 或更新版，按 gallery/README.md 操作。
+先做网页。如果我提供了已发布的视频直链，把两者放在同一份投稿里。如果我说只发视频，不读本机记录。
+优先用我指定的 report.html。没有现成的，就用 --local --year 2026 --theme toybox --format report --gallery "River Song" 在本机生成。没数据时说明原因，不用示例。
+先让我看 preview.html 和准备公开的 JSON。说明逐日统计、公开链接和 Git 历史里会留下什么。
+确认公开后，从最新 main 建分支，用 --stage 复制单个 JSON，再用 --validate 检查。
+只提交本次 gallery/entries/ 里的一个 JSON，从我的 fork 向原仓库 main 发起 PR，给我链接。
+不要提交本地报告、项目名、图片、视频文件、日志或密钥。不要代发到其他平台。
+~~~
+
+</details>
+
+<details>
+<summary>复制给本机助手，投稿一款模板</summary>
+
+~~~text
+帮我向 https://github.com/Harzva/ContextStudio 提交一款年报模板。
+读 main 上的 templates/README.md 和 templates/example.md。我想做一款「撕页日历」，让一页代表一个有输入的日子。
+先给我看一个月的预览。用明确标注的虚拟数据，包括空日期、闰日和只有一天的情况，不读我电脑上的对话。
+写明目标是网页皮肤还是视频分镜，说明数据字段、交互或节奏、缺数据的表现、减弱动效方案、素材来源和授权。
+只准备 templates/proposals/paper-calendar/ 下的 README.md 和原创静态预览，链接用相对路径。
+先展示文件清单和预览。确认投稿后，从我的 fork 向上游 main 提 PR，把链接给我。
+~~~
 
 </details>
 
@@ -124,6 +169,8 @@ https://harzva.github.io/ContextStudio/
 
 记录覆盖 2026 年 6 月 12 日至 12 月 26 日，共 111 个活跃日。这是历史合并示例，保留原数据口径：当时使用 Codex 和 Claude Code 记录，并导入 Context Wrapped 的其他 11 种工具汇总，选用了自己的作品图。案例的 13 种工具不代表当前采集范围。2018 年的语言榜是趣味示意，2026 年按命中短语的输入条数排名。共 852 条短指令命中「继续」。
 
+[月度分布](https://harzva.github.io/ContextStudio/report.html?theme=toybox#prompts)有 11,041 条可计字数的输入。原来的 11,350 条里，这次找回 11,333 条逐条记录，其中 292 条未纳入字数统计。整份年报保留原总量。10 至 12 月，全部工具的输入长度中位数依次是 48、44、178 字。只看 Codex 是 40、34、40 字。选同一工具，分开看首条和追问，更容易看清习惯。
+
 </details>
 
 ## ContextStudio · 续境
@@ -167,7 +214,7 @@ ContextStudio 是本地优先的 AI 上下文工作区，将授权会话组织�
 
 ### 生成自己的年度视频
 
-打开「统计与工程」，点「扫描本机并生成年报」汇总 14 种来源，再选择年份，点「一键生成视频」。本次汇总无需开启长期原话索引。扫描后如有可统计的输入，会默认勾选「加入编程语言榜」。取消勾选即可在年报和年度精选短片中隐藏双榜。默认的年度精选会把智能体搭档、代表工程、活跃时段和会响的日历剪成带配乐的竖屏短片。可以不选图片和场景。
+打开「统计与工程」，点「扫描本机并生成年报」汇总 14 种来源，再选择年份，点「一键生成视频」。本次汇总无需开启长期原话索引。扫描后如有可统计的输入，会默认勾选「加入编程语言榜和提示词长度分布」。取消勾选会同时关掉提示词月度分布和双榜。默认的年度精选会把智能体搭档、代表工程、活跃时段和会响的日历剪成带配乐的竖屏短片。可以不选图片和场景。
 
 打开「自定义短片」可切换完整或精简版。选择「自选」才会展开场景列表。可选 1–6 张作品图、改标题和顺序，也可单独允许短语榜或主题分析。如需替换或隐藏某个图标，展开「排行图标」。自选图片优先，可在本机记住。工作台预先显示最多六个工程短名。关闭「显示工程短名」后只显示工程分布，生成的 HTML 和视频都不含工程名。互动 HTML 也能离线调整剪辑。详见[生成指南](packages/cli/README.md#一键生成年度短片)。
 

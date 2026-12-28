@@ -6,23 +6,24 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="看 harzva 和 13 种智能体的真实年报。复制提示词给 Codex 或 Claude Code，在本机做互动年报、分享图、文案和有声短片。搜索六款年报皮肤。">
+<meta name="description" content="看 harzva 和 13 种智能体的真实年报。复制提示词给 Codex 或 Claude Code，在本机做互动年报、分享图、文案和有声短片。读 otis 和 Mr. Cool 的公开版，挑一款年报模板。">
 <meta property="og:title" content="我的年度编程语言是「继续」 · ContextStudio">
 <meta property="og:description" content="harzva 的 2026 AI 年报。看看自己的年度口头禅、工程和日历。">
 <meta property="og:image" content="https://harzva.github.io/ContextStudio/art/banner-16x9.png">
 <meta property="og:type" content="website">
 <title>这一年，你和 AI 做了什么？ · ContextStudio</title>
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=alpha12">
-<script src="main.js?v=alpha12" defer></script>
+<link rel="stylesheet" href="style.css?v=yearbook4">
+<script src="main.js?v=yearbook4" defer></script>
 </head>
 <body>
 <a class="skip" href="#start">跳到内容</a>
 <header class="wrap mast">
   <a href="#start" class="brand" aria-label="ContextStudio 首页"><i></i>ContextStudio</a>
   <nav aria-label="主导航">
-    <a href="#share">分享素材</a>
-    <a href="#skins">皮肤广场</a>
+    <a href="#gallery">分享广场</a>
+    <a href="#skins">模板广场</a>
+    <a href="#share" class="material">分享素材</a>
     <a href="https://github.com/Harzva/ContextStudio#readme" class="git">GitHub <span aria-hidden="true">↗</span></a>
   </nav>
 </header>
@@ -40,6 +41,17 @@
           <li><span>再就是</span><i></i><strong>221</strong></li>
         </ol>
       </figure>
+      <div class="music-line" id="music" hidden>
+        <label for="song">我的视频配乐</label>
+        <select id="song">
+          <option value="starlight">星光手账 · 轻快节拍</option>
+          <option value="stroll">晴天散步 · 木吉他</option>
+          <option value="night">夜班电台 · 电钢琴</option>
+          <option value="none">只保留音效</option>
+        </select>
+        <button class="link" id="listen" aria-pressed="false">试听 10 秒</button>
+        <audio id="sample" preload="none"></audio>
+      </div>
       <div class="actions">
         <button class="primary" data-prompt="all"><span class="copyicon"></span>复制年报提示词</button>
         <a class="read" href="report.html?theme=toybox" data-read>读互动年报 <span>↗</span></a>
@@ -48,22 +60,76 @@
     </div>
     <div class="theatre" id="video">
       <div class="screen">
-        <video controls muted playsinline preload="metadata" width="720" height="1280" poster="media/cover.jpg" src="media/harzva-2026.mp4" aria-label="harzva 的年度短片，含背景音乐和日历音效" aria-describedby="film-caption"></video>
+        <video controls playsinline preload="metadata" width="720" height="1280" poster="media/cover.jpg" src="media/harzva-2026.mp4" aria-label="harzva 的年度短片，含背景音乐和日历音效" aria-describedby="film-caption"></video>
         <button class="middle" aria-label="播放视频" hidden><span></span></button>
       </div>
       <div class="transport" hidden>
         <button class="play" id="toggle" aria-label="播放视频" title="播放视频"></button>
         <input type="range" aria-label="视频进度" min="0" max="44.8" step="0.1" value="0" id="seek">
         <output id="time" aria-hidden="true">00:00</output>
-        <button class="sound" id="audio" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="M16 10l5 5m0-5-5 5"/></svg><span>开声音</span></button>
+        <button class="sound" id="audio" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="M16 10l5 5m0-5-5 5"/></svg><span>静音</span></button>
         <button id="expand" aria-label="全屏播放" title="全屏播放"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
       </div>
       <p id="film-caption"><button class="link" id="calendar">听会响的日历</button><span>44.8 秒</span><a class="link" href="media/harzva-2026.mp4" download>下载短片 ↓</a></p>
     </div>
   </section>
   <noscript>可以直接播放或下载短片，<a href="prompt.txt">阅读生成提示词</a>，也可以在<a href="https://github.com/Harzva/ContextStudio#readme">仓库首页</a>复制提示词。</noscript>
+  <section id="gallery" class="rule" aria-labelledby="galleryTitle">
+    <div class="section-head">
+      <h2 id="galleryTitle">分享广场</h2>
+      <button id="bookFind" class="link" aria-expanded="false" aria-controls="bookSearch" hidden>搜索作品</button>
+      <div class="search" id="bookSearch" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 6 6"/></svg><input id="bookQuery" type="search" aria-label="搜索作者、年份或智能体" placeholder="搜索作者、年份或智能体" maxlength="48" autocomplete="off"><button id="bookClear" aria-label="清空广场搜索" hidden>×</button></div>
+    </div>
+    <p>看看大家哪几个月聊得最多。小柱子从 1 月排到 12 月，每个人按自己最忙的那个月算高度。</p>
+    <div class="book-bar" hidden>
+      <div class="tabs" role="group" aria-label="按作品类型筛选">
+        <button data-kind="all" aria-pressed="true">全部</button>
+        <button data-kind="web" aria-pressed="false">网页</button>
+        <button data-kind="video" aria-pressed="false">视频</button>
+      </div>
+      <span id="bookCount" role="status"></span>
+    </div>
+    <ul class="books" role="list" aria-label="公开年报">
+        <!-- gallery:start -->
+        <li data-tools="Codex WorkBuddy Antigravity IDE Bot Studio Antigravity CLI Kimi Code ZCode Pi Claude Code OpenCode Grok CodeBuddy Hermes"><span class="book-author"><b>harzva</b><small>2026 年</small></span><span class="book-months"><svg viewBox="0 0 118 40" width="118" height="40" role="img" aria-label="每月输入量，1 月 0 条，2 月 0 条，3 月 0 条，4 月 0 条，5 月 0 条，6 月 17 条，7 月 4 条，8 月 109 条，9 月 230 条，10 月 4,309 条，11 月 3,013 条，12 月 3,668 条"><title>1 月 0 条，2 月 0 条，3 月 0 条，4 月 0 条，5 月 0 条，6 月 17 条，7 月 4 条，8 月 109 条，9 月 230 条，10 月 4,309 条，11 月 3,013 条，12 月 3,668 条</title><path d="M0 39H118" stroke="currentColor" opacity=".25"/><path d="M4 38v-0M14 38v-0M24 38v-0M34 38v-0M44 38v-0M54 38v-2M64 38v-2M74 38v-2M84 38v-2M94 38v-36M104 38v-25M114 38v-31" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/></svg></span><span class="book-numbers"><span><b>111</b> 个活跃日</span><span><b>2,917</b> 场对话</span><span><b>11,350</b> 条输入</span></span><span class="book-agent">13 种智能体<small>最常用 Codex</small></span><span class="book-links"><a class="book-read" href="report.html?theme=toybox" aria-label="读 harzva 的 2026 年报">读年报<span aria-hidden="true"> ↗</span></a><a class="book-video" href="#video" aria-label="看 harzva 的 2026 年视频"><span aria-hidden="true">▶ </span>看视频</a></span></li>
+        <li data-tools="Codex Antigravity IDE Hermes WorkBuddy"><span class="book-author"><b>Mr. Cool</b><small>2026 年</small></span><span class="book-months"><svg viewBox="0 0 118 40" width="118" height="40" role="img" aria-label="每月输入量，1 月 0 条，2 月 0 条，3 月 0 条，4 月 0 条，5 月 0 条，6 月 260 条，7 月 392 条，8 月 257 条，9 月 763 条，10 月 797 条，11 月 572 条，12 月 144 条"><title>1 月 0 条，2 月 0 条，3 月 0 条，4 月 0 条，5 月 0 条，6 月 260 条，7 月 392 条，8 月 257 条，9 月 763 条，10 月 797 条，11 月 572 条，12 月 144 条</title><path d="M0 39H118" stroke="currentColor" opacity=".25"/><path d="M4 38v-0M14 38v-0M24 38v-0M34 38v-0M44 38v-0M54 38v-12M64 38v-18M74 38v-12M84 38v-34M94 38v-36M104 38v-26M114 38v-7" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/></svg></span><span class="book-numbers"><span><b>146</b> 个活跃日</span><span><b>165</b> 场对话</span><span><b>3,185</b> 条输入</span></span><span class="book-agent">4 种智能体<small>最常用 Codex</small></span><span class="book-links"><a class="book-read" href="people/mr-cool-2026.html?theme=toybox" aria-label="读 Mr. Cool 的 2026 年报">读年报<span aria-hidden="true"> ↗</span></a></span></li>
+        <li data-tools="Codex Antigravity CLI Antigravity IDE Hermes WorkBuddy Pi Claude Code CodeBuddy"><span class="book-author"><b>otis</b><small>2026 年</small></span><span class="book-months"><svg viewBox="0 0 118 40" width="118" height="40" role="img" aria-label="每月输入量，1 月 0 条，2 月 0 条，3 月 0 条，4 月 0 条，5 月 119 条，6 月 574 条，7 月 2,631 条，8 月 4,451 条，9 月 1,254 条，10 月 1,491 条，11 月 2,222 条，12 月 3,458 条"><title>1 月 0 条，2 月 0 条，3 月 0 条，4 月 0 条，5 月 119 条，6 月 574 条，7 月 2,631 条，8 月 4,451 条，9 月 1,254 条，10 月 1,491 条，11 月 2,222 条，12 月 3,458 条</title><path d="M0 39H118" stroke="currentColor" opacity=".25"/><path d="M4 38v-0M14 38v-0M24 38v-0M34 38v-0M44 38v-2M54 38v-5M64 38v-21M74 38v-36M84 38v-10M94 38v-12M104 38v-18M114 38v-28" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/></svg></span><span class="book-numbers"><span><b>210</b> 个活跃日</span><span><b>2,166</b> 场对话</span><span><b>16,200</b> 条输入</span></span><span class="book-agent">8 种智能体<small>最常用 Codex</small></span><span class="book-links"><a class="book-read" href="people/otis-2026.html?theme=toybox" aria-label="读 otis 的 2026 年报">读年报<span aria-hidden="true"> ↗</span></a></span></li>
+        <!-- gallery:end -->
+    </ul>
+    <p id="bookEmpty" hidden>没找到这样的作品。<button class="link" id="bookReset">查看全部</button></p>
+    <div class="submit-row" id="submit">
+      <label for="submitKind">我想分享</label>
+      <select id="submitKind">
+        <option value="web">网页年报</option>
+        <option value="video">视频链接</option>
+        <option value="both">网页和视频</option>
+      </select>
+      <div class="actions">
+        <button class="primary" data-prompt="gallery"><span class="copyicon"></span>复制投稿提示词</button>
+        <button class="link" data-view="gallery">查看提示词</button>
+        <a href="https://github.com/Harzva/ContextStudio/tree/main/gallery">投稿说明 ↗</a>
+      </div>
+    </div>
+    <p class="submit-note"><span id="bookDisclosure">网页版保留署名、逐日输入量、时段、对话和智能体统计，去掉原话和项目名。</span>先在本机预览。投稿文件在 GitHub 上公开，审核合并后随官网更新。</p>
+  </section>
+  <section id="skins" class="rule" aria-labelledby="skinTitle">
+    <div class="section-head">
+      <h2 id="skinTitle">模板广场</h2>
+      <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 6 6"/></svg><input id="query" type="search" aria-label="搜索年报皮肤" placeholder="搜索皮肤、风格或英文名" maxlength="48" autocomplete="off"><button id="clear" aria-label="清空搜索" hidden>×</button></div>
+    </div>
+    <p>点图预览 harzva 的年报。选好皮肤，生成和投稿提示词都会带上它。短片沿用白底红字。</p>
+    <div class="filterline"><span id="count" role="status"></span><span>已选 <strong id="selected">漫游手账</strong></span></div>
+    <div class="swatches" id="swatches"></div>
+    <div id="empty" hidden>没有匹配的皮肤。<button class="link" id="reset">查看全部六款</button></div>
+    <div class="actions"><button class="primary" data-prompt="all"><span class="copyicon"></span><span id="useSkin">复制漫游手账提示词</span></button><a data-read href="report.html?theme=toybox">预览所选年报 ↗</a></div>
+    <div class="actions" id="propose">
+      <button class="link" data-prompt="template">复制模板投稿提示词</button>
+      <button class="link" data-view="template">查看提示词</button>
+      <a href="https://github.com/Harzva/ContextStudio/tree/main/templates">模板规范与示例 ↗</a>
+    </div>
+  </section>
   <section id="share" class="rule" aria-labelledby="sharing">
-    <div class="section-head"><h2 id="sharing">想怎么分享？</h2>
+    <div class="section-head"><h2 id="sharing">分享素材</h2>
       <div class="tabs" role="tablist" aria-label="选择分享形式">
         <button role="tab" id="tab-images" aria-selected="true" aria-controls="images">图片</button>
         <button role="tab" id="tab-copy" aria-selected="false" aria-controls="copy" tabindex="-1">文案</button>
@@ -115,7 +181,7 @@ https://harzva.github.io/ContextStudio/</p><button class="link" data-caption>复
           <a class="link" href="media/agents.mp4" download>下载这 11.6 秒 ↓</a>
         </figcaption>
       </figure>
-      <p>再看看原片的五个片段。生成自己的短片后，打开 motion.html 可以换场景、配图片、重新导出。</p>
+      <p><a href="#music" class="link">试听并选择配乐</a>，再复制提示词。生成后也能打开 motion.html 换曲、选场景、加照片，再导出视频。</p>
       <div class="cues" aria-label="跳到短片里的对应章节">
         <button data-seek="4.4"><small>00:04</small>智能体搭档</button>
         <button data-seek="11.4"><small>00:11</small>代表工程</button>
@@ -126,20 +192,10 @@ https://harzva.github.io/ContextStudio/</p><button class="link" data-caption>复
       <div class="actions"><button class="primary" data-prompt="motion"><span class="copyicon"></span>复制视频提示词</button><a href="https://github.com/Harzva/ContextStudio/blob/main/docs/ANNUAL.md#motion">看组件与用法 ↗</a><button class="link" data-view="motion">查看提示词</button></div>
     </article>
   </section>
-  <section id="skins" class="rule" aria-labelledby="skinTitle">
-    <div class="section-head">
-      <h2 id="skinTitle">皮肤广场</h2>
-      <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 6 6"/></svg><input id="query" type="search" aria-label="搜索年报皮肤" placeholder="搜索皮肤、风格或英文名" maxlength="48" autocomplete="off"><button id="clear" aria-label="清空搜索" hidden>×</button></div>
-    </div>
-    <p>同一份真实年报，六种读法。选好皮肤，年报提示词会带上它。短片沿用白底红字。</p>
-    <div class="filterline"><span id="count" role="status"></span><span>已选 <strong id="selected">漫游手账</strong></span></div>
-    <div class="swatches" id="swatches"></div>
-    <div id="empty" hidden>没有匹配的皮肤。<button class="link" id="reset">查看全部六款</button></div>
-    <div class="actions"><button class="primary" data-prompt="all"><span class="copyicon"></span><span id="useSkin">复制漫游手账提示词</span></button><a data-read href="report.html?theme=toybox">预览所选年报 ↗</a></div>
-  </section>
   <section id="about" class="rule">
     <h2>做自己的年报</h2>
     <details><summary>复制提示词之后，怎么做？</summary><p>在有本机文件访问能力的 Codex 或 Claude Code 中粘贴并发送。它会在本机运行仓库里的生成器。需要 Node.js 22.13 或更新版本。使用近期桌面版 Chrome 或 Edge，可直接导出 PNG 和有声 MP4，浏览器不支持时尝试 WebM。没有浏览器仍可保留 SVG 和 HTML。</p></details>
+    <details><summary>怎么把年报放到分享广场？</summary><p>到<a class="link" href="#submit">投稿区</a>选网页、视频或两者一起，把投稿提示词发给本机的 Codex 或 Claude Code。网页版由本站用汇总数据生成，视频链接指向你已经发布的原片。只浏览或生成年报不会自动投稿。</p></details>
     <details><summary>会读哪些记录？</summary><p>运行年报命令后，ContextStudio 会在本机查找 14 种智能体的记录，包括 Codex 和它的归档、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE 和 CLI、OpenCode、ZCode、Hermes、Bot Studio。哪种有当年输入，哪种就会出现在榜上。无需手动导入。</p><p>打开网页不会扫描电脑。想先看找到了哪些工具，可运行 <code>node scripts/recap.mjs --list-sources</code>。分享前可加 <code>--hide-projects</code> 隐藏工程短名。<a href="https://github.com/Harzva/ContextStudio/blob/main/docs/ANNUAL.md">查看生成指南</a></p></details>
     <details><summary>需要另装 Context Wrapped 吗？</summary><p>不用。<a href="https://github.com/Harzva/context-wrapped">Context Wrapped</a> 是独立的开源年报项目。ContextStudio 已内置它的阅读器、六款皮肤和经过适配的采集与统计代码，还能导出分享图、配文和有声视频。</p></details>
     <details><summary>智能体图标需要自己找吗？</summary><p>不用。生成带排行的短片时，ContextStudio 会获取固定的一组公开图片，在本机匹配。对话、使用名单和统计数据都不会发给图标来源。未匹配时保留名称和次数。需要完全离线时，取消「自动匹配图标」或在命令后加 <code>--no-auto-icons</code>。<a class="link" href="https://github.com/Harzva/ContextStudio/blob/main/docs/MOVIE-ARTWORK.md">查看来源和覆盖范围</a></p></details>

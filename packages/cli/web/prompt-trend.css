@@ -1,0 +1,74 @@
+
+/* Horizontal weeks would be hard to select at 320px. Each month instead gets
+   a full-width button, a shared scale and a readable text equivalent. */
+#prompts { --pt-red:var(--violet); --pt-pale:color-mix(in srgb, var(--ink) 19%, var(--page)); color:var(--ink); }
+#prompts [hidden],#prompts[hidden] { display:none!important; }
+#prompts h2 { max-width:100%; text-wrap:balance; font-size:clamp(21px,6.54vw,44px); letter-spacing:-.04em; }
+#prompts :is(button,select) { font:inherit; color:inherit; cursor:pointer; }
+#prompts :is(button,select):focus-visible,.pt-jump:focus-visible { outline:2px solid var(--pt-red, var(--violet)); outline-offset:3px; }
+#prompts label { display:inline-flex; gap:6px; align-items:center; color:var(--muted); }
+#prompts select { max-width:100%; font-weight:650; height:44px; border-radius:0; background:var(--page); border:0; border-bottom:1px solid var(--line); color:var(--heading); }
+.pt-controls,.pt-views,.pt-key { display:flex; align-items:center; flex-wrap:wrap; }
+.pt-controls { gap:0 22px; margin:16px 0; font-size:15px; }
+.pt-count { margin-left:auto; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+#prompt-summary { max-width:47em; color:var(--heading); font-size:clamp(17px,1.65vw,22px); line-height:1.65; font-weight:550; text-wrap:pretty; }
+.pt-views { margin-top:22px; gap:0 24px; font-size:15px; }
+#prompts .pt-views button { padding:0; min-height:44px; border:0; border-bottom:2px solid transparent; background:none; font-weight:600; color:var(--muted); }
+#prompts .pt-views button[aria-pressed=true] { color:var(--pt-red); border-color:currentColor; }
+.pt-views label { margin-left:auto; font-size:14px; }
+.pt-key { font-size:13px; gap:6px 20px; color:var(--ink); margin:14px 0; }
+:is(.pt-key span, .pt-detail dt) i { display:inline-block; vertical-align:1px; margin-right:6px; width:9px; height:9px; }
+.pt-b0 { background:var(--pt-red); }
+.pt-b1 { background:color-mix(in srgb, var(--pt-red) 54%, var(--page)); }
+.pt-b2 { background:var(--pt-pale); }
+.pt-b3 { background:color-mix(in srgb, var(--heading) 54%, var(--page)); }
+.pt-b4 { background:var(--heading); }
+#prompts .pt-row { display:flex; align-items:center; width:100%; --pt-month:54px; --pt-value:86px; --pt-share:78px; --pt-size:72px; gap:16px; text-align:right; font-variant-numeric:tabular-nums; min-height:50px; background:none; border:0; border-bottom:1px solid var(--line); padding:0; font-size:15px; line-height:1.4; }
+#prompts .pt-row>:first-child { flex:0 0 var(--pt-month); text-align:left; }
+#prompts .pt-row>:nth-child(2) { flex:1; min-width:0; }
+#prompts .pt-row>:nth-child(3) { flex:0 0 var(--pt-value); overflow-wrap:anywhere; }
+#prompts .pt-row>:nth-child(4) { flex:0 0 var(--pt-share); }
+#prompts .pt-row>:nth-child(5) { flex:0 0 var(--pt-size); }
+#prompts .pt-header { min-height:38px; color:var(--muted); font-size:13px; }
+#prompts .pt-header span:nth-child(2) { text-align:left; }
+#prompts .pt-gap { color:var(--muted); font-size:13px; }
+#prompts .pt-gap span+span { text-align:left; }
+#prompts .pt-row[aria-pressed=true], #prompts .pt-row:hover b { color:var(--pt-red); font-weight:680; }
+#prompts .pt-row[aria-pressed=true] b { text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:2px; }
+.pt-track { position:relative; height:12px; width:100%; background:var(--pt-pale); }
+.pt-track i { position:absolute; display:block; height:100%; }
+.pt-interval { background:var(--muted); }
+.pt-tick { background:var(--pt-red); transform:translate(-50%, -4px); min-width:4px; min-height:20px; border-inline:1px solid var(--page); }
+.pt-detail { padding:29px 0; display:grid; grid-template-columns:1.15fr 1fr; gap:8%; border-bottom:1px solid var(--line); }
+#prompts .pt-detail h3 { margin:0 0 9px; font-size:clamp(20px,2vw,24px); color:var(--heading); }
+.pt-detail p,.pt-method p { color:var(--ink); margin:5px 0; font-size:15px; line-height:1.7; }
+#prompts .pt-detail strong { color:var(--pt-red); }
+.pt-detail .pt-phrases,.pt-detail .pt-low { font-size:14px; color:var(--muted); }
+.pt-detail dl { margin:0; display:grid; grid-template-columns:auto 1fr; font-size:15px; line-height:2.1; }
+.pt-detail dd { display:flex; justify-content:flex-end; margin:0; font-variant-numeric:tabular-nums; gap:20px; }
+.pt-detail dd b { min-width:4.3em; text-align:right; color:var(--heading); }
+.pt-method summary { padding:14px 0; min-height:44px; font-size:14px; font-weight:550; cursor:pointer; }
+#prompts .pt-note { font-size:14px; margin-top:16px; color:var(--muted); line-height:1.75; }
+.pt-jump { display:inline-flex; align-items:center; min-height:44px; margin-top:8px; color:var(--violet); text-decoration:underline; text-underline-offset:5px; }
+.reader-links .pt-jump { margin-block:-3px; }
+@media(max-width:850px) {
+  .pt-count { flex-basis:100%; padding-top:9px; }
+  #prompts .pt-row { --pt-month:48px; --pt-value:72px; --pt-share:62px; --pt-size:56px; gap:12px; font-size:14px; }
+  .pt-detail { gap:4%; }
+}
+@media(max-width:600px) {
+  #prompts .pt-row { --pt-month:38px; --pt-value:65px; --pt-share:58px; gap:8px; min-height:46px; }
+  #prompts .pt-row>:nth-child(5) { display:none; }
+  #prompts .pt-header { min-height:42px; font-size:14px; }
+  #prompts .pt-header span { font-size:12px; }
+  .pt-views { font-size:14px; margin-top:10px; gap:0 17px; }
+  .pt-views label { width:100%; margin:4px 0; }
+  .pt-key { gap:7px 12px; font-size:12px; }
+  .pt-detail { grid-template-columns:1fr; padding:22px 0; gap:10px; }
+  .pt-controls { margin-top:7px; gap:0 12px; font-size:14px; }
+  .pt-controls label { max-width:100%; }
+}
+@media(max-width:370px) {
+  #prompts .pt-row { --pt-month:34px; --pt-value:60px; --pt-share:52px; gap:5px; font-size:13px; }
+  .pt-views { gap:0 12px; }
+}
