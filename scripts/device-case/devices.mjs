@@ -6,10 +6,6 @@ export const devices = {
     hardware:'Apple M4 · 16 GB', platform:'macOS',
     reference:'https://support.apple.com/zh-cn/102852',
   },
-  'harzva': {
-    label:'harzva', family:'Windows 11', model:'Ryzen 7 5800H · GTX 1650', code:'',
-    hardware:'Windows 11 · GTX 1650', platform:'Windows 11',
-  },
   'win-lenovo': {
     label:'win-联想', family:'Lenovo Legion 5 Pro 16ACH6H', model:'Ryzen 7 5800H · RTX 3060 Laptop · 16 GB', code:'82JQ',
     hardware:'Lenovo 82JQ · RTX 3060', platform:'Windows',
@@ -23,6 +19,10 @@ export const devices = {
     label:'Mac Studio', family:'Mac Studio (2022)', model:'Apple M1 Max · 32 GB', code:'Mac13,1',
     hardware:'Apple M1 Max · 32 GB', platform:'macOS',
     reference:'https://support.apple.com/zh-cn/102231',
+  },
+  'harzva': {
+    label:'harzva', family:'HONOR', model:'Ryzen 7 5800H · GTX 1650', code:'HYM-WXX',
+    hardware:'HONOR · GTX 1650', platform:'Windows 11',
   },
 };
 

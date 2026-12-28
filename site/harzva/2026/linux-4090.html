@@ -2754,6 +2754,8 @@ body.reader .dv-nav + .hero .hero-deck {font-size:clamp(16px,1.39vw,20px);color:
 .dv-time button:is(:hover,[aria-pressed=true]) i {opacity:1}
 .dv-list {list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .dv-list li {border-bottom:1px solid var(--line);display:block}
+.dv-list li[id] {scroll-margin-top:105px}
+.dv-list li:target .dv-sign strong {color:var(--violet);text-decoration:underline;text-underline-offset:.21em}
 .dv-list li a {display:grid;align-items:center;grid-template-columns:62px minmax(184px,22%) 1fr minmax(94px,12%) 25px;gap:clamp(14px,1.8vw,31px);padding:19px 0;text-decoration:none;color:var(--heading)}
 .dv-list li a:hover {color:var(--violet)}
 .dv-list li a:hover .dv-arrow {transform:translate(3px,-3px)}
@@ -2931,9 +2933,9 @@ body.reader .dv-nav + .hero .reader-links .yr-link[hidden]{display:none}
       <path d="M16 10v5m5-5v5m5-5v5m5-5v5M16 29v5m5-5v5m5-5v5m5-5v5"/><circle cx="48" cy="12.5" r="2" fill="var(--violet)" stroke="none"/><circle cx="48" cy="31.5" r="2" fill="var(--violet)" stroke="none"/></svg><span>linux-4090</span></a><a href="mac-studio.html"><svg class="device-ink" viewBox="0 0 64 46" width="64" height="46" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 14q0-3 3-4l7-6q2-1 5-1h22q3 0 5 2l6 5q2 2 2 4v22q0 5-5 5H13q-5 0-5-5Z"/>
       <path d="M9 11q1-2 4-2h40q3 0 4 2M16 21h4m4 0h4"/>
       <path d="M38 21h8M16 39h34"/>
-      <circle cx="51" cy="21" r="1.55" fill="var(--violet)" stroke="none"/></svg><span>Mac Studio</span></a>
-    <a class="dv-pending-link" href="index.html#harzva"><svg class="device-ink" viewBox="0 0 64 46" width="64" height="46" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="10" y="5" rx="2.5" width="44" height="29"/>
-      <path d="M10 34h44l7 5q0 2-3 2H6q-3 0-3-2Zm16 3h12M21 25l6-6-6-6"/><path stroke="var(--violet)" d="M32 25h10"/></svg><span>harzva · 待补</span></a>
+      <circle cx="51" cy="21" r="1.55" fill="var(--violet)" stroke="none"/></svg><span>Mac Studio</span></a><a href="harzva.html"><svg class="device-ink" viewBox="0 0 64 46" width="64" height="46" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="10" y="5" rx="2.5" width="44" height="29"/>
+      <path d="M10 34h44l7 5q0 2-3 2H6q-3 0-3-2Zm16 3h12M21 25l6-6-6-6"/><path stroke="var(--violet)" d="M32 25h10"/></svg><span>harzva</span></a>
+
     <a class="dv-git" href="github.html">GitHub 年报 <span aria-hidden="true">↗</span></a></nav>
     <section class="hero page-width" aria-labelledby="hero-title">
       <div class="hero-copy">

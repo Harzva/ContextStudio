@@ -311,3 +311,7 @@ body:has(#cinema[open]){overflow:hidden}
  .editions>div:first-child .edition-links{display:grid;grid-template-columns:repeat(3,auto)}
  .editions>div:first-child .edition-links a:last-child{grid-column:1/-1}
 }
+@media(min-width:365px) and (max-width:480px){
+ .editions>div:first-child .edition-links{width:100%;grid-template-columns:1fr 1fr auto}
+ .editions>div:first-child .edition-links a:last-child{grid-column:auto}
+}

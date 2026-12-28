@@ -20,11 +20,11 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
 ### 换台电脑，看看同一年
 
-**[harzva 的四机汇总](https://harzva.github.io/ContextStudio/harzva/2026/)** · 35,861 条输入，7,034 场对话，297 个活跃日。[逐月对比设备](https://harzva.github.io/ContextStudio/harzva/2026/index.html#devices)可以切换输入和活跃天数。
+**[harzva 的五机汇总](https://harzva.github.io/ContextStudio/harzva/2026/)** · 36,483 条输入，7,119 场对话，298 个活跃日。[逐月对比设备](https://harzva.github.io/ContextStudio/harzva/2026/index.html#devices)可以切换输入和活跃天数。
 
-[Mac mini（M4）](https://harzva.github.io/ContextStudio/harzva/2026/mac-mini.html) · [win-联想（Lenovo 82JQ）](https://harzva.github.io/ContextStudio/harzva/2026/win-lenovo.html) · [linux-4090（RTX 4090）](https://harzva.github.io/ContextStudio/harzva/2026/linux-4090.html) · [Mac Studio（M1 Max）](https://harzva.github.io/ContextStudio/harzva/2026/mac-studio.html)
+[Mac mini（M4）](https://harzva.github.io/ContextStudio/harzva/2026/mac-mini.html) · [win-联想（Lenovo 82JQ）](https://harzva.github.io/ContextStudio/harzva/2026/win-lenovo.html) · [linux-4090（RTX 4090）](https://harzva.github.io/ContextStudio/harzva/2026/linux-4090.html) · [Mac Studio（M1 Max）](https://harzva.github.io/ContextStudio/harzva/2026/mac-studio.html) · [harzva（HONOR · GTX 1650）](https://harzva.github.io/ContextStudio/harzva/2026/harzva.html)
 
-第五台 [harzva（Windows 11 · GTX 1650）](https://harzva.github.io/ContextStudio/harzva/2026/index.html#harzva) 的记录待补，暂未计入。各机先在本地核对会话和输入，同一天用多台也只计一天。Linux 采用 12 月 15 日的备份，其余设备统计至北京时间 12 月 28 日 14:18。上面的短片保留原来的数字。[查看统计范围](docs/DEVICE-EDITION.md)
+各机先在本地核对会话和输入，同一天用多台也只计一天。Linux 采用 12 月 15 日的备份，其余设备统计至北京时间 12 月 28 日 14:18。上面的短片保留原来的数字。[查看统计范围](docs/DEVICE-EDITION.md)
 
 **[harzva 的 GitHub 年报](https://harzva.github.io/ContextStudio/harzva/2026/github.html)** · 1,332 次独立非合并提交，发起 117 个公开 PR，其中 95 个已合入。[复制 GitHub 年报提示词](docs/GITHUB-YEAR.md)
 

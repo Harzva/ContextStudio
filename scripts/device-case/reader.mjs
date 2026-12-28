@@ -22,7 +22,7 @@ const date=i=>{
 const page=k=>k+'.html';
 const deviceTags={
   'mac-mini':'Mac mini M4', 'mac-studio':'Mac Studio M1 Max',
-  'win-lenovo':'win-联想 82JQ', 'harzva':'Windows GTX 1650', 'linux-4090':'linux-4090',
+  'win-lenovo':'win-联想 82JQ', 'harzva':'GTX 1650', 'linux-4090':'linux-4090',
 };
 const ordinal=['零','一','二','三','四','五'];
 const lookup=(r)=>[r.daily.findIndex(Boolean),r.daily.findLastIndex(Boolean)].map(date).join(' 至 ');
@@ -95,6 +95,7 @@ function intro(key,book,summary) {
   const lead=total?'有 '+overlap+' 天，我用过不止一台电脑。':
     key==='mac-mini'?'光是 6 月，我就在这台 Mac 上发了 '+fmt(r.months[5])+' 条。':
     key==='linux-4090'?'输入最多的是 '+(r.months.indexOf(peakMonth)+1)+' 月，留下了 '+fmt(peakMonth)+' 条输入。':
+    key==='harzva'?fmt(r.days)+' 天里，有 '+fmt(r.daily.filter((n,i)=>n&&current.some(k=>k!==key&&book[k].report.daily[i])).length)+' 天我也用过别的电脑。':
     key==='win-lenovo'?r.tools[0].name+' 排第一，记下了 '+fmt(r.tools[0].count)+' 条。':
     date(r.daily.indexOf(peak))+' 最忙，一天就有 '+fmt(peak)+' 条输入。';
   const interval=total?'统计至 12 月 28 日 14:18（北京时间）。':span(key,r);
@@ -126,7 +127,7 @@ function comparison(book,summary,nonce){
   const all=book.index.report;
   const rows=ranked.map((k,i)=>{
     const r=book[k].report;
-    return `<li data-machine="${k}" class="${i?'':'dv-first'}">
+    return `<li id="${k}" data-machine="${k}" class="${i?'':'dv-first'}">
       <a href="${page(k)}">
         ${icon(k)}
         <span class="dv-sign"><strong>${label(k)}</strong><span>${devices[k].hardware}</span></span>
@@ -192,10 +193,10 @@ export function renderDevice({book,key,illustration,nonce}) {
   assert.deepEqual(v,counts);
   const n=summary.current.length;
   const all=key==='index';
-  const title='harzva · '+(all?ordinal[n]+'机汇总 · 2026':label(key)+' · '+devices[key].hardware+' · 2026')+' | ContextStudio';
+  const title='harzva · '+(all?ordinal[n]+'机汇总 · 2026':(key==='harzva'?devices[key].platform:label(key))+' · '+devices[key].hardware+' · 2026')+' | ContextStudio';
   const screenName='harzva · '+(all?ordinal[n]+'机汇总':deviceTags[key]);
   const urlForCopies='https://harzva.github.io/ContextStudio/harzva/2026/'+page(key);
-  const description='harzva 的 '+(all?ordinal[n]+'机汇总':label(key)+' 年报')+'，'+fmt(report.total)+' 条输入、'+fmt(report.sessions)+' 场对话、'+report.days+' 个活跃日。'+span(key,report).replace('<br>','');
+  const description='harzva 的 '+(all?ordinal[n]+'机汇总':(key==='harzva'?devices[key].hardware:label(key))+' 年报')+'，'+fmt(report.total)+' 条输入、'+fmt(report.sessions)+' 场对话、'+report.days+' 个活跃日。'+span(key,report).replace('<br>','');
   assert(/^[a-zA-Z0-9+/]{24}$/.test(nonce));
   const style=css+'\n#prompt-tool .pt-emblem:not(.pt-atlas){background-image:url('+url+');background-size:'+(90*counts.length)+'px 32px}\n'+
     counts.map((_,i)=>'#prompt-tool button:nth-child('+(i+2)+') .pt-emblem{background-position-x:-'+(90*i)+'px}').join('\n');
@@ -211,7 +212,7 @@ export function renderDevice({book,key,illustration,nonce}) {
     .replace('<main>','<main>'+nav(key,summary.current))
     .replace(/<div class="hero-copy">[\s\S]*?(?=<figure class="art-figure">)/,()=>intro(key,book,summary)+'\n      ')
     .replace('<section class="report page-width"',()=>(all?comparison(book,summary,nonce):'')+'\n    <section class="report page-width"')
-    .replace('<p class="section-index">01　／　概览</p>',()=>'<p class="section-index">01　／　harzva · '+label(key)+'</p>')
+    .replace('<p class="section-index">01　／　概览</p>',()=>'<p class="section-index">01　／　harzva · '+(key==='harzva'?devices[key].hardware:label(key))+'</p>')
     .replace('</style>',()=>style+'\n</style>')
     .replace(/(<p class="yu-explain">[^<]*<\/p>)/,(_,note)=>note+(all?'':sourceNote(key,report)));
   const piece=breakdown(report,detail);

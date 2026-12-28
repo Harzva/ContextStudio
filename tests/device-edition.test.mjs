@@ -8,7 +8,7 @@ import { validateGitHubYear } from '../scripts/github-page.mjs';
 
 const site=new URL('../site/harzva/2026/', import.meta.url);
 const read=name=>readFileSync(new URL(name+'.html',site),'utf8');
-const expected=['mac-mini','win-lenovo','linux-4090','mac-studio'];
+const expected=['mac-mini','win-lenovo','linux-4090','mac-studio','harzva'];
 const pages=['index',...expected];
 const data=Object.fromEntries(pages.map(key=>{
   const value=read(key).match(/globalThis\.WrappedExample = (.*?);<\/script>/)[1];
@@ -24,7 +24,7 @@ test('device pages expose aggregate figures only, with author, model and distinc
     assert.equal(r.byline,'harzva');
     assert.ok(html.includes('href="'+key+'.html" aria-current="page"'));
     assert.ok(html.includes('https://harzva.github.io/ContextStudio/harzva/2026/'+key+'.html'));
-    assert.ok(html.includes('href="index.html#harzva"'));
+    assert.ok(html.includes('href="harzva.html"'));
     assert.doesNotMatch(html,/winharzva|winsu|hzh4090/i);
     if(key!=='index'){
       const m=devices[key];
@@ -53,15 +53,15 @@ test('device pages expose aggregate figures only, with author, model and distinc
 
 test('reconcile the daily union, each selectable month, measured inputs and token totals',()=>{
   assert.deepEqual(checkBook(data),{
-    current:expected,overlap:118,removedInputs:0,removedSessions:0,removedDays:124,
+    current:expected,overlap:140,removedInputs:0,removedSessions:0,removedDays:171,
   });
-  assert.deepEqual([combined.total,combined.sessions,combined.days,combined.tools.length],[35861,7034,297,14]);
-  assert.equal(sum(combined.insights.promptTrend.series[0].months.map(m=>m?.all.n||0)),33562);
+  assert.deepEqual([combined.total,combined.sessions,combined.days,combined.tools.length],[36483,7119,298,14]);
+  assert.equal(sum(combined.insights.promptTrend.series[0].months.map(m=>m?.all.n||0)),34168);
   assert.equal(combined.estimatedInputs,26);
   for(const field of ['tokens','tokenSessions']){
     assert.equal(sum(expected.map(k=>data[k].report.insights.tokenUsage[field])),combined.insights.tokenUsage[field]);
   }
-  assert.deepEqual(combined.insights.tokenUsage,{tokens:87372036547,tokenSessions:2062});
+  assert.deepEqual(combined.insights.tokenUsage,{tokens:87842457423,tokenSessions:2116});
   const periods=JSON.parse(read('index').match(/<script [^>]*id="machine-periods"[^>]*>([^<]*)<\/script>/)[1]);
   assert.deepEqual(Object.keys(periods).sort(),[...pages].sort());
   for(const k of pages){
@@ -102,7 +102,7 @@ test('a five-bar ranking does not truncate tool totals, percentages or the remai
     createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),
   },{get:(o,k)=>k in o?o[k]:()=>{}});
   const canvas={width:720,height:1280,getContext:()=>ctx};
-  for(const name of ['mac-mini','index','win-lenovo']){
+  for(const name of ['mac-mini','index','win-lenovo','harzva']){
     const r=data[name].report;
     text.length=0;
     env.WrappedChapters.create(canvas,r,false)(0);
@@ -112,19 +112,27 @@ test('a five-bar ranking does not truncate tool totals, percentages or the remai
   }
 });
 
-test('the Windows computer awaiting records is visible without a zero or a statistical row',()=>{
+test('the two Windows reports stay distinct and the previous device anchor reaches the HONOR row',()=>{
   const overview=read('index');
-  assert.deepEqual(Object.keys(devices).filter(k=>!data[k]),['harzva']);
-  assert.match(overview,/已统计 4 \/ 5 台/);
-  assert.match(overview,/id="harzva"[^>]*>[\s\S]*?Windows 11 · Ryzen 7 5800H · GTX 1650[\s\S]*?待补记录/);
-  assert.doesNotMatch(overview,/data-machine="harzva"|href="harzva\.html"/);
-  assert.equal((overview.match(/data-machine="/g)||[]).length,4);
+  assert.deepEqual(Object.keys(devices),expected);
+  assert.match(overview,/id="harzva" data-machine="harzva"[\s\S]*?href="harzva\.html"/);
+  assert.doesNotMatch(overview,/待补记录|尚未取得会话记录|已统计 4 \/ 5 台/);
+  assert.equal((overview.match(/data-machine="/g)||[]).length,5);
+  const pc=data.harzva.report;
+  assert.deepEqual([pc.total,pc.sessions,pc.days,pc.tools.length],[622,85,48,4]);
+  assert.deepEqual(pc.tools.map(t=>[t.name,t.count]),[['Codex',395],['WorkBuddy',216],['Kimi Code',10],['Claude Code',1]]);
+  assert.match(read('harzva'),/HONOR · HYM-WXX/);
+  assert.match(read('harzva'),/Ryzen 7 5800H · GTX 1650/);
+  assert.doesNotMatch(read('harzva'),/harzva · harzva/);
+  assert.equal(data['win-lenovo'].report.total,514);
+  const only=pc.daily.flatMap((n,i)=>n&&expected.every(k=>k==='harzva'||!data[k].report.daily[i])?[i]:[]);
+  assert.deepEqual(only,[144]); // 25 May 2026
   assert.equal(devices['win-lenovo'].label,'win-联想');
   assert.match(devices['win-lenovo'].hardware,/RTX 3060/);
   assert.equal(devices['linux-4090'].label,'linux-4090');
   assert.throws(()=>checkBook({...data,winsu:data['win-lenovo']}));
   const landing=readFileSync(new URL('../../index.html',site),'utf8');
-  for(const href of ['index.html#harzva','linux-4090.html','win-lenovo.html']){
+  for(const href of ['harzva.html','linux-4090.html','win-lenovo.html']){
     assert.ok(landing.includes('href="harzva/2026/'+href+'"'));
   }
   assert.doesNotMatch(landing,/winharzva|winsu|hzh4090/i);
