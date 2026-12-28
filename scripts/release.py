@@ -29,6 +29,7 @@ SHARED = {
         package.json README.md LICENSE bin/contextstudio.mjs
         web/app.js web/index.html web/style.css web/galaxy-engine.js web/galaxy-view.js
         web/annual-cover.js web/annual-reader.js web/annual-reader.css lib/annual-reader.mjs lib/prompt-trend.mjs lib/source-label.mjs
+        lib/annual-prompt.mjs lib/annual-prompt.txt
         web/prompt-trend.css web/prompt-trend.js web/prompt-trend.html
         lib/annual-usage-reader.mjs lib/annual-usage.mjs lib/report-usage.mjs web/report-usage.css web/report-usage.js
         web/annual-movie.js web/movie-plan.js web/movie-editor.js web/movie-editor.css lib/annual-movie.mjs lib/movie-library.mjs lib/movie-artwork.mjs lib/motion/vendor/lobe-icons.LICENSE
