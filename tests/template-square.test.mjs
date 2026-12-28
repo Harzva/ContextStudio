@@ -28,7 +28,7 @@ test('catalog identifies usable exports separately from film and cover examples'
   for(const name of ['art/harzva-images.zip','media/continue.mp4','media/journal.mp4','report.html'])media(name);
   assert.equal(library.find(x=>x.id==='journal').excerpt,true);
   for(const page of ['index.html','templates.html']){
-    assert.match(read(page),/src="pages-prompt\.js\?v=annual14"/);
+    assert.match(read(page),/src="pages-prompt\.js\?v=annual15"/);
     for(const [,href] of read(page).matchAll(/(?:src|href|poster)="([^"]+)"/g)){
       if(!/^(?:[a-z]+:|#|\.\/#|\.\/$)/i.test(href))media(href.split(/[?#]/)[0]);
     }

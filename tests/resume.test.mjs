@@ -148,6 +148,26 @@ test('movie data requires the standalone player format and conflicting daily sta
   }
 });
 
+test('the alpha.6–12 movie meter is inert data, including when it is the only surviving export', async t => {
+  const { home, inventory, put } = await fixture(t);
+  const file = join(home, 'motion.html');
+  const saved = motion().replace('PRIVATE-AUTHOR', 'PRIVATE-},S={fake},E=[2]')
+    .replace(',S={};', ',S={"calendar":[8.5]},E=' + JSON.stringify(Array(1920).fill(17)) + ';');
+  await put(file, saved.replaceAll('\n', '\r\n'));
+  const hits = inventory(home);
+  assert.match(hits, /motion\.html 候选，2026 年，1 场对话，5 条输入/);
+  assert.match(hits, /motion\.html 重新导出/);
+  assert.doesNotMatch(hits, /无法核对/);
+  await put(join(home, 'report.html'), page());
+  assert.doesNotMatch(inventory(home), /统计不一致/);
+  for (const bad of [saved.replace('17,17', '17,256'), saved.replace('17,17', '17'),
+    saved.replace('17,17', 'process.exit(42),17'), saved.replace('8.5', 'process.exit(42)'),
+    saved.replace('];\n', '];alert(1);\n')]) {
+    await put(file, bad);
+    assert.match(inventory(home), /motion\.html 无法核对/);
+  }
+});
+
 test('a multi-device site requires the matching annual marker and linked local device files', async t => {
   const { downloads, inventory, put } = await fixture(t);
   const dir = join(downloads, standard, 'site');

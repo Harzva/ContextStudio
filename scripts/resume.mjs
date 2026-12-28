@@ -91,10 +91,21 @@ function motionData(html) {
   const start = first.index + first[0].length;
   const end = html.indexOf('\n', start);
   if (end < 0 || end - start > 2 * MiB || !html.includes('</script>', end)) throw Error();
-  const line = html.slice(start, end);
-  // A project name can itself contain the delimiter. Cues are fixed data.
+  const line = html.slice(start, end).replace(/\r$/, '');
+  // A project name can contain the separators. Only inspect the fixed
+  // declarations after the last D/S boundary, never run the player.
   const boundary = line.lastIndexOf('},S={');
-  if (boundary < 0 || !/};\r?$/.test(line)) throw Error();
+  if (boundary < 0 || !line.endsWith(';')) throw Error();
+  const tail = line.slice(boundary + 4, -1);
+  const meterAt = tail.lastIndexOf('},E=');
+  const cues = JSON.parse(meterAt < 0 ? tail : tail.slice(0, meterAt + 1));
+  if (!cues || typeof cues !== 'object' || Array.isArray(cues)) throw Error();
+  // The alpha.6–12 player also stored a byte-valued audio meter.
+  if (meterAt >= 0) {
+    const meter = JSON.parse(tail.slice(meterAt + 4));
+    if (!Array.isArray(meter) || meter.length !== 1920 ||
+        !meter.every(n => Number.isInteger(n) && n >= 0 && n <= 255)) throw Error();
+  }
   const data = JSON.parse(line.slice(0, boundary + 1));
   const { year, total, sessions, active, days } = data;
   if (!Number.isInteger(year) || year < 2000 || year > 2099 ||

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "iteration": "contextstudio-0.2.0-alpha.14",
+  "iteration": "contextstudio-0.2.0-alpha.15",
   "scope": "多机汇总、接续已有年报或短片、个人建站。",
   "problem_evidence": [
     "已有短片但尚未建站的人需要从视频直接进入发布流程。原来的建站命令必须提供一份互动网页。",
@@ -11,7 +11,7 @@
       "library": "Project",
       "component": "个人站公开选项和提示词预览",
       "source": "site/pages-prompt.js",
-      "version": "0.2.0-alpha.14",
+      "version": "0.2.0-alpha.15",
       "mode": "adapted",
       "mechanism": "首页和模板广场共用同一组单选框、复选框与复制逻辑。公开原片、Token 和字数各自选择。",
       "implementation": ["site/index.html", "site/main.js", "site/templates.js", "site/pages-prompt.js"],
@@ -21,7 +21,7 @@
       "library": "Project",
       "component": "设备和月份比较",
       "source": "packages/cli/lib/device-book.mjs",
-      "version": "0.2.0-alpha.14",
+      "version": "0.2.0-alpha.15",
       "mode": "adapted",
       "mechanism": "月份和指标用按钮切换，每台电脑以链接进入自己的年报。合计另算。",
       "implementation": ["packages/cli/lib/device-book.mjs"],

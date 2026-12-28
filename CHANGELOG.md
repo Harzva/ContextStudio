@@ -1,8 +1,10 @@
 # Changelog
 
-## 0.2.0-alpha.14
+## 0.2.0-alpha.15
 
-- Use the installed package version in the local workbench, CLI, MCP handshake and annual report download link. The alpha.13 test tag is superseded by this build. Users can upgrade directly from alpha.12.
+- Recognize old motion HTML from alpha.6 through alpha.12, including its embedded audio meter. Use the original file for export without rescanning conversations or executing JavaScript during discovery.
+
+- Use the installed package version in the local workbench, CLI, MCP handshake and annual report download link. Users can upgrade directly from alpha.12. The intermediate alpha.13 and alpha.14 tags were test builds.
 
 - Collect a private snapshot on each computer, then rebuild the individual pages and combined yearbook from one shared folder. Reconcile mirrored inputs, overlapping sessions, calendar days and measured usage before calculating trends. See [multiple devices](docs/MULTI-DEVICE.md).
 - Find an existing report or film before scanning. Build a personal Pages site from an existing yearbook, a finished MP4 or WebM, or a set of device snapshots. The scripts only prepare local files.
