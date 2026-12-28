@@ -71,7 +71,7 @@ export function annualSources({homeDir,codexHome,sources,metadata=false}={}) {
       known.add(id);
       if (id==='claude'||!selected(id)) continue;
       const subdir = ['workbuddy','codebuddy'].includes(id) ? 'projects' : id==='gemini' ? 'tmp' : 'sessions';
-      const root = directory(path.join(rootPath,subdir));
+      const root = spec.sessionDirs ? spec.sessionDirs()[0]?.dir : directory(path.join(rootPath,subdir));
       entries.push({id,name,available:!!root && root!==home && root!==path.parse(root).root,
         collect:()=>spec.collector(spec,home)});
     }

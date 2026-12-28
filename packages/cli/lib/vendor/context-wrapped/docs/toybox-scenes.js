@@ -280,7 +280,7 @@
 
     const rawTools = Array.isArray(src.tools) ? src.tools : (Array.isArray(rep.tools) ? rep.tools : []);
     const tools = rawTools
-      .slice(0, 16)
+      .slice(0, 24)
       .map(row => ({
         name: typeof row?.name === 'string' ? row.name.trim().slice(0, 24) : '',
         count: Math.max(0, int(row?.count ?? row?.sessions))
@@ -776,9 +776,11 @@
     const totalToolCount = data.tools.reduce((s, r) => s + r.count, 0);
     const segItems = [];
     if (totalToolCount > 0) {
-      const top4 = data.tools.slice(0, 4);
-      const rest = data.tools.slice(4).reduce((s, r) => s + r.count, 0);
-      top4.forEach((r, idx) => segItems.push({ name: r.name, count: r.count, color: segPalette[idx] }));
+      // Four legend positions. Reserve one for the tail so every colour
+      // on the bar has an explanation, even for dozens of tools.
+      const shown = data.tools.slice(0, data.tools.length > 4 ? 3 : 4);
+      const rest = data.tools.slice(shown.length).reduce((s, r) => s + r.count, 0);
+      shown.forEach((r, idx) => segItems.push({ name: r.name, count: r.count, color: segPalette[idx] }));
       if (rest > 0) segItems.push({ name: '其他', count: rest, color: segPalette[4] });
     }
 
@@ -792,12 +794,12 @@
       segItems.forEach((seg, idx) => {
         const w = idx === segItems.length - 1
           ? Math.max(0, segX + segW - curX)
-          : Math.max(6, Math.round((seg.count / totalToolCount) * segW));
+          : (seg.count / totalToolCount) * segW;
         ctx.fillStyle = seg.color;
         ctx.fillRect(curX, segY, w, segH);
-        if (idx > 0) {
+        if (idx > 0 && w > 4) {
           ctx.fillStyle = '#faf7f0';
-          ctx.fillRect(curX, segY, 2, segH);
+          ctx.fillRect(curX, segY, 1, segH);
         }
         curX += w;
       });
@@ -808,7 +810,8 @@
     if (segItems.length > 0) {
       const shown = segItems.slice(0, 4);
       const entries = shown.map(seg => {
-        const pct = Math.max(1, Math.round((seg.count / totalToolCount) * 100));
+        const share = seg.count / totalToolCount * 100;
+        const pct = share < 1 ? '<1' : Math.round(share);
         const label = `${seg.name} ${pct}%`;
         return { color: seg.color, label };
       });

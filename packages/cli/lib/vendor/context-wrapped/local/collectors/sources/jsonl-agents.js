@@ -389,73 +389,133 @@ async function collectClaudeOrBuddy(spec, homeDir) {
   return bucket;
 }
 
-async function processKimiWire({ bucket, spec, wireFile, sid, title, cwd, homeDir, fallbackTs }) {
-  let st;
-  try { st = fs.statSync(wireFile); } catch { return; }
+function kimiSessionDirs(homeDir) {
+  const home = safeRealpath(homeDir);
+  const dirs = new Map();
+  // Application and sessions roots may be linked to another disk. Resolve
+  // once, walk only real descendants and display only the logical profile.
+  const unsafe = dir => dir === home || dir === path.parse(dir).root || home.startsWith(dir + path.sep);
+  for (const name of ['.kimi-code', '.kimi']) {
+    const profile = path.join(home, name);
+    try {
+      const app = fs.realpathSync(profile);
+      if (unsafe(app)) continue;
+      const dir = fs.realpathSync(path.join(app, 'sessions'));
+      if (unsafe(dir) || dir === app || dirs.has(dir) || !fs.statSync(dir).isDirectory()) continue;
+      dirs.set(dir, { dir, profile });
+    } catch {}
+  }
+  return [...dirs.values()];
+}
+
+function kimiInput(r, idx) {
+  const appended = r.type === 'agent.message.appended';
+  const prompt = r.type === 'turn.prompt';
+  const m = r.message?.message;
+  // Only top-level TurnBegin is a user action in the original Kimi CLI.
+  // SubagentEvent payloads and context.append_message are never candidates.
+  if (appended ? m?.role !== 'user' : !prompt && (r.type != null || r.message?.type !== 'TurnBegin')) return;
+  const meta = r.message?.meta || r.meta || {};
+  const payload = r.message?.payload;
+  const input = appended ? m.content : prompt ? r.input : payload?.user_input;
+  const fields = [r, meta, r.message, m, payload].filter(Boolean);
+  if (fields.some(v => v.synthetic || v.syntheticReason || v.isMeta ||
+    (v.role && v.role !== 'user') || ['system', 'assistant', 'tool', 'tool_result'].includes(v.source))) return;
+  const delegated = fields.some(v => v.delegated || v.isSubagent || v.isSidechain ||
+    v.origin === 'agent' || v.parentThreadId || v.parent_thread_id || v.parentTurnId ||
+    v.parent_turn_id || v.turnAttribution?.parent_turn_id || v.agent_role || v.agentRole ||
+    (v.agentId && v.agentId !== 'main') || (v.agent_id && v.agent_id !== 'main') ||
+    ['agent','subagent','exec','delegated'].includes(v.source));
+  if (Array.isArray(input) && input.some(part => /^(?:tool|function|subagent)/i.test(part?.type))) return;
+  const rawText = extractContentText(input).trim();
+  if (!rawText) return;
+  const promptId = meta.promptId || r.promptId || payload?.prompt_id;
+  const messageKey = promptId || (appended ? m.id : r.id);
+  return {
+    idx, rawText, promptId, messageKey,
+    kind: appended ? 0 : prompt ? 1 : 2,
+    timestamp: normalizeTimestamp(appended ? r.time || meta.createdAt : prompt ? r.time : r.timestamp),
+    meta: { runtime: 'kimi', delegated, source: meta.source === 'input' ? null : meta.source || r.source || payload?.source }
+  };
+}
+
+async function processKimiWire({ bucket, spec, wires, sid, title, cwd, homeDir, fallbackTs }) {
   bucket.source.sessionsScanned += 1;
   const usageAcc = createTokenAccumulator();
   let sessHuman = 0;
   let sessDelegated = 0;
-  let sessLastTs = fallbackTs || normalizeTimestamp(null, st.mtimeMs);
+  let sessLastTs = fallbackTs;
   let resolvedTitle = title;
-
-  try {
-    await streamJsonlLines(
-      wireFile,
-      (line) =>
-        (line.includes('"agent.message.appended"') && line.includes('"user"')) ||
-        line.includes('"usage.record"') ||
-        line.includes('"profile.bind"') ||
-        line.includes('"llm.request"'),
-      (r, idx) => {
-        if (r.type === 'profile.bind' && typeof r.modelAlias === 'string') {
-          addUsageToAcc(usageAcc, r.modelAlias, null, null);
-          return;
+  const candidates = [];
+  for (const wireFile of wires) {
+    try {
+      sessLastTs ||= normalizeTimestamp(null, fs.statSync(wireFile).mtimeMs);
+      let pending;
+      await streamJsonlLines(
+        wireFile,
+        line => line.includes('"agent.message.appended"') || line.includes('"turn.prompt"') ||
+          line.includes('"TurnBegin"') || line.includes('"usage.record"') ||
+          line.includes('"profile.bind"') || line.includes('"llm.request"'),
+        (r, idx) => {
+          if (r.type === 'profile.bind' && typeof r.modelAlias === 'string') {
+            addUsageToAcc(usageAcc, r.modelAlias, null, null);
+            return;
+          }
+          if (r.type === 'llm.request' && typeof r.model === 'string') {
+            pending = null;
+            addUsageToAcc(usageAcc, r.model, null, null);
+            return;
+          }
+          if (r.type === 'usage.record') {
+            pending = null;
+            const u = r.usage && typeof r.usage === 'object' ? r.usage : null;
+            const dedupKey = r.id || r.requestId || (u && r.time != null
+              ? `kimi:${r.time}:${u.inputOther ?? u.input_tokens ?? 0}:${u.output ?? u.output_tokens ?? 0}:${u.inputCacheRead ?? u.cache_read_input_tokens ?? 0}:${u.inputCacheCreation ?? u.cache_creation_input_tokens ?? 0}`
+              : null);
+            addUsageToAcc(usageAcc, r.model, null, u, dedupKey);
+            return;
+          }
+          const event = kimiInput(r, idx);
+          if (!event) return;
+          // A transitional wire can write both events for one action just
+          // milliseconds apart. Pair one prompt with the next user append,
+          // allowing intervening context mirrors but no intervening request.
+          if (pending && event.kind === 0 &&
+              !(pending.promptId && event.promptId && pending.promptId !== event.promptId) &&
+              pending.rawText === event.rawText &&
+              Math.abs(Date.parse(event.timestamp) - Date.parse(pending.timestamp)) < 1000) {
+            pending.mirror = true;
+          }
+          pending = event.kind === 1 ? event : null;
+          candidates.push(event);
         }
-        if (r.type === 'llm.request' && typeof r.model === 'string') {
-          addUsageToAcc(usageAcc, r.model, null, null);
-          return;
-        }
-        if (r.type === 'usage.record') {
-          const u = r.usage && typeof r.usage === 'object' ? r.usage : null;
-          const dedupKey = r.id || r.requestId || (u && r.time != null
-            ? `kimi:${r.time}:${u.inputOther ?? u.input_tokens ?? 0}:${u.output ?? u.output_tokens ?? 0}:${u.inputCacheRead ?? u.cache_read_input_tokens ?? 0}:${u.inputCacheCreation ?? u.cache_creation_input_tokens ?? 0}`
-            : null);
-          addUsageToAcc(usageAcc, r.model, null, u, dedupKey);
-          return;
-        }
-        if (r.type !== 'agent.message.appended') return;
-        const m = r.message?.message;
-        const meta = r.message?.meta || {};
-        if (!m || m.role !== 'user') return;
-        const rawText = extractContentText(m.content);
-        const ts = normalizeTimestamp(r.time || meta.createdAt);
-        const rec = pushClassified(bucket, spec, {
-          rawText,
-          meta: {
-            runtime: 'kimi',
-            source: meta.source && meta.source !== 'input' ? meta.source : null
-          },
-          timestamp: ts,
-          sessionId: sid,
-          sessionTitle: resolvedTitle,
-          cwd,
-          homeDir,
-          messageKey: meta.promptId || m.id || `line_${idx}`,
-          index: idx
-        });
-        if (!rec) return;
-        if (!resolvedTitle) resolvedTitle = rec.sessionTitle;
-        if (rec.timestamp && (!sessLastTs || rec.timestamp > sessLastTs)) sessLastTs = rec.timestamp;
-        if (rec.classification === 'delegated') sessDelegated += 1;
-        else sessHuman += 1;
-      }
-    );
-  } catch (err) {
-    bucket.source.warnings.push(`${path.basename(wireFile)}: ${err?.message || err}`);
-    return;
+      );
+    } catch {
+      bucket.source.warnings.push('Kimi wire could not be read');
+    }
   }
 
+  // Prefer current messages, then turn.prompt, then old TurnBegin. Keep
+  // repeated text at different times and native IDs for simultaneous prompts.
+  const ids = new Set(), stamps = new Map();
+  for (const e of candidates.sort((a,b) => a.kind - b.kind)) {
+    if (e.mirror || (e.messageKey && ids.has(e.messageKey))) continue;
+    const stamp = e.timestamp && JSON.stringify([e.timestamp, e.rawText]);
+    const prior = stamp && stamps.get(stamp);
+    if (prior && (prior.kind !== e.kind || !e.messageKey || !prior.messageKey)) continue;
+    if (stamp) stamps.set(stamp, e);
+    if (e.messageKey) ids.add(e.messageKey);
+    const rec = pushClassified(bucket, spec, {
+      rawText: e.rawText, meta: e.meta, timestamp: e.timestamp,
+      sessionId: sid, sessionTitle: resolvedTitle, cwd, homeDir,
+      messageKey: e.messageKey || `line_${e.idx}`, index: e.idx
+    });
+    if (!rec) continue;
+    if (!resolvedTitle) resolvedTitle = rec.sessionTitle;
+    if (rec.timestamp && (!sessLastTs || rec.timestamp > sessLastTs)) sessLastTs = rec.timestamp;
+    if (rec.classification === 'delegated') sessDelegated += 1;
+    else sessHuman += 1;
+  }
   bucket.sessionMetrics.push(
     buildSessionMetric({
       sessionId: sid,
@@ -483,58 +543,31 @@ async function collectKimi(spec, homeDir) {
     sessionMetrics: [],
     secretsRedacted: 0
   };
-  if (!safePathExists(spec.rootPath)) return bucket;
-
-  const realRoot = safeRealpath(spec.rootPath);
-  bucket.source.status = 'available';
-
-  const sessionsDir = path.join(realRoot, 'sessions');
-  if (!safePathExists(sessionsDir)) return bucket;
-
-  const stateFiles = walkMatchingFiles(sessionsDir, (_f, name) => name === 'state.json', 3);
-  const seenWires = new Set();
-
-  for (const stateFile of stateFiles) {
-    let state;
-    try {
-      state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-    } catch {
-      continue;
+  const sessions = new Map();
+  for (const { dir, profile } of spec.sessionDirs()) {
+    if (bucket.source.status === 'missing') bucket.source.path = sanitizeSourcePath(profile, homeDir);
+    bucket.source.status = 'available';
+    for (const wireFile of walkMatchingFiles(dir, (_f, name) => name === 'wire.jsonl', 5)) {
+      if (!regularInside(dir, wireFile)) continue;
+      const parts = path.relative(dir, path.dirname(wireFile)).split(path.sep);
+      if (parts.at(-2) === 'agents' && parts.at(-1) === 'main') parts.splice(-2);
+      if (!parts.length || !parts[0] || parts.length > 3 ||
+          parts.some(part => /^(?:agents|subagents|sub-agents|cache|tools)$/i.test(part))) continue;
+      const sessionDir = path.join(dir, ...parts);
+      const stateFile = path.join(sessionDir, 'state.json');
+      let state;
+      if (regularInside(sessionDir, stateFile)) {
+        try { state = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
+      }
+      const sid = typeof state?.id === 'string' && state.id || path.basename(sessionDir);
+      if (!sessions.has(sid)) sessions.set(sid, {
+        sid, wires: [], title: state?.custom?.title || null, cwd: state?.cwd || null,
+        fallbackTs: normalizeTimestamp(state?.updatedAt || state?.createdAt)
+      });
+      sessions.get(sid).wires.push(wireFile);
     }
-    const sessionDir = path.dirname(stateFile);
-    const sid = state?.id || path.basename(sessionDir);
-    const wireFile = path.join(sessionDir, 'agents', 'main', 'wire.jsonl');
-    if (!regularInside(sessionDir, wireFile)) continue;
-    seenWires.add(wireFile);
-    await processKimiWire({
-      bucket,
-      spec,
-      wireFile,
-      sid,
-      title: state?.custom?.title || null,
-      cwd: state?.cwd || null,
-      homeDir,
-      fallbackTs: normalizeTimestamp(state?.updatedAt || state?.createdAt)
-    });
   }
-
-  const allWires = walkMatchingFiles(sessionsDir, (_f, name) => name === 'wire.jsonl', 5);
-  for (const wireFile of allWires) {
-    if (seenWires.has(wireFile)) continue;
-    if (/[\\/]agents[\\/]/.test(wireFile) && path.basename(path.dirname(wireFile)) !== 'main') continue;
-    const sid = path.basename(path.dirname(path.dirname(path.dirname(wireFile))));
-    await processKimiWire({
-      bucket,
-      spec,
-      wireFile,
-      sid,
-      title: null,
-      cwd: null,
-      homeDir,
-      fallbackTs: null
-    });
-  }
-
+  for (const data of sessions.values()) await processKimiWire({ bucket, spec, homeDir, ...data });
   return bucket;
 }
 
@@ -974,6 +1007,7 @@ export function getJsonlSourceSpecs(homeDir = os.homedir()) {
       runtime: 'kimi',
       agent: 'Kimi Code',
       rootPath: path.join(homeDir, '.kimi-code'),
+      sessionDirs: () => kimiSessionDirs(homeDir),
       collector: collectKimi
     },
     {
@@ -1025,7 +1059,8 @@ export function listJsonlSources(options = {}) {
   return getJsonlSourceSpecs(homeDir)
     .filter(spec => matchesSourceSpec(spec, filterSet))
     .map(spec => {
-      const exists = safePathExists(spec.rootPath);
+      const dirs = spec.sessionDirs?.();
+      const exists = dirs ? dirs.length > 0 : safePathExists(spec.rootPath);
       return {
         id: spec.id,
         name: spec.agent,
@@ -1034,8 +1069,8 @@ export function listJsonlSources(options = {}) {
         agent: spec.agent,
         status: exists ? 'available' : 'missing',
         exists,
-        symlink: isSymlinkPath(spec.rootPath),
-        path: sanitizeSourcePath(spec.rootPath, homeDir)
+        symlink: isSymlinkPath(dirs?.[0]?.profile || spec.rootPath),
+        path: sanitizeSourcePath(dirs?.[0]?.profile || spec.rootPath, homeDir)
       };
     });
 }

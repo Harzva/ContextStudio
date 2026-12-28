@@ -28,6 +28,10 @@ const index=books.map(el=>({
   el, text:normal([el.querySelector('b').textContent,el.querySelector('small').textContent,el.dataset.tools].join(' ')),
   web:!!el.querySelector('.book-read'),video:!!el.querySelector('.book-video')
 }));
+const editions=$$('[data-edition]');
+for(const el of editions)index.push({
+  el,text:normal(el.querySelector('a').textContent+' '+el.dataset.edition),web:true,video:false
+});
 function filterBooks(kind=$('[data-kind][aria-pressed=true]').dataset.kind){
   for(const button of kinds)button.setAttribute('aria-pressed',String(button.dataset.kind===kind));
   const words=normal(bookQuery.value).split(/\s+/);
@@ -36,10 +40,11 @@ function filterBooks(kind=$('[data-kind][aria-pressed=true]').dataset.kind){
     row.el.hidden=(kind!=='all'&&!row[kind])||!words.every(word=>row.text.includes(word));
     if(!row.el.hidden)count++;
   }
-  $('#bookCount').textContent=count+' / '+books.length+' 份';
+  $('#bookCount').textContent=count+' / '+index.length+' 份';
   $('#bookClear').hidden=!bookQuery.value;
   $('#bookEmpty').hidden=!!count;
-  $('.books').hidden=!count;
+  $('#editions').hidden=!editions.some(el=>!el.hidden);
+  $('#galleryNote').hidden=$('.books').hidden=!books.some(el=>!el.hidden);
 }
 for(const button of kinds)button.onclick=()=>filterBooks(button.dataset.kind);
 function clearBooks(all){
@@ -58,7 +63,11 @@ bookQuery.onkeydown=event=>{
   }
   if(event.key==='ArrowDown'||event.key==='Enter'){
     event.preventDefault();
-    $('.books li:not([hidden]) '+($('[data-kind=video]').getAttribute('aria-pressed')==='true'?'.book-video':'a'))?.focus();
+    const special=$('[data-edition]:not([hidden])');
+    const video=$('[data-kind=video]').getAttribute('aria-pressed')==='true';
+    const first=$('.books li:not([hidden]) '+(video?'.book-video':'a'));
+    const exact=special&&[...special.querySelectorAll('a')].find(a=>normal(a.textContent).replaceAll(' ','')===normal(bookQuery.value).replaceAll(' ',''));
+    (exact||first||special?.querySelector('a'))?.focus();
   }
 };
 filterBooks();
@@ -226,9 +235,14 @@ tabs.forEach((tab,i)=>{
     e.preventDefault();tabs[j].click();tabs[j].focus();
   };
 });
+function clearEditionsFilter(){
+  bookQuery.value='';filterBooks('all');
+}
+$('.smallline a[href="#editions"]').addEventListener('click',clearEditionsFilter);
 function followHash(){
   const target=location.hash.slice(1);
-  if(['gallery','skins','submit','share','pages','continue','propose'].includes(target)){
+  if(target==='editions')clearEditionsFilter();
+  if(['gallery','editions','skins','submit','share','pages','continue','propose'].includes(target)){
     $('#video video').pause();agentClip.pause();sample.pause();
   }else if(target==='agents'){
     setTab('motion');

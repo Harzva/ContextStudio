@@ -52,7 +52,7 @@
     const tools = (Array.isArray(report.tools) ? report.tools : []).slice(0, 24).map(row => ({
       name: typeof row?.name === 'string' && TOOL_LABELS.has(row.name) ? row.name : '其他工具',
       count: Math.max(0, integer(row?.count))
-    })).filter(row => row.count > 0).slice(0, 5);
+    })).filter(row => row.count > 0);
     const computedPeak = daily.reduce((best, v, i, all) => v > all[best] ? i : best, 0);
     const suggestedPeak = insight.peakDay == null ? -1 : integer(insight.peakDay);
     const peakDay = suggestedPeak >= 0 && suggestedPeak < daily.length ? suggestedPeak : (daily[computedPeak] ? computedPeak : -1);
@@ -1016,7 +1016,9 @@
       text(ctx,'最常用的 AI 搭档',72,289,42,C.ink,550);
       fitText(ctx,v.topTool.name,68,435,582,105,38,C.aqua,650);
       text(ctx,fmt(v.topTool.count)+' 条输入，占全年 '+ratio(v.topTool.count,v.total),74,505,29,C.ink,500);
-      const rows=v.tools;
+      // Five bars fit in this scene. Keep all tools in the shared view so
+      // that the cover and other scenes use the actual count and denominator.
+      const rows=v.tools.slice(0,5);
       rows.forEach((row,i)=>{
         const y=661+92*i, len=573*row.count/rows[0].count;
         text(ctx,row.name,72,y,26,C.ink,550);

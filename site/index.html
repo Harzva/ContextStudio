@@ -6,17 +6,17 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="看 harzva 和 13 种智能体的真实年报。复制提示词给 Codex 或 Claude Code，在本机做互动年报、分享图、文案和有声短片。读 otis 和 Mr. Cool 的公开版，挑一款年报模板。">
+<meta name="description" content="看 harzva 的多机汇总、个人短片和 GitHub 年报。复制提示词给 Codex 或 Claude Code，在本机做互动年报、分享图、文案和有声短片。读 otis 和 Mr. Cool 的公开版，挑一款年报模板。">
 <meta property="og:title" content="我的年度编程语言是「继续」 · ContextStudio">
 <meta property="og:description" content="harzva 的 2026 AI 年报。看看自己的年度口头禅、工程和日历。">
 <meta property="og:image" content="https://harzva.github.io/ContextStudio/art/banner-16x9.png">
 <meta property="og:type" content="website">
 <title>这一年，你和 AI 做了什么？ · ContextStudio</title>
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=annual5">
+<link rel="stylesheet" href="style.css?v=annual6">
 <link rel="stylesheet" href="pages-prompt.css">
 <script src="pages-prompt.js" defer></script>
-<script src="main.js?v=annual5" defer></script>
+<script src="main.js?v=annual6" defer></script>
 </head>
 <body>
 <a class="skip" href="#start">跳到内容</a>
@@ -32,7 +32,7 @@
 <main class="wrap" id="start">
   <section class="hero" aria-labelledby="hero-title">
     <div class="intro">
-      <p class="smallline"><b>harzva</b><span>2026 个人年报</span></p>
+      <p class="smallline"><b>harzva</b><span>2026 年报</span><a href="#editions">多机与 GitHub 年报 ↓</a></p>
       <h1 id="hero-title">我的年度编程语言<br>是<em>「继续」</em></h1>
       <p class="lead">跟 13 种智能体聊了 2,917 场。我一直以为自己最常说的是「帮我」，结果它连前三都没进。</p>
       <figure class="ranking">
@@ -95,9 +95,8 @@
     <div class="section-head">
       <h2 id="galleryTitle">分享广场</h2>
       <button id="bookFind" class="link" aria-expanded="false" aria-controls="bookSearch" hidden>搜索作品</button>
-      <div class="search" id="bookSearch" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 6 6"/></svg><input id="bookQuery" type="search" aria-label="搜索作者、年份或智能体" placeholder="搜索作者、年份或智能体" maxlength="48" autocomplete="off"><button id="bookClear" aria-label="清空广场搜索" hidden>×</button></div>
+      <div class="search" id="bookSearch" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 6 6"/></svg><input id="bookQuery" type="search" aria-label="搜索作者、设备、年份或智能体" placeholder="搜索作者、设备、年份或智能体" maxlength="48" autocomplete="off"><button id="bookClear" aria-label="清空广场搜索" hidden>×</button></div>
     </div>
-    <p>看看大家哪几个月聊得最多。小柱子从 1 月排到 12 月，每个人按自己最忙的那个月算高度。</p>
     <div class="book-bar" hidden>
       <div class="tabs" role="group" aria-label="按作品类型筛选">
         <button data-kind="all" aria-pressed="true">全部</button>
@@ -106,6 +105,19 @@
       </div>
       <span id="bookCount" role="status"></span>
     </div>
+    <div id="editions" class="editions" role="group" aria-label="harzva 的两份年报">
+      <div data-edition="Codex Antigravity IDE WorkBuddy Antigravity CLI Bot Studio Kimi Code Gemini CLI ZCode Claude Code Pi OpenCode CodeBuddy Grok Hermes Mac mini Mac Studio macmini M4 M1 Max Apple Linux hzh4090 RTX 4090 Lenovo Legion 5 Pro Ryzen 5800H 82JQ 3060 Windows winsu macOS Token 2026 多机 汇总 设备 年报">
+        <a class="edition-title" href="harzva/2026/index.html"><span>harzva 的四台电脑</span> <span aria-hidden="true">↗</span></a>
+        <p>35,861 条输入，7,034 场对话，297 个活跃日。winharzva 暂未计入。</p>
+        <div class="edition-links"><a href="harzva/2026/index.html#devices">按月对比</a><a href="harzva/2026/mac-mini.html">Mac mini</a><a href="harzva/2026/winsu.html">winsu</a><a href="harzva/2026/hzh4090.html">hzh4090</a><a href="harzva/2026/mac-studio.html">Mac Studio</a></div>
+      </div>
+      <div data-edition="2026 GitHub 年报 开源 项目 仓库 星标 Star PR Issue 提交 贡献">
+        <a class="edition-title" href="harzva/2026/github.html"><span>harzva 的 GitHub 年报</span> <span aria-hidden="true">↗</span></a>
+        <p>公开仓库里有 1,332 次独立非合并提交。全年发起 117 个 PR，95 个已合入。</p>
+        <div class="edition-links"><a href="harzva/2026/github.html#calendar">看日历</a><a href="harzva/2026/github.html#projects">查仓库</a><a href="https://github.com/Harzva/ContextStudio/blob/main/docs/GITHUB-YEAR.md">做我的 GitHub 年报 ↗</a></div>
+      </div>
+    </div>
+    <p id="galleryNote">harzva 的短片和互动版保留 12 月 26 日的统计。小柱子从 1 月排到 12 月，按各自最高的月份换算。</p>
     <ul class="books" role="list" aria-label="公开年报">
         <!-- gallery:start -->
         <li data-tools="Codex WorkBuddy Antigravity IDE Bot Studio Antigravity CLI Kimi Code ZCode Pi Claude Code OpenCode Grok CodeBuddy Hermes"><span class="book-author"><b>harzva</b><small>2026 年</small></span><span class="book-months"><svg viewBox="0 0 118 40" width="118" height="40" role="img" aria-label="每月输入量，1 月 0 条，2 月 0 条，3 月 0 条，4 月 0 条，5 月 0 条，6 月 17 条，7 月 4 条，8 月 109 条，9 月 230 条，10 月 4,309 条，11 月 3,013 条，12 月 3,668 条"><title>1 月 0 条，2 月 0 条，3 月 0 条，4 月 0 条，5 月 0 条，6 月 17 条，7 月 4 条，8 月 109 条，9 月 230 条，10 月 4,309 条，11 月 3,013 条，12 月 3,668 条</title><path d="M0 39H118" stroke="currentColor" opacity=".25"/><path d="M4 38v-0M14 38v-0M24 38v-0M34 38v-0M44 38v-0M54 38v-2M64 38v-2M74 38v-2M84 38v-2M94 38v-36M104 38v-25M114 38v-31" stroke="currentColor" stroke-width="5" stroke-linecap="butt"/></svg></span><span class="book-numbers"><span><b>111</b> 个活跃日</span><span><b>2,917</b> 场对话</span><span><b>11,350</b> 条输入</span></span><span class="book-agent">13 种智能体<small>最常用 Codex</small></span><span class="book-links"><a class="book-read" href="report.html?theme=toybox" aria-label="读 harzva 的 2026 年报">读年报<span aria-hidden="true"> ↗</span></a><a class="book-video" href="#video" aria-label="看 harzva 的 2026 年视频"><span aria-hidden="true">▶ </span>看视频</a></span></li>

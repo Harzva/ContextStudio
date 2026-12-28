@@ -12,6 +12,10 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 
 默认无需导入。本机自动检测的 14 种来源是：Codex（含归档）、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE、Antigravity CLI、OpenCode、ZCode、Hermes 和 Bot Studio。
 
+主分支的 Kimi Code 读取器会检查当前配置和旧版 Kimi CLI 的会话目录，支持把工具或 sessions 目录放在外接盘。只读主会话里的输入，跳过子智能体和上下文镜像。同一动作可能被记录为两种事件，优先按编号和时间核对。旧版提示与新版追加事件紧邻、文字一致、相隔不到一秒且没有冲突编号时，按同一次提交处理。这条兼容规则可能合并间隔极短的同文输入。
+
+[harzva 的多机年报](DEVICE-EDITION.md)展示了多台设备的统计口径。[GitHub 公开年报](GITHUB-YEAR.md)可以单独生成，和本机的对话记录分开看。
+
 [Context Wrapped](https://github.com/Harzva/context-wrapped) 是独立 MIT 项目。Studio 内置其 v2.4.0 阅读器、六款皮肤、分析和经适配的多来源采集器，不用另外安装。
 
 可先运行 `node scripts/recap.mjs --list-sources`，仅查看工具名和记录位置是否存在，不读正文。`--sources codex,kimi,opencode` 可搭配 `--local` 或 `--list-sources` 筛选；Antigravity 可用 `agy` 同选 IDE/CLI，或分别用 `agy-ide`、`agy-cli`。

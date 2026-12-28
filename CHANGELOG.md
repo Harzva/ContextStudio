@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Count every agent on the animated cover and include the remaining agents in the percentage bar. The five-row limit applies only to the compact ranking.
+
+- Read legacy Kimi CLI and Kimi Code input events alongside current ones. Ignore mirrored context entries and subagents, and keep support for linked profile directories.
+- Publish harzva’s device reports and a combined view with monthly comparisons, data coverage and aggregate totals only. Keep the earlier December 26 example separate.
+- Export the signed-in user’s public GitHub activity locally and build a self-contained interactive yearbook. See [the guide](docs/GITHUB-YEAR.md).
+
 ## 0.2.0-alpha.12
 
 - Open long prompts at the first line on mobile, including when clipboard access fails. Keep the full text selected for manual copying.

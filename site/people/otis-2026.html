@@ -7621,7 +7621,7 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 
     const rawTools = Array.isArray(src.tools) ? src.tools : (Array.isArray(rep.tools) ? rep.tools : []);
     const tools = rawTools
-      .slice(0, 16)
+      .slice(0, 24)
       .map(row => ({
         name: typeof row?.name === 'string' ? row.name.trim().slice(0, 24) : '',
         count: Math.max(0, int(row?.count ?? row?.sessions))
@@ -8023,9 +8023,11 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
     const totalToolCount = data.tools.reduce((s, r) => s + r.count, 0);
     const segItems = [];
     if (totalToolCount > 0) {
-      const top4 = data.tools.slice(0, 4);
-      const rest = data.tools.slice(4).reduce((s, r) => s + r.count, 0);
-      top4.forEach((r, idx) => segItems.push({ name: r.name, count: r.count, color: segPalette[idx] }));
+      // Four legend positions. Reserve one for the tail so every colour
+      // on the bar has an explanation, even for dozens of tools.
+      const shown = data.tools.slice(0, data.tools.length > 4 ? 3 : 4);
+      const rest = data.tools.slice(shown.length).reduce((s, r) => s + r.count, 0);
+      shown.forEach((r, idx) => segItems.push({ name: r.name, count: r.count, color: segPalette[idx] }));
       if (rest > 0) segItems.push({ name: '其他', count: rest, color: segPalette[4] });
     }
 
@@ -8039,12 +8041,12 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
       segItems.forEach((seg, idx) => {
         const w = idx === segItems.length - 1
           ? Math.max(0, segX + segW - curX)
-          : Math.max(6, Math.round((seg.count / totalToolCount) * segW));
+          : (seg.count / totalToolCount) * segW;
         ctx.fillStyle = seg.color;
         ctx.fillRect(curX, segY, w, segH);
-        if (idx > 0) {
+        if (idx > 0 && w > 4) {
           ctx.fillStyle = '#faf7f0';
-          ctx.fillRect(curX, segY, 2, segH);
+          ctx.fillRect(curX, segY, 1, segH);
         }
         curX += w;
       });
@@ -8055,7 +8057,8 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
     if (segItems.length > 0) {
       const shown = segItems.slice(0, 4);
       const entries = shown.map(seg => {
-        const pct = Math.max(1, Math.round((seg.count / totalToolCount) * 100));
+        const share = seg.count / totalToolCount * 100;
+        const pct = share < 1 ? '<1' : Math.round(share);
         const label = `${seg.name} ${pct}%`;
         return { color: seg.color, label };
       });
@@ -12062,7 +12065,7 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
     const tools = (Array.isArray(report.tools) ? report.tools : []).slice(0, 24).map(row => ({
       name: typeof row?.name === 'string' && TOOL_LABELS.has(row.name) ? row.name : '其他工具',
       count: Math.max(0, integer(row?.count))
-    })).filter(row => row.count > 0).slice(0, 5);
+    })).filter(row => row.count > 0);
     const computedPeak = daily.reduce((best, v, i, all) => v > all[best] ? i : best, 0);
     const suggestedPeak = insight.peakDay == null ? -1 : integer(insight.peakDay);
     const peakDay = suggestedPeak >= 0 && suggestedPeak < daily.length ? suggestedPeak : (daily[computedPeak] ? computedPeak : -1);
@@ -13027,7 +13030,9 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
       text(ctx,'最常用的 AI 搭档',72,289,42,C.ink,550);
       fitText(ctx,v.topTool.name,68,435,582,105,38,C.aqua,650);
       text(ctx,fmt(v.topTool.count)+' 条输入，占全年 '+ratio(v.topTool.count,v.total),74,505,29,C.ink,500);
-      const rows=v.tools;
+      // Five bars fit in this scene. Keep all tools in the shared view so
+      // that the cover and other scenes use the actual count and denominator.
+      const rows=v.tools.slice(0,5);
       rows.forEach((row,i)=>{
         const y=661+92*i, len=573*row.count/rows[0].count;
         text(ctx,row.name,72,y,26,C.ink,550);

@@ -1,6 +1,6 @@
 # ContextStudio
 
-**harzva 的 2026 AI 年报** · 13 种智能体，2,917 场对话，11,350 条输入。
+**harzva 的 2026 AI 年报（12 月 26 日样片）** · 13 种智能体，2,917 场对话，11,350 条输入。
 
 https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
@@ -17,6 +17,16 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 [<img src="site/art/bili-space.jpg" width="408" alt="《继续》白色键盘和红色回车键，点击看 58 秒定制样片">](https://harzva.github.io/ContextStudio/templates.html#watch-continue)
 
 [下载《继续》原片](https://harzva.github.io/ContextStudio/media/continue.mp4) · [试听同一段视频的三种配乐](https://harzva.github.io/ContextStudio/templates.html#motion) · [哪些款式能直接生成](docs/TEMPLATES.md)
+
+### 换台电脑，看看同一年
+
+**[harzva 的四机汇总](https://harzva.github.io/ContextStudio/harzva/2026/)** · 35,861 条输入，7,034 场对话，297 个活跃日。[逐月对比设备](https://harzva.github.io/ContextStudio/harzva/2026/index.html#devices)可以切换输入和活跃天数。
+
+[Mac mini（M4）](https://harzva.github.io/ContextStudio/harzva/2026/mac-mini.html) · [winsu（Lenovo 82JQ）](https://harzva.github.io/ContextStudio/harzva/2026/winsu.html) · [hzh4090（RTX 4090）](https://harzva.github.io/ContextStudio/harzva/2026/hzh4090.html) · [Mac Studio（M1 Max）](https://harzva.github.io/ContextStudio/harzva/2026/mac-studio.html)
+
+winharzva 暂未计入。各机先在本地核对会话和输入，同一天用多台也只计一天。Linux 采用 12 月 15 日的备份，其余设备统计至北京时间 12 月 28 日 14:18。上面的短片保留原来的数字。[查看统计范围](docs/DEVICE-EDITION.md)
+
+**[harzva 的 GitHub 年报](https://harzva.github.io/ContextStudio/harzva/2026/github.html)** · 1,332 次独立非合并提交，发起 117 个公开 PR，其中 95 个已合入。[复制 GitHub 年报提示词](docs/GITHUB-YEAR.md)
 
 ## 做一份自己的
 
