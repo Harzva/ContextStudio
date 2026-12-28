@@ -2,7 +2,7 @@
 const $=q=>document.querySelector(q);
 const $$=q=>[...document.querySelectorAll(q)];
 const themes=[
-  ['toybox','漫游手账','太空猫 · 纸面插画','手帐 太空猫 星球 温暖 图画书 玩具盒 童趣 绘本 可爱 浅色 米白 手绘 星夜 插图'],
+  ['toybox','漫游手账','太空猫 · 白纸手绘','手帐 太空猫 星球 图画书 玩具盒 童趣 绘本 可爱 浅色 白色 手绘 插图'],
   ['aurora','极光年轮','渐变光环 · 深色','极光 星空 彩色 紫色 年轮 环形 波形 光谱 夜晚 暗色'],
   ['dusk','暮色云海','晚霞 · 云层','紫色 云朵 柔和 深色 黄昏 渐变 落日 暗色 夜空'],
   ['swiss','瑞士撞色','几何构图 · 鲜明色块','瑞士 国际主义 撞色 排版 海报 设计 简约 红色 蓝色 浅色'],
@@ -18,20 +18,111 @@ function feedback(message){
   clearTimeout(timer);toast.textContent=message;
   timer=setTimeout(()=>toast.textContent='',4300);
 }
+const song=$('#song'), sample=$('#sample'), listen=$('#listen');
+const songIds=['starlight','stroll','night','none'];
+// Browsing here never contacts a video platform. Only an explicit link
+// navigates there. Submitted data is pre-rendered at build time.
+const bookQuery=$('#bookQuery'), books=$$('.books li'), kinds=$$('[data-kind]');
+const normal=s=>s.normalize('NFKC').toLowerCase().replace(/[. -]+/g,' ').trim();
+const index=books.map(el=>({
+  el, text:normal([el.querySelector('b').textContent,el.querySelector('small').textContent,el.dataset.tools].join(' ')),
+  web:!!el.querySelector('.book-read'),video:!!el.querySelector('.book-video')
+}));
+function filterBooks(kind=$('[data-kind][aria-pressed=true]').dataset.kind){
+  for(const button of kinds)button.setAttribute('aria-pressed',String(button.dataset.kind===kind));
+  const words=normal(bookQuery.value).split(/\s+/);
+  let count=0;
+  for(const row of index){
+    row.el.hidden=(kind!=='all'&&!row[kind])||!words.every(word=>row.text.includes(word));
+    if(!row.el.hidden)count++;
+  }
+  $('#bookCount').textContent=count+' / '+books.length+' 份';
+  $('#bookClear').hidden=!bookQuery.value;
+  $('#bookEmpty').hidden=!!count;
+  $('.books').hidden=!count;
+}
+for(const button of kinds)button.onclick=()=>filterBooks(button.dataset.kind);
+function clearBooks(all){
+  bookQuery.value='';
+  filterBooks(all?'all':undefined);
+  bookQuery.focus();
+}
+$('#bookReset').onclick=()=>clearBooks(true);
+$('#bookClear').onclick=()=>clearBooks(false);
+bookQuery.oninput=()=>filterBooks();
+bookQuery.onkeydown=event=>{
+  if(event.isComposing)return;
+  if(event.key==='Escape'){
+    event.preventDefault();
+    if(bookQuery.value)clearBooks(false);else bookFind.click();
+  }
+  if(event.key==='ArrowDown'||event.key==='Enter'){
+    event.preventDefault();
+    $('.books li:not([hidden]) '+($('[data-kind=video]').getAttribute('aria-pressed')==='true'?'.book-video':'a'))?.focus();
+  }
+};
+filterBooks();
+const bookFind=$('#bookFind'), bookSearch=$('#bookSearch');
+bookFind.hidden=$('.book-bar').hidden=false;
+bookFind.onclick=()=>{
+  const opening=bookSearch.hidden;
+  bookSearch.hidden=!opening;
+  bookFind.setAttribute('aria-expanded',String(opening));
+  bookFind.textContent=opening?'收起搜索':'搜索作品';
+  if(opening)bookQuery.focus();
+  else {bookQuery.value='';filterBooks();bookFind.focus();}
+};
+const submitKind=$('#submitKind');
+function submissionNote(){
+  const mode=submitKind.value;
+  $('#bookDisclosure').textContent=(mode==='video'?'':'网页版保留署名、逐日输入量、时段、对话和智能体统计，去掉原话和项目名。')+
+    (mode==='web'?'':'视频只收公开链接，署名和年份一同展示。请先检查画面和声音。');
+}
+submitKind.onchange=submissionNote;
+submissionNote();
+function galleryPrompt(theme){
+  const mode=submitKind.value;
+  const video=mode!=='web', web=mode!=='video';
+  const what=web?(video?'网页年报和视频':'网页年报'):'视频链接';
+  const extra=video?' --video "<公开视频网址>"':'';
+  return [
+    '帮我向 ContextStudio 分享广场投稿我的 2026 '+what+'。从 https://github.com/Harzva/ContextStudio 获取最新 main，读 gallery/README.md，在仓库根目录用 Node.js 22.13+ 操作。',
+    '用我指定的公开英文署名替换 <alias>，用双引号括起来。没给就问我，不要用电脑用户名。'+(video?'向我要我已公开的视频直链，去掉跟踪参数。':''),
+    ...(web?[
+      '已有年报就用 node scripts/gallery.mjs --report "<本机的 report.html>" --alias "<alias>" --theme '+theme+extra,
+      '没有年报就运行 node scripts/recap.mjs --local --year 2026 --theme '+theme+' --format report --gallery "<alias>"。没有数据就停下说明，不套用示例。'+(video?'再用上一步命令把刚生成的 report.html 和视频链接一起做成投稿文件。':''),
+      '只公开署名、年份、模板、每日输入量、时段、对话深度和智能体汇总'+(video?'及视频链接':'')+'。不要公开原话、项目名或路径。'
+    ]:[
+      '只运行 node scripts/gallery.mjs --alias "<alias>" --year 2026'+extra+'。不扫描会话、不上传视频文件。'
+    ]),
+    '先把 preview.html 和准备提交的 JSON 给我看，提醒我公开仓库会保留历史。等我确认投稿，再用 node scripts/gallery.mjs --stage "<刚生成的 JSON 文件路径>"和 node scripts/gallery.mjs --validate。',
+    '从最新 main 新建分支，只提交 gallery/entries/ 下刚生成的那一个 JSON，核对差异后从我的 fork 向 Harzva/ContextStudio 的 main 提 PR，把链接发给我。不要提交 HTML、日志、密钥或其他文件，不代发到社交平台。'
+  ].join('\n');
+}
 function promptFor(kind,theme=picked[0]){
+  if(kind==='gallery')return galleryPrompt(theme);
+  if(kind==='template')return [
+    "帮我向 https://github.com/Harzva/ContextStudio 提交一款年报模板。",
+    "读 main 上的 templates/README.md 和 templates/example.md。我想做一款「撕页日历」，让一页代表一个有输入的日子。",
+    "先给我看一个月的预览。用明确标注的虚拟数据，包括空日期、闰日和只有一天的情况，不读我电脑上的对话。",
+    "写明目标是网页皮肤还是视频分镜，说明数据字段、交互或节奏、缺数据的表现、减弱动效方案、素材来源和授权。",
+    "只准备 templates/proposals/paper-calendar/ 下的 README.md 和原创静态预览，链接用相对路径。",
+    "先展示文件清单和预览。确认投稿后，从我的 fork 向上游 main 提 PR，把链接给我。"
+  ].join('\n');
   const task={
     all:'导出互动年报、四张分享图、三份配文和带配乐与日历音效的竖屏视频。',
     images:'导出海报、方图、横版封面和热力年历的 PNG 与 SVG，供我剪视频。',
     copy:'交付朋友圈、短视频和私聊三种配文，用我自己的数据，不照搬示例数字。',
     motion:'用仓库的 Vibe Motion 组件生成有声竖屏 MP4 和可重剪的 motion.html。保留智能体、工程、会响的日历和有数据的口头禅榜。'
   }[kind];
-  const flag=kind==='all'?'':' --format '+kind;
+  const music=(kind==='all'||kind==='motion')&&songIds.includes(song.value)?song.value:'starlight';
+  const flag=(kind==='all'?'':' --format '+kind)+(music==='starlight'?'':' --music '+music);
   return [
     "用我本机自动检测到的智能体记录做一份 2026 AI 年报，无需手工导入。",
     '从 https://github.com/Harzva/ContextStudio 获取主分支，',
     '在仓库根目录用 Node.js 22.13 或更高版本运行',
     'node scripts/recap.mjs --local --year 2026 --theme '+theme+flag,
-    task,
+    music==='none'?task.replace('带配乐与日历音效','带日历音效、不加配乐').replace('有声竖屏 MP4','只留音效、不加配乐的竖屏 MP4'):task,
     "没有数据就说明原因，绝不虚构或套用示例。原话只在本机统计。",
     "不要上传日志或代发，检查成品后告诉我保存位置。"
   ].join('\n');
@@ -60,7 +151,7 @@ async function copy(value,caption=false){
   }
 }
 $$('[data-prompt]').forEach(btn=>btn.onclick=()=>copy(promptFor(btn.dataset.prompt)));
-$$('[data-view]').forEach(btn=>btn.onclick=()=>showText(promptFor(btn.dataset.view),'生成提示词'));
+$$('[data-view]').forEach(btn=>btn.onclick=()=>showText(promptFor(btn.dataset.view),({gallery:'年报投稿提示词',template:'模板投稿提示词'})[btn.dataset.view]||'生成提示词'));
 $$('[data-caption]').forEach(btn=>btn.onclick=()=>copy(btn.previousElementSibling.innerText,true));
 $('#close').onclick=()=>viewer.close();
 $('#copyText').onclick=()=>copy(textArea.value,$('#viewerTitle').innerText==='复制文案');
@@ -137,7 +228,9 @@ tabs.forEach((tab,i)=>{
 });
 function followHash(){
   const target=location.hash.slice(1);
-  if(target==='agents'){
+  if(['gallery','skins','submit','share'].includes(target)){
+    $('#video video').pause();agentClip.pause();sample.pause();
+  }else if(target==='agents'){
     setTab('motion');
     $('#agents').scrollIntoView({block:'center'});
   }else if(['images','copy','motion'].includes(target)){
@@ -203,9 +296,32 @@ refresh();filterThemes();followHash();
 
 const video=$('#video video'),seek=$('#seek'),audio=$('#audio'),toggle=$('#toggle');
 const middle=$('.middle'), motion=matchMedia('(prefers-reduced-motion: reduce)');
-let userPlayed=false;
-agentClip.addEventListener('play',()=>{userPlayed=true;video.pause();});
-video.addEventListener('play',()=>agentClip.pause());
+let userPlayed=false,autoMuted=false,attempted=false,inView=false;
+agentClip.addEventListener('play',()=>{userPlayed=true;video.pause();sample.pause();});
+video.addEventListener('play',()=>{agentClip.pause();sample.pause();});
+function syncSample(){
+  const playing=!sample.paused&&!sample.ended;
+  listen.textContent=playing?'停止试听':'试听 10 秒';
+  listen.setAttribute('aria-pressed',String(playing));
+}
+$('#music').hidden=false;
+song.onchange=()=>{
+  sample.pause();
+  listen.hidden=song.value==='none';
+  feedback('已更新年报和视频提示词。示例短片保留原配乐。');
+};
+listen.onclick=()=>{
+  if(!sample.paused){sample.pause();return;}
+  if(!songIds.includes(song.value)||song.value==='none')return;
+  userPlayed=true;
+  video.pause();agentClip.pause();
+  sample.src='media/'+song.value+'.mp3';
+  sample.play().catch(error=>{
+    if(error.name!=='AbortError')feedback('试听没有播放，请再点一次或在离线短片里试听。');
+    syncSample();
+  });
+};
+['play','pause','ended','error'].forEach(type=>sample.addEventListener(type,syncSample));
 function syncControls(){
   const playing=!video.paused&&!video.ended;
   toggle.classList.toggle('playing',playing);
@@ -229,11 +345,15 @@ function play(){
 }
 function playPause(){
   userPlayed=true;
-  if(video.paused){if(video.ended)video.currentTime=0;play();}
+  if(video.paused){
+    if(autoMuted){video.muted=false;autoMuted=false;}
+    if(video.ended)video.currentTime=0;
+    play();
+  }
   else video.pause();
 }
 function jump(second){
-  userPlayed=true;
+  userPlayed=true;autoMuted=false;
   video.muted=false;
   const start=()=>{video.currentTime=second;syncTime();play();};
   if(video.readyState>=1)start();else {video.addEventListener('loadedmetadata',start,{once:true});video.load();}
@@ -243,12 +363,19 @@ function jump(second){
 ['ended','pause','play','volumechange'].forEach(name=>video.addEventListener(name,syncControls));
 ['loadedmetadata','timeupdate','seeked'].forEach(name=>video.addEventListener(name,syncTime));
 $('#calendar').onclick=()=>jump(24.3);
+for(const link of $$('.book-video[href="#video"]'))link.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+  jump(0);
+  video.focus({preventScroll:true});
+};
 $$('[data-seek]').forEach(b=>b.onclick=()=>jump(Number(b.dataset.seek)));
-middle.onclick=()=>{if(video.currentTime===0)video.muted=false;playPause();};
+middle.onclick=playPause;
 toggle.onclick=playPause;
 audio.onclick=()=>{
-  const listen=video.muted;video.muted=!listen;
-  if(listen){userPlayed=true;if(video.paused)play();}
+  userPlayed=true;autoMuted=false;
+  video.muted=!video.muted;
+  if(!video.muted&&video.paused){if(video.ended)video.currentTime=0;play();}
   syncControls();
 };
 video.onclick=()=>{if(!video.controls)playPause();};
@@ -256,7 +383,7 @@ video.onkeydown=e=>{
   if(!video.controls&&[' ','Enter'].includes(e.key)){e.preventDefault();playPause();}
 };
 video.tabIndex=0;
-seek.oninput=()=>{video.currentTime=Number(seek.value);};
+seek.oninput=()=>{userPlayed=true;video.currentTime=Number(seek.value);};
 const expand=$('#expand');
 expand.hidden=!video.requestFullscreen&&!video.webkitEnterFullscreen;
 expand.onclick=async()=>{
@@ -269,17 +396,33 @@ document.addEventListener('fullscreenchange',()=>{video.controls=document.fullsc
 video.onwebkitendfullscreen=()=>video.controls=false;
 video.controls=false;$('#video .transport').hidden=false;
 syncControls();syncTime();
-function autoPlay(){
-  if(!motion.matches&&!userPlayed&&video.muted)play();
+// Ask once, in view. Only fall back on a policy refusal. A late rejection
+// must never undo a visitor's explicit play, mute, pause or track preview.
+async function autoPlay(){
+  if(attempted||userPlayed||motion.matches||document.hidden||!inView)return;
+  if(location.hash&&!['#video','#start'].includes(location.hash))return;
+  attempted=true;
+  try{await video.play();}
+  catch(error){
+    if(error.name==='NotAllowedError'&&!userPlayed&&inView&&!document.hidden&&!motion.matches){
+      autoMuted=video.muted=true;
+      play();
+    }
+    syncControls();
+  }
 }
 if('IntersectionObserver' in window){
   new IntersectionObserver(([entry])=>{
-    if(entry.intersectionRatio>=0.4)autoPlay();
+    inView=entry.intersectionRatio>=.4;
+    if(inView)autoPlay();
     else if(!entry.isIntersecting&&!document.fullscreenElement)video.pause();
   },{threshold:[0,.4]}).observe(video);
 }
 motion.addEventListener?.('change',()=>{if(motion.matches)video.pause();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){video.pause();agentClip.pause();}});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){video.pause();agentClip.pause();sample.pause();}
+  else autoPlay();
+});
 video.addEventListener('error',()=>{
   $('#video .transport').hidden=true;middle.hidden=true;video.controls=true;
   $('#calendar').hidden=true;$('#film-caption span').textContent='请下载后播放';
