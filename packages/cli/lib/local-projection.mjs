@@ -4,6 +4,7 @@
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import * as context from './context-store.mjs';
+import {fullTextAvailable} from './sqlite.mjs';
 
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -55,20 +56,22 @@ function time(v){return typeof v==='string'&&Number.isFinite(Date.parse(v))?new 
 export function applyScan(db,batches){
  // Validate all groups before mutating the projection.
  for(const {plan,result} of batches)validateBatch(plan,result);
+ const indexed=fullTextAvailable(db);
  const migrating=!ready(db),changed=new Set(),projects=new Set(),desiredGroups=new Set(batches.map(b=>b.plan.key));
  let upserted=0,removed=0,inputsAdded=0,inputsRemoved=0;
  const removeSession=id=>{
   const old=db.prepare('SELECT project_id FROM sessions WHERE id=?').get(id);if(!old)return;
   projects.add(old.project_id);changed.add(id);
   const count=db.prepare('SELECT COUNT(*) AS n FROM inputs WHERE session_id=?').get(id).n;
-  db.prepare('DELETE FROM fts WHERE id IN (SELECT id FROM inputs WHERE session_id=?)').run(id);
+  if(indexed)db.prepare('DELETE FROM fts WHERE id IN (SELECT id FROM inputs WHERE session_id=?)').run(id);
   db.prepare('DELETE FROM sessions WHERE id=?').run(id);removed++;inputsRemoved+=count;
  };
  if(migrating){
   // Alpha.1/2 have no durable file-to-cursor map. Rebuild exactly once from
   // authoritative full snapshots; existing memory/proposals are reconciled below.
   for(const row of db.prepare('SELECT id,project_id FROM sessions').all()){changed.add(row.id);projects.add(row.project_id);}
-  db.exec('DELETE FROM fts; DELETE FROM sessions');clearLocalProjection(db);
+  if(indexed)db.exec('DELETE FROM fts');
+  db.exec('DELETE FROM sessions');clearLocalProjection(db);
  }
  // Clear obsolete grants/groups before inserting any moved paths.
  for(const g of db.prepare('SELECT group_key FROM local_scan_groups').all())if(!desiredGroups.has(g.group_key)){
@@ -93,10 +96,10 @@ export function applyScan(db,batches){
    const oldInputs=new Set(db.prepare('SELECT id FROM inputs WHERE session_id=?').all(id).map(r=>r.id));
    for(const i of s.inputs||[]){
     const eid=hash(id+'\0'+i.offset+'\0'+i.text);
-    if(!oldInputs.delete(eid)){db.prepare('INSERT INTO inputs VALUES(?,?,?)').run(eid,id,i.text);db.prepare('INSERT INTO fts VALUES(?,?)').run(eid,i.text);inputsAdded++;}
+    if(!oldInputs.delete(eid)){db.prepare('INSERT INTO inputs VALUES(?,?,?)').run(eid,id,i.text);if(indexed)db.prepare('INSERT INTO fts VALUES(?,?)').run(eid,i.text);inputsAdded++;}
     db.prepare('INSERT OR REPLACE INTO local_input_origin VALUES(?,?,?)').run(eid,i.offset,time(i.timestamp));
    }
-   for(const eid of oldInputs){db.prepare('DELETE FROM fts WHERE id=?').run(eid);db.prepare('DELETE FROM inputs WHERE id=?').run(eid);inputsRemoved++;}
+   for(const eid of oldInputs){if(indexed)db.prepare('DELETE FROM fts WHERE id=?').run(eid);db.prepare('DELETE FROM inputs WHERE id=?').run(eid);inputsRemoved++;}
   }
   db.prepare('INSERT INTO local_scan_groups VALUES(?,?) ON CONFLICT(group_key) DO UPDATE SET cursor=excluded.cursor WHERE cursor<>excluded.cursor').run(plan.key,result.delta.cursor);
  }

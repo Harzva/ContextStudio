@@ -12,6 +12,8 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 
 需要 Node.js 22.13+。macOS 和 Linux 使用 `tar` 和 `unzip`。精简 Linux 和 NAS 也可以使用 BusyBox 提供的 `unzip`。Windows x64 自动使用系统自带的 `tar.exe`。支持 Apple 芯片和 Intel Mac、Linux arm64 和 x64、Windows x64。年报命令不需要先运行 npm install，也不用单独下载 Release。
 
+已在 Node.js 22.13.0 和 24.16.0 上测试。建议使用 24.16.0 或更新版本，便于统计压缩归档里的 Token。普通年报和接续成片无需全文索引。缺少 SQLite FTS5 的运行环境创建新索引时使用普通文本匹配，搜索可能较慢。已建过全文索引的工作区请继续用支持 FTS5 的 Node.js 打开，保留原数据库。
+
 默认无需导入。本机自动检测的 14 种来源是：Codex（含归档）、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE、Antigravity CLI、OpenCode、ZCode、Hermes 和 Bot Studio。
 
 主分支的 Kimi Code 读取器会检查当前配置和旧版 Kimi CLI 的会话目录，支持把工具或 sessions 目录放在外接盘。只读主会话里的输入，跳过子智能体和上下文镜像。同一动作可能被记录为两种事件，优先按编号和时间核对。旧版提示与新版追加事件紧邻、文字一致、相隔不到一秒且没有冲突编号时，按同一次提交处理。这条兼容规则可能合并间隔极短的同文输入。

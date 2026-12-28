@@ -5,6 +5,7 @@
 - Collect a private snapshot on each computer, then rebuild the individual pages and combined yearbook from one shared folder. Reconcile mirrored inputs, overlapping sessions, calendar days and measured usage before calculating trends. See [multiple devices](docs/MULTI-DEVICE.md).
 - Find an existing report or film before scanning. Build a personal Pages site from an existing yearbook, a finished MP4 or WebM, or a set of device snapshots. The scripts only prepare local files.
 - Add the template gallery, independent hosting instructions, optional token totals and distributions by month and prompt length. Keep private snapshots separate from the public export.
+- Support Node.js 22.13.0 builds without SQLite FTS5 or transaction-state detection. New indexes can use literal search. FTS5 builds backfill from existing rows without rescanning logs. Incompatible readers leave existing FTS5 indexes intact.
 - Keep the SDK and native kernel at 0.1.1. The desktop workbench still reads one local profile. The installed CLI supports multi-device reports.
 
 - Count every agent on the animated cover and include the remaining agents in the percentage bar. The five-row limit applies only to the compact ranking.

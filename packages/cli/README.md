@@ -2,7 +2,7 @@
 
 A local-first workspace for authorized AI session metadata and human-prompt evidence. No background scans, cloud uploads or automatic model calls. Annual discovery runs only when requested. Local semantic embeddings are explicitly opt-in.
 
-Requires Node.js 22.13+ with built-in SQLite and ContextStudio Kernel 0.1.1 (SDK and native package). Public npm publication is pending. For a verified offline release, install the CLI tarball, kernel SDK and native package together into a new private project.
+Requires Node.js 22.13+ with built-in SQLite and ContextStudio Kernel 0.1.1 (SDK and native package). On SQLite builds without FTS5, new databases use literal text search. Open an existing FTS5 database with an FTS5-capable build such as Node.js 24.16.0. Public npm publication is pending. For a verified offline release, install the CLI tarball, kernel SDK and native package together into a new private project.
 
 ## Quick start
 

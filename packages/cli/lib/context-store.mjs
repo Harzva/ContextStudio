@@ -1,3 +1,4 @@
+import {fullTextAvailable,transaction} from './sqlite.mjs';
 import {randomUUID} from 'node:crypto';
 import {NODE_KINDS,PROPOSAL_KINDS,LIFECYCLE_STATES,sha,identity,edgeIdentity,normalizeBatch,scopeName,revision,str,stamp,validRelation,exact} from './context-protocol.mjs';
 import {vector,cosine} from './embeddings.mjs';
@@ -23,19 +24,6 @@ function requireProjectSelector(v){
  if(isHash(v)||isProjectUri(v))return v;
  throw Error('Invalid project identifier');
 }
-let savepointSeq=0;
-function transaction(db,fn){
- if(db.isTransaction){
-  const sp='ctx_sp_'+(++savepointSeq);
-  db.exec('SAVEPOINT '+sp);
-  try{const result=fn();db.exec('RELEASE '+sp);return result;}
-  catch(e){try{db.exec('ROLLBACK TO '+sp);db.exec('RELEASE '+sp);}catch{}throw e;}
- }
- db.exec('BEGIN IMMEDIATE');
- try{const result=fn();db.exec('COMMIT');return result;}
- catch(e){try{db.exec('ROLLBACK');}catch{}throw e;}
-}
-
 export function effectiveLifecycleState(row){
  const raw=row?.lifecycle_state??row?.state??null;
  if(raw&&LIFECYCLE_STATES.includes(raw))return raw;
@@ -65,6 +53,7 @@ export function phaseAScore(rrfScore,row,{nowMs=Date.now(),lambda=PHASE_A_DEFAUL
 }
 
 export function initContext(db){
+ const indexed=fullTextAvailable(db);
  db.exec(
  'CREATE TABLE IF NOT EXISTS ctx_grants(provider TEXT NOT NULL,scope TEXT NOT NULL,scope_revision INTEGER NOT NULL,content INTEGER NOT NULL,last_sequence INTEGER NOT NULL DEFAULT 0,batch_digest TEXT,PRIMARY KEY(provider,scope));'+
  'CREATE TABLE IF NOT EXISTS ctx_revocations(provider TEXT NOT NULL,scope TEXT NOT NULL,scope_revision INTEGER NOT NULL,PRIMARY KEY(provider,scope));'+
@@ -72,13 +61,13 @@ export function initContext(db){
  'CREATE INDEX IF NOT EXISTS ctx_nodes_scope ON ctx_nodes(provider,scope,origin,generation); CREATE INDEX IF NOT EXISTS ctx_nodes_project ON ctx_nodes(project_ref,kind);'+
  'CREATE TABLE IF NOT EXISTS ctx_edges(id TEXT PRIMARY KEY,provider TEXT NOT NULL,scope TEXT NOT NULL,from_id TEXT NOT NULL REFERENCES ctx_nodes(id) ON DELETE CASCADE,to_id TEXT NOT NULL REFERENCES ctx_nodes(id) ON DELETE CASCADE,relation TEXT NOT NULL,evidence_id TEXT REFERENCES ctx_nodes(id) ON DELETE CASCADE,provenance TEXT NOT NULL,origin TEXT NOT NULL,generation TEXT NOT NULL);'+
  'CREATE INDEX IF NOT EXISTS ctx_edges_from ON ctx_edges(from_id);CREATE INDEX IF NOT EXISTS ctx_edges_to ON ctx_edges(to_id);'+
- 'CREATE VIRTUAL TABLE IF NOT EXISTS ctx_fts USING fts5(id UNINDEXED,title,body,tokenize="trigram");'+
+ (indexed?'CREATE VIRTUAL TABLE IF NOT EXISTS ctx_fts USING fts5(id UNINDEXED,title,body,tokenize="trigram");':'')+
  'CREATE TABLE IF NOT EXISTS ctx_vectors(node_id TEXT NOT NULL REFERENCES ctx_nodes(id) ON DELETE CASCADE,model_key TEXT NOT NULL,channel TEXT NOT NULL,digest TEXT NOT NULL,vector TEXT NOT NULL,PRIMARY KEY(node_id,model_key,channel));'+
  'CREATE TABLE IF NOT EXISTS ctx_proposals(id TEXT PRIMARY KEY,provider TEXT NOT NULL,scope TEXT NOT NULL,kind TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,project_ref TEXT,evidence TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER NOT NULL,created_at TEXT NOT NULL,reviewed_at TEXT,review_note TEXT);'+
  'CREATE TABLE IF NOT EXISTS ctx_review_events(proposal_id TEXT NOT NULL REFERENCES ctx_proposals(id) ON DELETE CASCADE,revision INTEGER NOT NULL,action TEXT NOT NULL,previous_state TEXT,state TEXT NOT NULL,at TEXT NOT NULL,note TEXT,content_digest TEXT NOT NULL,evidence_digest TEXT NOT NULL,PRIMARY KEY(proposal_id,revision));'+
  'CREATE TABLE IF NOT EXISTS ctx_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);'+
  'CREATE TABLE IF NOT EXISTS ctx_search_rows(row_id INTEGER PRIMARY KEY,node_id TEXT NOT NULL UNIQUE REFERENCES ctx_nodes(id) ON DELETE CASCADE);'+
- 'CREATE TRIGGER IF NOT EXISTS ctx_search_row_delete AFTER DELETE ON ctx_search_rows BEGIN DELETE FROM ctx_fts WHERE rowid=old.row_id; END;'
+ (indexed?'CREATE TRIGGER IF NOT EXISTS ctx_search_row_delete AFTER DELETE ON ctx_search_rows BEGIN DELETE FROM ctx_fts WHERE rowid=old.row_id; END;':'')
  );
  const nodeCols=new Set(db.prepare('PRAGMA table_info(ctx_nodes)').all().map(c=>c.name));
  for(const [col,ddl] of [['lifecycle_state','TEXT'],['outcome','TEXT'],['project_uri','TEXT'],['supersedes_ids','TEXT']]){
@@ -87,7 +76,7 @@ export function initContext(db){
  const propCols=new Set(db.prepare('PRAGMA table_info(ctx_proposals)').all().map(c=>c.name));
  if(!propCols.has('superseded_by'))db.exec('ALTER TABLE ctx_proposals ADD COLUMN superseded_by TEXT');
  db.exec('CREATE INDEX IF NOT EXISTS ctx_nodes_project_uri ON ctx_nodes(project_uri,kind);');
- if(!db.prepare("SELECT value FROM ctx_meta WHERE key='ctx-fts-map-v2'").get())transaction(db,()=>{
+ if(indexed&&!db.prepare("SELECT value FROM ctx_meta WHERE key='ctx-fts-map-v2'").get())transaction(db,()=>{
   db.exec("DROP TRIGGER IF EXISTS ctx_node_delete; DELETE FROM ctx_search_rows; DELETE FROM ctx_fts; INSERT INTO ctx_search_rows(node_id) SELECT id FROM ctx_nodes ORDER BY id; INSERT INTO ctx_fts(rowid,id,title,body) SELECT m.row_id,n.id,n.title,COALESCE(n.body,i.text,'') FROM ctx_search_rows m JOIN ctx_nodes n ON n.id=m.node_id LEFT JOIN inputs i ON n.input_id=i.id; INSERT INTO ctx_meta VALUES('ctx-fts-map-v2','1')");
  });
  if(!db.prepare("SELECT value FROM ctx_meta WHERE key='ctx-review-events-v1'").get())transaction(db,()=>{
@@ -113,9 +102,12 @@ function putNode(db,p,s,n,generation,{origin='source',inputId=null,indexBody=n.b
  const projectUri=n.project_uri??null;
  const supersedesIds=n.supersedes_ids!==undefined?JSON.stringify(n.supersedes_ids):null;
  db.prepare('INSERT INTO ctx_nodes(id,provider,scope,kind,native_id,title,body,visibility,project_ref,occurred_at,status,locator,digest,origin,generation,input_id,lifecycle_state,outcome,project_uri,supersedes_ids) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,body=excluded.body,visibility=excluded.visibility,project_ref=excluded.project_ref,occurred_at=excluded.occurred_at,status=excluded.status,locator=excluded.locator,digest=excluded.digest,generation=excluded.generation,input_id=excluded.input_id,lifecycle_state=excluded.lifecycle_state,outcome=excluded.outcome,project_uri=excluded.project_uri,supersedes_ids=excluded.supersedes_ids').run(id,p,s,n.kind,n.id,n.title,n.body??null,n.visibility,projectRef,n.occurredAt??null,n.status??null,JSON.stringify(n.locator||{}),digest,origin,generation,inputId,lifecycleState,outcome,projectUri,supersedesIds);
- db.prepare('INSERT OR IGNORE INTO ctx_search_rows(node_id) VALUES(?)').run(id);
- const rowid=db.prepare('SELECT row_id FROM ctx_search_rows WHERE node_id=?').get(id).row_id;
- if(prev)db.prepare('DELETE FROM ctx_fts WHERE rowid=?').run(rowid);db.prepare('INSERT INTO ctx_fts(rowid,id,title,body) VALUES(?,?,?,?)').run(rowid,id,n.title,indexBody??'');
+ if(fullTextAvailable(db)){
+  db.prepare('INSERT OR IGNORE INTO ctx_search_rows(node_id) VALUES(?)').run(id);
+  const rowid=db.prepare('SELECT row_id FROM ctx_search_rows WHERE node_id=?').get(id).row_id;
+  if(prev)db.prepare('DELETE FROM ctx_fts WHERE rowid=?').run(rowid);
+  db.prepare('INSERT INTO ctx_fts(rowid,id,title,body) VALUES(?,?,?,?)').run(rowid,id,n.title,indexBody??'');
+ }
  db.prepare('DELETE FROM ctx_vectors WHERE node_id=?').run(id);
  return id;
 }
@@ -426,11 +418,12 @@ function lexical(db,q,opts,f){
  const candidates=new Map();
  const select='SELECT n.*,COALESCE(n.body,i.text) AS effective_body FROM ctx_nodes n LEFT JOIN inputs i ON n.input_id=i.id ';
  if(!q.trim())return db.prepare(select+'WHERE '+f.sql+' ORDER BY n.occurred_at DESC,n.id LIMIT ?').all(...f.args,MAX_CANDIDATES);
- if(long.length){
+ const indexed=fullTextAvailable(db);
+ if(indexed&&long.length){
   const match=(include?'':'title : ')+'('+long.map(ftsQuote).join(' OR ')+')';
   for(const row of db.prepare('SELECT n.*,COALESCE(n.body,i.text) AS effective_body FROM ctx_fts JOIN ctx_nodes n ON n.id=ctx_fts.id LEFT JOIN inputs i ON n.input_id=i.id WHERE ctx_fts MATCH ? AND '+f.sql+(include?' ORDER BY bm25(ctx_fts,0,3,1),n.id LIMIT ?':' ORDER BY n.occurred_at DESC,n.id LIMIT ?')).all(match,...f.args,MAX_CANDIDATES))candidates.set(row.id,row);
  }
- const literals=[q.toLowerCase(),...short].filter(Boolean);
+ const literals=[q.toLowerCase(),...(indexed?short:terms)].filter(Boolean);
  for(const term of [...new Set(literals)]){
   const col=include?"lower(n.title || ' ' || COALESCE(n.body,i.text,''))":'lower(n.title)';
   for(const row of db.prepare(select+'WHERE '+f.sql+' AND instr('+col+',?)>0 ORDER BY n.occurred_at DESC,n.id LIMIT ?').all(...f.args,term,MAX_CANDIDATES))candidates.set(row.id,row);

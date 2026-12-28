@@ -46,7 +46,7 @@ SHARED = {
         lib/context-protocol.mjs lib/context-store.mjs lib/embeddings.mjs lib/galaxy-data.mjs
         lib/local-projection.mjs lib/mcp.mjs lib/mental-models.mjs lib/observation-consolidator.mjs
         lib/project-uri.mjs lib/promotion-candidate.mjs lib/reader-contract.mjs lib/secret-redactor.mjs
-        lib/server.mjs lib/spider-batch.mjs lib/streaming-cursor.mjs lib/studio.mjs lib/wrapped-bridge.mjs
+        lib/server.mjs lib/spider-batch.mjs lib/streaming-cursor.mjs lib/sqlite.mjs lib/studio.mjs lib/wrapped-bridge.mjs
         lib/vendor/context-wrapped/LICENSE lib/vendor/context-wrapped/SOURCE.txt
         lib/vendor/context-wrapped/local/index.html lib/vendor/context-wrapped/local/share.js
         lib/vendor/context-wrapped/docs/badges.js lib/vendor/context-wrapped/docs/chapters.js

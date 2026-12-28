@@ -4,6 +4,7 @@ import os from 'node:os';
 import {createHash,randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import * as context from './context-store.mjs';
+import {fullTextAvailable} from './sqlite.mjs';
 import {commandStats} from './command-ranking.mjs';
 import {annualReport,reportYear} from './annual-report.mjs';
 import * as local from './local-projection.mjs';
@@ -90,7 +91,7 @@ export class Studio {
         preserve=context.hasExternalHistory(db);
         if(preserve){
           db.exec('BEGIN IMMEDIATE');
-          try{context.clearLocal(db);local.clearLocalProjection(db);db.exec('DELETE FROM fts; DELETE FROM inputs; DELETE FROM sessions; DELETE FROM memories; COMMIT');}
+          try{context.clearLocal(db);local.clearLocalProjection(db);if(fullTextAvailable(db))db.exec('DELETE FROM fts');db.exec('DELETE FROM inputs; DELETE FROM sessions; DELETE FROM memories; COMMIT');}
           catch(e){db.exec('ROLLBACK');throw e;}
         }
       }finally{db.close();}
@@ -116,8 +117,20 @@ export class Studio {
     if(!await exists(p)&&!create)throw Error('No index yet. Add a source and scan first.');
     for(const f of [p,p+'-wal',p+'-shm',p+'-journal'])if(await exists(f)){const m=await fs.lstat(f);if(!m.isFile()||m.isSymbolicLink())throw Error('Unexpected file in index');}
     const db=new DatabaseSync(p);
-    db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,source TEXT NOT NULL,project TEXT NOT NULL,project_id TEXT NOT NULL,first_at TEXT,last_at TEXT,users INTEGER NOT NULL,assistants INTEGER NOT NULL,tools INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS inputs(id TEXT PRIMARY KEY,session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,text TEXT NOT NULL); CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(id UNINDEXED,text,tokenize="unicode61"); CREATE TABLE IF NOT EXISTS memories(id TEXT PRIMARY KEY,evidence TEXT NOT NULL,text TEXT NOT NULL,created TEXT NOT NULL);');
-    try{context.initContext(db);local.initLocalProjection(db);return db;}catch(e){db.close();throw e;}
+    try{
+      db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA secure_delete=ON');
+      const indexed=fullTextAvailable(db);
+      db.exec('CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,source TEXT NOT NULL,project TEXT NOT NULL,project_id TEXT NOT NULL,first_at TEXT,last_at TEXT,users INTEGER NOT NULL,assistants INTEGER NOT NULL,tools INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS inputs(id TEXT PRIMARY KEY,session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,text TEXT NOT NULL); CREATE TABLE IF NOT EXISTS memories(id TEXT PRIMARY KEY,evidence TEXT NOT NULL,text TEXT NOT NULL,created TEXT NOT NULL);');
+      // Build the optional index once, including a previous non-FTS
+      // installation's still-authorized rows. No source files are reread.
+      if(indexed&&!db.prepare("SELECT 1 FROM sqlite_schema WHERE name='fts' AND type='table'").get()){
+        db.exec('BEGIN IMMEDIATE');
+        try{
+          db.exec('CREATE VIRTUAL TABLE fts USING fts5(id UNINDEXED,text,tokenize="unicode61"); INSERT INTO fts(id,text) SELECT id,text FROM inputs; COMMIT');
+        }catch(e){db.exec('ROLLBACK');throw e;}
+      }
+      context.initContext(db);local.initLocalProjection(db);return db;
+    }catch(e){db.close();throw e;}
   }
   async scan({verify='stat',full=false}={}){
     if(!['stat','digest'].includes(verify)||typeof full!=='boolean')throw Error('Invalid scan options');
@@ -148,7 +161,10 @@ export class Studio {
         if(project!==undefined&&(typeof project!=='string'||!/^[a-f0-9]{64}$/.test(project)))throw Error('Expected exact project ID');
         const proj=project??null;
         const rows=db.prepare('SELECT id,source,project,project_id,first_at,last_at,users,assistants,tools FROM sessions WHERE (? IS NULL OR project_id=?) AND (?=\'\' OR instr(lower(project),lower(?))>0 OR instr(lower(source),lower(?))>0) ORDER BY last_at DESC,id LIMIT ?').all(proj,proj,q,q,q,limit);
-        const inputs=includeText&&q.trim()?db.prepare('SELECT i.id,i.text,s.source,s.project,s.project_id,s.last_at FROM inputs i JOIN sessions s ON i.session_id=s.id WHERE (? IS NULL OR s.project_id=?) AND (i.id IN (SELECT id FROM fts WHERE fts MATCH ?) OR instr(lower(i.text),lower(?))>0) ORDER BY s.last_at DESC,i.id LIMIT ?').all(proj,proj,'"'+q.replaceAll('"','""')+'"',q,limit).map(r=>({...r,text:r.text.slice(0,4000)})):[];
+        const indexed=fullTextAvailable(db);
+        const fullText=indexed?'i.id IN (SELECT id FROM fts WHERE fts MATCH ?) OR ':'';
+        const phrase=indexed?['"'+q.replaceAll('"','""')+'"']:[];
+        const inputs=includeText&&q.trim()?db.prepare('SELECT i.id,i.text,s.source,s.project,s.project_id,s.last_at FROM inputs i JOIN sessions s ON i.session_id=s.id WHERE (? IS NULL OR s.project_id=?) AND ('+fullText+'instr(lower(i.text),lower(?))>0) ORDER BY s.last_at DESC,i.id LIMIT ?').all(proj,proj,...phrase,q,limit).map(r=>({...r,text:r.text.slice(0,4000)})):[];
         return {sessions:rows,inputs};
       }finally{db.close();}
     });

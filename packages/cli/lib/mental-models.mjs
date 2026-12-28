@@ -1,3 +1,4 @@
+import { transaction as runInTransaction } from './sqlite.mjs';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -45,19 +46,6 @@ function tableExists(db, tableName) {
 function tableColumns(db, tableName) {
   if (!tableExists(db, tableName)) return new Set();
   return new Set(db.prepare(`PRAGMA table_info(${tableName})`).all().map(c => c.name));
-}
-
-function runInTransaction(db, fn) {
-  if (db.isTransaction) return fn();
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = fn();
-    db.exec('COMMIT');
-    return result;
-  } catch (err) {
-    try { db.exec('ROLLBACK'); } catch {}
-    throw err;
-  }
 }
 
 function limitOf(value, fallback = 100, max = 1000) {

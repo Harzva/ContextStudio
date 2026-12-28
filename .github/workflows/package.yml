@@ -73,6 +73,14 @@ jobs:
           npm test
           node scripts/smoke-install.mjs platform fixtures
           python scripts/release.py verify platform "${{ matrix.id }}"
+      - name: Set up the minimum supported Node.js on Linux
+        if: matrix.id == 'linux-x64'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+      - name: Test with the minimum Node.js and its bundled SQLite
+        if: matrix.id == 'linux-x64'
+        run: node --test tests/*.test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: npm-${{ matrix.id }}
