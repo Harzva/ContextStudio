@@ -46,7 +46,12 @@ test('loopback UI authentication and cross-origin rejection',async()=>{
  const f=await setup();let server;
  try{
   const r=await serve(f.studio);server=r.server;const u=new URL(r.url),token=u.hash.slice(1),base=u.origin;
-  assert.equal((await fetch(base+'/')).status,200);
+  const response=await fetch(base+'/');
+  assert.equal(response.status,200);
+  const {version}=JSON.parse(await fs.readFile(new URL('../packages/cli/package.json',import.meta.url),'utf8'));
+  const html=await response.text();
+  assert.ok(html.includes('本地工作区 · v'+version+'<'));
+  assert.ok(!html.includes('<!--studio-version-->'));
   assert.equal((await fetch(base+'/api/status')).status,401);
   const auth={Authorization:'Bearer '+token};
   assert.equal((await fetch(base+'/api/status',{headers:{...auth,Origin:'https://evil.invalid'}})).status,403);

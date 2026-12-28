@@ -10,9 +10,9 @@ import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {npm} from '../crates/kernel/scripts/npm.mjs';
 
-const target = 'alpha.13';
+const target = 'alpha.14';
 const kernels = new Map([
-  ['alpha.12', '0.1.1'], ['alpha.11', '0.1.1'], ['alpha.10', '0.1.1'], ['alpha.9', '0.1.1'],
+  ['alpha.13', '0.1.1'], ['alpha.12', '0.1.1'], ['alpha.11', '0.1.1'], ['alpha.10', '0.1.1'], ['alpha.9', '0.1.1'],
   ['alpha.8', '0.1.1'], ['alpha.7', '0.1.1'], ['alpha.6', '0.1.1'], ['alpha.5', '0.1.1'],
   ['alpha.4', '0.1.0'], ['alpha.2', '0.1.0']
 ]);

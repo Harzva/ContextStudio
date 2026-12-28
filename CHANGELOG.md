@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.2.0-alpha.13
+## 0.2.0-alpha.14
+
+- Use the installed package version in the local workbench, CLI, MCP handshake and annual report download link. The alpha.13 test tag is superseded by this build. Users can upgrade directly from alpha.12.
 
 - Collect a private snapshot on each computer, then rebuild the individual pages and combined yearbook from one shared folder. Reconcile mirrored inputs, overlapping sessions, calendar days and measured usage before calculating trends. See [multiple devices](docs/MULTI-DEVICE.md).
 - Find an existing report or film before scanning. Build a personal Pages site from an existing yearbook, a finished MP4 or WebM, or a set of device snapshots. The scripts only prepare local files.

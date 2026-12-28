@@ -1,8 +1,10 @@
 # Release gates
 
-## 0.2.0-alpha.13 · GitHub prerelease
+## 0.2.0-alpha.14 · GitHub prerelease
 
-The CLI requires `contextstudio-kernel@0.1.1` and one matching 0.1.1 native package. The [package workflow](../.github/workflows/package.yml) assembles one candidate containing seven tarballs, `SHA256SUMS.alpha.13` and `manifest.json`. Publish the tested prerelease to GitHub only with authorization. npm publication and visibility changes require separate approval. The workflow never publishes packages.
+The previous published build is alpha.12. The intermediate alpha.13 tag is a test build. Pass `alpha.13` as the third migration argument to check that build too.
+
+The CLI requires `contextstudio-kernel@0.1.1` and one matching 0.1.1 native package. The [package workflow](../.github/workflows/package.yml) assembles one candidate containing seven tarballs, `SHA256SUMS.alpha.14` and `manifest.json`. Publish the tested prerelease to GitHub only with authorization. npm publication and visibility changes require separate approval. The workflow never publishes packages.
 
 Use the exact source revision and Actions run recorded in the release notes. Confirm the run completed for macOS arm64/x64, Linux musl arm64/x64 and Windows x64. Review the Windows ACL report, the signature checks and the upgrade results. An unsigned package can pass CI. Report any missing publisher signatures explicitly.
 
@@ -16,7 +18,7 @@ Set `GITHUB_RUN_ID` to the trusted Actions run ID. Verify the artifact digest ag
 
 ```sh
 export GITHUB_RUN_ID
-gh run download "${GITHUB_RUN_ID:?Set the verified Actions run ID}" --name contextstudio-0.2.0-alpha.13 --dir candidate
+gh run download "${GITHUB_RUN_ID:?Set the verified Actions run ID}" --name contextstudio-0.2.0-alpha.14 --dir candidate
 python3 scripts/release.py verify candidate
 python3 scripts/release.py dry-run candidate
 node scripts/smoke-install.mjs candidate fixtures
@@ -39,7 +41,7 @@ After verifying the candidate and setting its trusted Actions run ID, run `pytho
 2. Install the new CLI, SDK and matching native package together in a fresh project. Test an isolated copy first. Check grants, metadata restrictions, external revision watermarks, search, memory and review history. A new parser may refresh existing cache entries. Grant archived directories explicitly. If an archive fails to decode, repair the source and retry the scan. Review any changed evidence before approving a replacement.
 3. To roll back, stop writers again and move upgraded state aside. Reconcile any revocations, grants and edits made after the backup. Restore the verified backup into an empty private directory. Run the old CLI and kernel only on the restored copy. Verify SQLite integrity, source visibility, search and review history before resuming.
 
-Rehearse with separate, verified release directories. Each needs its CLI, SDK, host tarball and corresponding SHA-256 list. The first argument is always the new alpha.13 directory (kernel 0.1.1). The second is the previous release (kernel 0.1.1 for alpha.5 through alpha.12, 0.1.0 for alpha.4 and alpha.2). The default starting version is alpha.12.
+Rehearse with separate, verified release directories. Each needs its CLI, SDK, host tarball and corresponding SHA-256 list. The first argument is always the new alpha.14 directory (kernel 0.1.1). The second is the previous release (kernel 0.1.1 for alpha.5 through alpha.13, 0.1.0 for alpha.4 and alpha.2). The default starting version is alpha.12.
 
 ```sh
 node scripts/verify-migration.mjs candidate previous-alpha12
@@ -73,7 +75,7 @@ Test the icon editor with a locally generated synthetic PNG. Exercise a name-onl
 
 - Confirm the reviewed revision, trusted run and intended audience. Keep the exact tested tarballs.
 - Sign each applicable executable **before** `pack.mjs --native-only`. Verify the publisher identity and extracted signature on each target. Any executable change requires a fresh package, manifest, checksums and repeat of all acceptance tests.
-- Confirm npm identity, package ownership, version availability and explicit publication authority. Stop on any integrity mismatch. Publish the five `contextstudio-kernel-<platform>-<arch>@0.1.1` packages first, then `contextstudio-kernel@0.1.1`, then `contextstudio@0.2.0-alpha.13` with the `next` dist-tag.
+- Confirm npm identity, package ownership, version availability and explicit publication authority. Stop on any integrity mismatch. Publish the five `contextstudio-kernel-<platform>-<arch>@0.1.1` packages first, then `contextstudio-kernel@0.1.1`, then `contextstudio@0.2.0-alpha.14` with the `next` dist-tag.
 - Run `node scripts/smoke-install.mjs candidate fixtures public` on each target with fresh state and an empty npm cache. This installs the CLI by name from the public registry and compares integrity with the downloaded manifest.
 - Include the final checksums, platform results, [changelog](../CHANGELOG.md), known limitations and rollback instructions in the authorized release. Track live host integration, production migration and model evaluation separately in the [roadmap](ROADMAP.md).
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import cliPackage from '../package.json' with { type: 'json' };
 import {parseArgs} from 'node:util';
 import {homedir} from 'node:os';
 import {basename,join,resolve} from 'node:path';
@@ -11,7 +12,7 @@ import {serve} from '../lib/server.mjs';
 import {runMcp} from '../lib/mcp.mjs';
 import {createLocalEmbedder} from '../lib/embeddings.mjs';
 import {spiderToBatch} from '../lib/spider-batch.mjs';
-const version='0.2.0-alpha.13';
+const { version } = cliPackage;
 const help='ContextStudio '+version+'\n  report --devices DIR [--local [--device LABEL]] [--year YYYY] [--name NAME] [--theme ID] [--out DIR]\n  sources --local | report --local [--year YYYY] [--sources codex,kimi,opencode] [--metadata]\n  sources | status | source add ABSOLUTE_DIR [--content] | source remove EXACT_DIR\n  scan [--verify stat|digest] [--full] | search QUERY [--content] [--project PROJECT_ID] | report [--year YYYY]\n  pack QUERY [--content] [--max-bytes N] [--project PROJECT_ID]\n  memory list | memory add EVIDENCE_ID TEXT | memory remove ID\n  provider list | provider grant PROVIDER SCOPE REVISION [--content]\n  provider import JSON_FILE | provider revoke PROVIDER SCOPE\n  spider export FOLDERMAP_JSON [--provider spider] [--scope foldermap] [--scope-revision N] [--sequence N] [--no-git] [--stats]\n  spider import FOLDERMAP_JSON [--provider spider] [--scope foldermap] [--scope-revision N] [--sequence N] [--grant] [--no-git]\n  context search QUERY | context read ID | context graph ID [--depth N]\n  context bundle QUERY | context index [--embed-url URL --embed-model MODEL]\n  evolution list | evolution history PROPOSAL_ID | evolution edit JSON_FILE | evolution suggest EVIDENCE_ID | evolution propose JSON_FILE | evolution review ID REVISION approve|reject|revoke NOTE [--supersede TARGET_PROPOSAL_ID]\n  reflect run [--provider P --scope S] [--project ID] [--full] [--min-hits N]\n  reflect observations [--domain D] [--layer directive|experience] [--limit N]\n  reflect conflicts [--state open|resolved-supersede|resolved-keep|dismissed|all]\n  reflect resolve CONFLICT_ID supersede|keep-old|coexist NOTE [--revision N]\n  reflect directives [--domain D] [--content] | reflect models [--domain D] [--q QUERY] [--content]\n  reflect export OUT_DIR [--domain D]\n  Context filters: --provider PROVIDER --scope SCOPE --project PROJECT_ID --kind KIND --limit N --content\n  Semantic retrieval: --embed-url http://127.0.0.1:PORT/v1/embeddings --embed-model MODEL\n  purge | serve [--port N] [--no-auto-icons] | mcp [--allow-text] [--provider PROVIDER --scope SCOPE] [--trust-domains P:S,...] [--allowed-projects ID_OR_URI,...]\n  Global: --home ABSOLUTE_STATE_DIR. No logs are read until an authorized scan.';
 async function jsonFile(file){const stat=await fs.stat(file);if(!stat.isFile()||stat.size>8*1024*1024)throw Error('JSON file must be a regular file <= 8 MiB');return JSON.parse(await fs.readFile(file,'utf8'));}
 try{

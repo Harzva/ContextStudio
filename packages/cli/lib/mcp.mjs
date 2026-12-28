@@ -1,3 +1,4 @@
+import cliPackage from '../package.json' with { type: 'json' };
 import path from 'node:path';
 import readline from 'node:readline';
 import {scopeName} from './context-protocol.mjs';
@@ -238,7 +239,7 @@ export async function runMcp(studio,{allowText=false,provider,scope,trustDomains
    if(!r||r.jsonrpc!=='2.0'||typeof r.method!=='string')throw Error('Invalid request');
    if(r.id===undefined)continue;
    let result;
-   if(r.method==='initialize')result={protocolVersion:protocols.includes(r.params?.protocolVersion)?r.params.protocolVersion:protocols[0],capabilities:{tools:{}},serverInfo:{name:'contextstudio',version:'0.2.0-alpha.13'}};
+   if(r.method==='initialize')result={protocolVersion:protocols.includes(r.params?.protocolVersion)?r.params.protocolVersion:protocols[0],capabilities:{tools:{}},serverInfo:{name:'contextstudio',version:cliPackage.version}};
    else if(r.method==='ping')result={};
    else if(r.method==='tools/list')result={tools};
    else if(r.method==='tools/call'){

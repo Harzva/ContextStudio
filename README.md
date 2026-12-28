@@ -260,7 +260,7 @@ https://harzva.github.io/ContextStudio/
 
 **A local-first AI context workspace.** Recover, search and reuse AI session context without uploading raw logs.
 
-ContextStudio 0.2.0-alpha.13 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.13) includes the workbench.
+ContextStudio 0.2.0-alpha.14 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.14) includes the workbench.
 
 ## Features
 
@@ -281,7 +281,7 @@ ContextStudio 0.2.0-alpha.13 is a portable CLI and loopback web workbench built 
 
 Requires Node.js 22.13+. We recommend Node.js 24.16.0 or later for archived token counts and full-text search. New databases can use literal search on builds without SQLite FTS5. Existing FTS5 databases require an FTS5-capable runtime. [Back up existing state before upgrading](docs/RELEASE.md#upgrade-and-rollback). Install the CLI, SDK and matching native tarball together from a verified release directory. This example uses Apple Silicon.
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.13.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.14.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
     npx --offline --no-install contextstudio --help
     npx --offline --no-install contextstudio serve
 

@@ -111,10 +111,10 @@ jobs:
           python3 scripts/release.py dry-run candidate
           python3 scripts/release.py verify candidate
           python3 scripts/release.py mac candidate quickstart.zip
-          cat candidate/SHA256SUMS.alpha.13 | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          cat candidate/SHA256SUMS.alpha.14 | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: contextstudio-0.2.0-alpha.13
+          name: contextstudio-0.2.0-alpha.14
           path: candidate/
           include-hidden-files: false
           if-no-files-found: error
@@ -135,7 +135,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: contextstudio-0.2.0-alpha.13
+          name: contextstudio-0.2.0-alpha.14
           path: candidate
       - name: Verify the downloaded set and test offline and CLI-only loopback installs
         run: |
@@ -160,7 +160,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - uses: actions/download-artifact@v4
         with:
-          name: contextstudio-0.2.0-alpha.13
+          name: contextstudio-0.2.0-alpha.14
           path: candidate
       - run: python scripts/release.py verify candidate
       - name: Inspect Authenticode and test two real local accounts

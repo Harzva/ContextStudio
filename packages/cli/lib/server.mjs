@@ -1,4 +1,5 @@
 import http from 'node:http';
+import cliPackage from '../package.json' with { type: 'json' };
 import {randomBytes} from 'node:crypto';
 import fs from 'node:fs/promises';
 import {loadMovieLibrary,updateMovieLibrary} from './movie-library.mjs';
@@ -52,7 +53,13 @@ export async function serve(studio,{port=0,embedder,wrappedDir,autoIcons=true,an
       }
       if(req.method==='GET'&&Object.hasOwn(files,url.pathname)){
         const [f,type]=files[url.pathname];
-        try{const data=await fs.readFile(new URL('../web/'+f,import.meta.url));res.writeHead(200,{'Content-Type':type});res.end(data);}
+        try{
+          const data=await fs.readFile(new URL('../web/'+f,import.meta.url));
+          const body=f==='index.html'
+            ? data.toString('utf8').replace('<!--studio-version-->', 'v'+encodeURIComponent(cliPackage.version))
+            : data;
+          res.writeHead(200,{'Content-Type':type});res.end(body);
+        }
         catch(e){if(e&&e.code==='ENOENT'){send(404,{error:'Not found'});return;}throw e;}
         return;
       }
