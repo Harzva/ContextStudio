@@ -275,3 +275,37 @@ body:has(#cinema[open]){overflow:hidden}
  .film-poster{width:min(420px,100%)}.film-poster span{width:39px;height:39px}
 }
 @media(max-width:390px){#cinema .quick{gap:4px 12px}.quick .link{font-size:13px}.ph-actions .ph-link{font-size:14px}}
+.smallline a{font-size:14px;color:var(--red);font-weight:610;min-height:44px;display:inline-flex;align-items:center}
+.smallline{flex-wrap:wrap;row-gap:0}
+.editions{display:grid;grid-template-columns:1fr 1fr;gap:5%;scroll-margin-top:18px;border-block:1px solid var(--ink);padding:26px 0 14px;margin:24px 0}
+.editions>div{display:flex;flex-direction:column;align-items:start}
+.edition-title{font-weight:670;font-size:clamp(20px,2vw,28px);letter-spacing:-.045em;line-height:1.36;display:inline-flex;min-height:44px;align-items:center;gap:10px}
+.edition-title span+span{color:var(--red);font-size:.78em;font-weight:480}
+.editions>div+div .edition-title span+span{color:#117441}
+.editions>div p{font-size:16px;line-height:1.65;margin:9px 0 8px}
+.edition-links{display:flex;align-items:center;gap:0 18px;flex-wrap:wrap;margin-top:auto}
+.edition-links a{font-size:14px;font-weight:575;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+.edition-links a:hover{text-decoration-color:currentColor}
+@media(prefers-color-scheme:dark){.editions>div+div .edition-title span+span{color:#70d697}}
+@media(max-width:780px){
+  .editions{grid-template-columns:1fr;gap:12px;margin:20px 0;padding-top:12px}
+  .editions>div+div{border-top:1px solid var(--line);padding-top:16px}
+  .editions>div p{font-size:15px;margin-block:4px}
+  .edition-links{gap:0 15px}
+}
+@media(max-width:480px){
+  .smallline{gap:0 8px}
+  .smallline span{font-size:14px}.smallline span::before{margin-right:8px}
+  .smallline a{font-size:13px}
+}
+@media(max-width:355px){
+  .smallline span{display:none}
+}
+.editions>div:only-child,.editions>div:not([hidden]):has(+ [hidden]),.editions>[hidden]+div{grid-column:1/-1}
+.editions>[hidden]+div{border-top:none;padding-top:0}
+.editions,.editions>div{min-width:0}
+#galleryNote{margin:14px 0}
+.editions{margin-top:12px}
+@media(max-width:480px){
+ .edition-links{gap:0 14px}.editions>div:first-child .edition-links{display:grid;grid-template-columns:repeat(3,auto)}
+}
