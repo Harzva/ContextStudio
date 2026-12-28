@@ -1,4 +1,4 @@
-"""Build, inspect and combine only the expected alpha.11 npm archives. Run from repo root."""
+"""Build, inspect and combine only the expected alpha.12 npm archives. Run from repo root."""
 import base64
 import hashlib
 import json
@@ -9,10 +9,12 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
+import zipfile
 
 CLI = 'contextstudio'
 SDK = CLI + '-kernel'
-VERSION = '0.2.0-alpha.11'
+VERSION = '0.2.0-alpha.12'
 ABI = '0.1.1'
 TARGETS = {
     'darwin-arm64': ('macos-15', 'aarch64-apple-darwin'),
@@ -55,7 +57,7 @@ SHARED = {
         package.json README.md LICENSE THIRD_PARTY_NOTICES.txt bin/contextstudio-kernel.cjs
         lib/index.cjs lib/index.mjs lib/resolve.cjs adapters/botstudio.cjs'''.split()),
 }
-SUMS = 'SHA256SUMS.alpha.11'
+SUMS = 'SHA256SUMS.alpha.12'
 LOCK = Path('crates/kernel/Cargo.lock')
 NOTICES = 'THIRD_PARTY_NOTICES.txt'
 NPM = 'npm.cmd' if os.name == 'nt' else 'npm'
@@ -248,6 +250,41 @@ def combine(source, dest):
     write(dest, 'candidate', builds)
 
 
+def mac_quickstart(directory, destination):
+    """Build the Mac ZIP from this revision and the verified release only."""
+    manifest = verify(directory, 'candidate')
+    templates = Path('scripts/macos')
+    guide = (templates / 'guide.txt').read_text(encoding='utf-8').format(
+        version=VERSION, run_id=manifest['run'])
+    members = {
+        '启动.command': ((templates / '启动.command').read_bytes(), 0o755),
+        'launcher.mjs': ((templates / 'launcher.mjs').read_bytes(), 0o644),
+        '使用说明.txt': (guide.encode(), 0o644),
+    }
+    for package in [CLI, SDK, SDK + '-darwin-arm64']:
+        # inspect_package has already checked the exact member allowlist and modes.
+        with tarfile.open(directory / filename(package), 'r:gz') as tar:
+            for entry in tar:
+                path = 'node_modules/' + package + '/' + entry.name[len('package/'):]
+                check(path not in members and entry.isreg(), f'Invalid member {path}')
+                members[path] = (tar.extractfile(entry).read(), entry.mode & 0o755)
+
+    stamp = time.gmtime(int(output('git', 'show', '-s', '--format=%ct', 'HEAD')))[:6]
+    with zipfile.ZipFile(destination, 'x') as archive:
+        for name, (data, mode) in sorted(members.items()):
+            info = zipfile.ZipInfo('ContextStudio/' + name, stamp)
+            info.create_system = 3
+            info.external_attr = (0o100000 | mode) << 16
+            archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=8)
+    with zipfile.ZipFile(destination) as archive:
+        check(len(archive.infolist()) == len(members), 'Unexpected Mac package contents')
+        for name, (data, mode) in members.items():
+            info = archive.getinfo('ContextStudio/' + name)
+            check(archive.read(info) == data and info.external_attr >> 16 == (0o100000 | mode),
+                  f'Incorrect file or permissions in Mac bundle: {name}')
+    print(f'Verified Apple silicon quick start ({len(members)} files)')
+
+
 def dry_run(directory):
     for name in names('candidate'):
         info = inspect_package(directory, name)
@@ -269,7 +306,9 @@ if __name__ == '__main__':
         combine(*map(Path, args))
     elif cmd == 'verify':
         verify(Path(args[0]), args[1] if len(args) > 1 else 'candidate')
+    elif cmd == 'mac':
+        mac_quickstart(*map(Path, args))
     elif cmd == 'dry-run':
         dry_run(Path(args[0]))
     else:
-        raise SystemExit('Expected matrix, build, stage, combine, verify or dry-run')
+        raise SystemExit('Expected matrix, build, stage, combine, verify, mac or dry-run')

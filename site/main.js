@@ -43,7 +43,10 @@ function showText(value,title,fallback=false){
   textArea.value=value;
   $('#help').textContent=fallback?'请长按文字或使用系统复制快捷键。':'';
   if(!viewer.open)viewer.showModal();
-  textArea.focus();textArea.select();
+  // Anchor the selection at its start so the opening line stays in view.
+  textArea.focus({preventScroll:true});
+  textArea.setSelectionRange(0, value.length, 'backward');
+  textArea.scrollTop=0;
 }
 async function copy(value,caption=false){
   let ok=false;

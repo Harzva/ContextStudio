@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "iteration": "contextstudio-0.2.0-alpha.12",
+  "scope": "官网的年报、图片、文案与短片提示词预览，含剪贴板不可用时的手动复制。",
+  "problem_evidence": [
+    "在 390 像素宽的浏览器中，原预览打开后文本框滚到 229 像素，第一行和仓库链接被遮住。"
+  ],
+  "components": [
+    {
+      "library": "Project",
+      "component": "原生 dialog 和只读 textarea",
+      "source": "site/main.js#showText",
+      "version": "0.2.0-alpha.12",
+      "mode": "adapted",
+      "mechanism": "向起点选中全文。打开时聚焦文本框并将内部滚动位置复位，浅色和深色模式都沿用网站的前景色。",
+      "implementation": [
+        "site/main.js",
+        "site/style.css",
+        "site/index.html"
+      ],
+      "reason": "保留现有键盘焦点、全文复制和手动复制功能。"
+    }
+  ],
+  "aesthetic_review": [
+    {
+      "dimension": "hierarchy",
+      "before": 1,
+      "after": 2,
+      "evidence": "打开后先看到年报需求和 GitHub 仓库，复制按钮仍可见。"
+    }
+  ],
+  "verification": [
+    {
+      "check": "Chrome 预览和复制",
+      "status": "PASS",
+      "evidence": "320×568、390×844、768×900、1440×900，含桌面深色模式，覆盖首次打开、重新打开、剪贴板拒绝、四类提示词和皮肤选择。"
+    },
+    {
+      "check": "macOS WebKit",
+      "status": "PASS",
+      "evidence": "320 和 390 像素宽下，滚动后重新打开时 scrollTop 为 0，选中范围覆盖完整的 261 个字符。"
+    },
+    {
+      "check": "UI-KB 首页和互动年报审计",
+      "status": "PASS",
+      "evidence": "四种宽度，均无失败或警告。"
+    }
+  ],
+  "limitations": [
+    "窄屏由浏览器视口模拟，未使用实体手机。剪贴板测试捕获写入内容，保留测试机器的剪贴板。"
+  ]
+}

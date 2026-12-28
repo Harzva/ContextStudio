@@ -252,6 +252,42 @@ test('README, prompt.txt and executable website default prompt stay identical',a
   }
 });
 
+test('preview and manual copy select every line from the top, even after scrolling',async()=>{
+  const js=await fs.readFile(path.join(root,'site/main.js'),'utf8');
+  const prompt=(await fs.readFile(path.join(root,'site/prompt.txt'),'utf8')).trim();
+  const nodes={'#viewerTitle':{},'#original':{},'#download':{},'#copyText':{},'#help':{}};
+  const viewer={open:false,showModal(){this.open=true;}};
+  const textArea={
+    focus(){assert.ok(viewer.open);},
+    setSelectionRange(start,end,direction){
+      this.selected=this.value.slice(start,end);
+      this.direction=direction;
+    },
+  };
+  const env={viewer,textArea,$:selector=>nodes[selector]};
+  vm.runInNewContext(js.slice(js.indexOf('function showText('),js.indexOf('async function copy(')),env);
+  for (const fallback of [false,true,false]) {
+    textArea.scrollTop=229;
+    textArea.selected='';
+    env.showText(prompt,'生成提示词',fallback);
+    assert.equal(textArea.scrollTop,0);
+    assert.equal(textArea.selected,prompt);
+    assert.equal(textArea.direction,'backward');
+    assert.equal(Boolean(nodes['#help'].textContent),fallback);
+    assert.equal(nodes['#copyText'].hidden,false);
+  }
+});
+
+test('Mac quick start separates a one-time yearbook from persistent search',async()=>{
+  const guide=await fs.readFile(path.join(root,'scripts/macos/guide.txt'),'utf8');
+  const [steps,index]=guide.split('本次统计和长期搜索有什么区别？');
+  assert.ok(steps.includes('扫描本机并生成年报') && steps.includes('无需开启长期原话索引'));
+  assert.match(steps,/「加入编程语言榜」会默认勾选/);
+  assert.ok(steps.includes('年度精选') && steps.includes('取消勾选'));
+  assert.doesNotMatch(steps,/「数据源」|开启用户原话索引|重新扫描/);
+  assert.ok(index.includes('持久搜索索引') && index.includes('允许本地索引用户原话'));
+});
+
 // A raw-block Zstandard frame avoids requiring a compressor on any platform.
 function zstd(text) {
   const body=Buffer.from(text), header=Buffer.alloc(12);

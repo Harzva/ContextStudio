@@ -1,4 +1,4 @@
-// Usage: node scripts/verify-migration.mjs CANDIDATE_DIR PREVIOUS_DIR [alpha.10|alpha.9|alpha.8|alpha.7|alpha.6|alpha.5|alpha.4|alpha.2]
+// Usage: node scripts/verify-migration.mjs CANDIDATE_DIR PREVIOUS_DIR [alpha.11|alpha.10|alpha.9|alpha.8|alpha.7|alpha.6|alpha.5|alpha.4|alpha.2]
 // Exercise installed packages, never a user's state. Only synthetic, private data
 // created here is copied, upgraded, restored and removed.
 import assert from 'node:assert/strict';
@@ -10,9 +10,9 @@ import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {npm} from '../crates/kernel/scripts/npm.mjs';
 
-const [candidate, previous, from = 'alpha.10'] = process.argv.slice(2);
-if (!candidate || !previous || !['alpha.10', 'alpha.9', 'alpha.8', 'alpha.7', 'alpha.6', 'alpha.5', 'alpha.4', 'alpha.2'].includes(from) || process.argv.length > 5) {
-  throw Error('Usage: node scripts/verify-migration.mjs CANDIDATE_DIR PREVIOUS_DIR [alpha.10|alpha.9|alpha.8|alpha.7|alpha.6|alpha.5|alpha.4|alpha.2]');
+const [candidate, previous, from = 'alpha.11'] = process.argv.slice(2);
+if (!candidate || !previous || !['alpha.11', 'alpha.10', 'alpha.9', 'alpha.8', 'alpha.7', 'alpha.6', 'alpha.5', 'alpha.4', 'alpha.2'].includes(from) || process.argv.length > 5) {
+  throw Error('Usage: node scripts/verify-migration.mjs CANDIDATE_DIR PREVIOUS_DIR [alpha.11|alpha.10|alpha.9|alpha.8|alpha.7|alpha.6|alpha.5|alpha.4|alpha.2]');
 }
 const legacy = from === 'alpha.2';
 const platform = process.platform + '-' + process.arch;
@@ -104,8 +104,8 @@ function checkDatabase(migrated) {
 }
 
 try {
-  const old = install(previous, from, ['alpha.5','alpha.6','alpha.7','alpha.8','alpha.9','alpha.10'].includes(from) ? '0.1.1' : '0.1.0');
-  const next = install(candidate, 'alpha.11', '0.1.1');
+  const old = install(previous, from, ['alpha.5','alpha.6','alpha.7','alpha.8','alpha.9','alpha.10','alpha.11'].includes(from) ? '0.1.1' : '0.1.0');
+  const next = install(candidate, 'alpha.12', '0.1.1');
   const logs = directory('logs');
   const metadata = directory('metadata');
   const row = (id, second, content) => JSON.stringify({
@@ -217,7 +217,7 @@ try {
 
   console.log(JSON.stringify({
     at: new Date().toISOString(), platform, node: process.version, synthetic: true,
-    from, to: 'alpha.11', previous: old.hashes, candidate: next.hashes, backupFiles: Object.keys(before).length,
+    from, to: 'alpha.12', previous: old.hashes, candidate: next.hashes, backupFiles: Object.keys(before).length,
     migration: first.projection.mode, sessions: first.sessions, inputs: first.inputs,
     metadataRestricted: true, memoryRetained: true, externalScopeRetained: true,
     warmChangedSessions: warm.projection.changedSessions, warmBytesRead: 0, reviews,

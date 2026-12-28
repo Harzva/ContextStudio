@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.12
+
+- Open long prompts at the first line on mobile, including when clipboard access fails. Keep the full text selected for manual copying.
+- Correct the Mac instructions for both reports and movies. One-time yearbooks can include the phrase chart without granting persistent indexing. Keep the launcher and guide in the repository and check the assembled Mac ZIP in CI.
+- Keep the 14 readers, reporting rules, public example, SDK and native kernel unchanged.
+
 ## 0.2.0-alpha.11
 
 - Generate a yearbook directly from up to 14 local tool profiles. The GitHub command, installed CLI and workbench share the same readers. An older Context Wrapped export remains optional.

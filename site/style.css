@@ -143,6 +143,7 @@ dialog::backdrop{background:#1212128a}
 .dialoghead{gap:12px;margin-bottom:18px}
 .dialoghead h2{font-size:23px}
 dialog textarea{border:0;background:var(--fog);resize:vertical;width:100%;min-height:218px;max-height:48dvh;line-height:1.74;font-size:16px;padding:15px}
+dialog textarea::selection{background:var(--line);color:var(--ink)}
 dialog .actions{margin-top:20px}
 #original{max-height:65dvh;margin-inline:auto;object-fit:contain}
 .notice{position:fixed;inset:auto auto max(20px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);max-width:calc(100vw - 28px);background:var(--ink);color:var(--paper);font-size:15px;font-weight:600;border-radius:8px;padding:13px 18px;text-align:center;pointer-events:none;width:max-content;z-index:6}

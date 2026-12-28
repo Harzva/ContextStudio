@@ -148,7 +148,7 @@ $evidence = [ordered]@{
 }
 try {
     $phase = 'offline install'
-    $packs = foreach ($filename in 'contextstudio-0.2.0-alpha.11.tgz', 'contextstudio-kernel-0.1.1.tgz', 'contextstudio-kernel-win32-x64-0.1.1.tgz') {
+    $packs = foreach ($filename in 'contextstudio-0.2.0-alpha.12.tgz', 'contextstudio-kernel-0.1.1.tgz', 'contextstudio-kernel-win32-x64-0.1.1.tgz') {
         $file = (Resolve-Path -LiteralPath (Join-Path $ReleaseDir $filename)).Path
         $evidence.packages[$filename] = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
         $file

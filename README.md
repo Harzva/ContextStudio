@@ -130,7 +130,7 @@ https://harzva.github.io/ContextStudio/
 
 **A local-first AI context workspace.** Recover, search and reuse AI session context without uploading raw logs.
 
-ContextStudio 0.2.0-alpha.11 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.11) includes the workbench.
+ContextStudio 0.2.0-alpha.12 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.12) includes the workbench.
 
 ## Features
 
@@ -151,7 +151,7 @@ ContextStudio 0.2.0-alpha.11 is a portable CLI and loopback web workbench built 
 
 Requires Node.js 22.13+. [Back up existing state before upgrading](docs/RELEASE.md#upgrade-and-rollback). Install the CLI, SDK and matching native tarball together from a verified release directory. This example uses Apple Silicon.
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.11.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.12.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
     npx --offline --no-install contextstudio --help
     npx --offline --no-install contextstudio serve
 
@@ -167,7 +167,7 @@ ContextStudio 是本地优先的 AI 上下文工作区，将授权会话组织�
 
 ### 生成自己的年度视频
 
-打开「统计与工程」，点「扫描本机并生成年报」汇总 14 种来源，再选择年份，点「一键生成视频」。这次汇总无需先建持久索引；长期搜索和原话索引仍需另行授权。默认的年度精选会把智能体搭档、代表工程、活跃时段和会响的日历剪成带配乐的竖屏短片。可以不选图片和场景。
+打开「统计与工程」，点「扫描本机并生成年报」汇总 14 种来源，再选择年份，点「一键生成视频」。本次汇总无需开启长期原话索引。扫描后如有可统计的输入，会默认勾选「加入编程语言榜」。取消勾选即可在年报和年度精选短片中隐藏双榜。默认的年度精选会把智能体搭档、代表工程、活跃时段和会响的日历剪成带配乐的竖屏短片。可以不选图片和场景。
 
 打开「自定义短片」可切换完整或精简版。选择「自选」才会展开场景列表。可选 1–6 张作品图、改标题和顺序，也可单独允许短语榜或主题分析。如需替换或隐藏某个图标，展开「排行图标」。自选图片优先，可在本机记住。工作台预先显示最多六个工程短名。关闭「显示工程短名」后只显示工程分布，生成的 HTML 和视频都不含工程名。互动 HTML 也能离线调整剪辑。详见[生成指南](packages/cli/README.md#一键生成年度短片)。
 
