@@ -30,22 +30,24 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
 ## 做一份自己的
 
-**默认先找成品，再补缺项。** 只做过视频也能接着做。普通提示词只生成本地文件，不会自动建仓或公开。想要链接，直接用[个人建站提示词](#发布到我的-github-pages)。多台电脑用[多机提示词](#多台电脑怎么合并)。
+**只复制一次。** 把下面这段发给能访问本机文件的 **Codex 或 Claude Code**。已有的年报或视频会接着用，缺什么补什么。看完成品，助手才会问你要不要发布到自己的 GitHub Pages。回答「不发布」就留在本机。
 
-复制下面的提示词，发给有本机文件访问能力的 **Codex 或 Claude Code**，请它代你执行。它们是执行提示词的助手，不代表采集来源只有两种。也可以先[挑一款皮肤](#六款年报预览)。
+[选皮肤和配乐](https://harzva.github.io/ContextStudio/templates.html#all) · [多台电脑一起算](#多台电脑怎么合并) · [发布范围](#发布到我的-github-pages)
 
 ```text
-用我的真实记录做一份 2026 AI 年报。已有成品就接着做，只补缺的部分。
-从 https://github.com/Harzva/ContextStudio 获取主分支，在仓库根目录用 Node.js 22.13+ 运行
+用我的真实记录做一份 2026 AI 年报。已有的接着做，只补缺项，保留原件。
+使用 ContextStudio 主分支 https://github.com/Harzva/ContextStudio
+在仓库根目录用 Node.js 22.13+ 先运行
 node scripts/resume.mjs --year 2026
-也检查我刚才提到的成品目录。有多份时先核对年份和归属，保留原件。
-已导出的视频不要重做。只有 motion.html 时，先从它导出。只差网页时用 --format report。
-如果已有同步好的多机目录，按 docs/MULTI-DEVICE.md 直接汇总，不重扫。
-确实缺少统计时，才自动检测本机智能体记录，无需手工导入。完整生成命令为
-node scripts/recap.mjs --local --year 2026 --theme toybox
+如果我指定了成品目录，用 --dir 查那里。核对年份和归属。已有视频直接用，只有可信的 motion.html 就从它导出。
 导出互动年报、四张分享图、三份配文和带配乐与日历音效的竖屏视频。
-没有数据就说明原因，绝不虚构或套用示例。原话只在本机统计。
-不要上传日志或代发，检查成品后告诉我保存位置。
+已有多机包按 docs/MULTI-DEVICE.md 汇总。只补缺项时，在下面命令后加 --format report、images、copy 或 motion。全新生成时直接运行
+node scripts/recap.mjs --local --year 2026 --theme toybox
+没有数据就说明原因，不虚构，不套用示例。原话只在本机统计，不上传日志、密钥或私人设备包。
+先给我看成品和保存位置。没有可分享的网页或视频就到此为止。
+默认只公开脱敏网页，可选附上原片。只有视频就说明原片会公开，提供播放页。列出拟公开内容，只问一次「要把这份年报部署到你自己的 GitHub Pages 吗？」
+等我明确同意，再检查 GitHub 登录和仓库。拒绝或未回复就留在本机，不建仓、不上传。
+同意后才按 docs/PAGES.md 用 scripts/pages.mjs 打包。沿用我的年报仓库和网址，没有才用自己的 ContextStudio Fork 和 gh-pages 分支。只发布我同意的文件，验证后给我仓库和网页链接。
 ```
 
 默认无需导入，年报会自动检测本机 14 种来源：Codex（含归档）、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE、Antigravity CLI、OpenCode、ZCode、Hermes 和 Bot Studio。可先用 `node scripts/recap.mjs --list-sources` 只看记录位置是否存在，再用 `--sources codex,kimi,opencode` 筛选。`--metadata` 仅处理 Codex 和 Claude Code 元数据；显式 `--source "记录目录"` 只读指定的这两类会话目录，替代自动检测。没有数据绝不虚构。
@@ -68,20 +70,7 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 
 ### 多台电脑怎么合并
 
-第一台建好私人文件夹，其他电脑先同步这份文件夹，再粘贴同一条提示词。**加入设备时自动去重，汇总后每台都有自己的网页。** 只用一台时不用开多机模式。
-
-```text
-把我自己的几台电脑合成一份 2026 AI 年报。已有成品和私人目录请接着用。
-从 https://github.com/Harzva/ContextStudio 取最新 main，在根目录用 Node.js 22.13+，先运行 node scripts/resume.mjs --year 2026。
-按 docs/MULTI-DEVICE.md 操作。优先使用我指定的私人父目录，未指定时用我主目录下的 ContextStudio-sync。把占位符换成实际路径。
-如果只需合并已同步的设备包，运行下面这条，别再读取本机对话。
-node scripts/recap.mjs --devices "<私人父目录>" --year 2026 --theme toybox
-如果要加入或更新当前电脑，运行下面这条，会同时生成汇总。设备名默认自动取，也可加 --device "昵称"。
-node scripts/recap.mjs --local --devices "<私人父目录>" --year 2026 --theme toybox
-第一台会创建 ContextStudio-private-2026。后续电脑先接收同一个文件夹，再运行。不要在每台独立建组。
-核对设备清单、去重前后条数和活跃天数，打开 site/index.html 和每台独立网页，告诉我保存位置。
-保留已有视频。不要相加旧网页的数字，不上传私人目录、密钥、原话或日志，不代发。
-```
+在[官网的多机入口](https://harzva.github.io/ContextStudio/#devices)复制带多机参数的年报提示词。第一台建好私人文件夹，其他电脑先同步这份文件夹，再粘贴同一条。**每次加入时自动去重。** 汇总和每台电脑各有一份网页，可以共用一个站点。准备好要公开的设备后再选发布。
 
 | 需要做什么 | 在仓库根目录运行 |
 | --- | --- |
@@ -100,19 +89,13 @@ harzva 的 2,917 场对话中，有 1,090 场留下用量记录。这些记录�
 
 ## 发布到我的 GitHub Pages
 
-**有视频、没建仓库，也能直接从这里开始。** [在官网选择仓库和公开内容](https://harzva.github.io/ContextStudio/#pages)，或复制下面这段话。已有年报站点就原地更新。首次建站可 Fork 项目，也可用独立的 `ai-2026` 仓库。
+年报做完后，助手会列出拟公开的内容并问 **「要把这份年报部署到你自己的 GitHub Pages 吗？」** 直接在原对话里回答。已经有成品，也用[上面这一条](#做一份自己的)。
 
-```text
-帮我把自己的 2026 AI 年报接着做到 GitHub Pages。先查已有成品和本人的年报仓库，不要推倒重做。
-从 https://github.com/Harzva/ContextStudio 获取最新 main，按 docs/PAGES.md 操作。用 Node.js 22.13+ 在根目录先运行 node scripts/resume.mjs --year 2026，也核对我提供的目录。
-已有 report.html 就直接换署名和皮肤。已有多机包就用 --devices 导出。不需要为建仓库重扫对话。
-已有视频请保留。只有视频也可以先在本机做播放页。只有 motion.html 就先从它导出。不要从视频猜统计。
-只在没有可用成品、需要年报时用 --local --format report 补做网页。不要用仓库样例。
-核对当前 GitHub 登录，用我指定的昵称或我的登录名。先预览并列出要公开的文件，视频只在我选定后公开。
-已有自己的年报站点，沿用原仓库、发布分支和地址。没有才 Fork 默认分支到本人账号，已有同源 Fork 就复用。首次从独立 gh-pages 分支根目录发布。
-多台电脑共用一个仓库。只提交本次公开目录里的文件。不要强推，不改上游，不上传日志、私有设备包、密钥、原始年报或工作目录。
-等 Pages 构建成功，实测首页、各设备链接和选定的成片，再告诉我仓库及公开地址。
-```
+- **不发布**。成品留在本机，不用登录 GitHub。
+- **只发网页**。分享脱敏年报，不附视频。已有年报站点沿用原网址。
+- **网页和视频一起发**。已导出的视频会原样公开，请先看一遍。如果只有视频，也可以只做播放页。
+
+第一次建站默认用自己的 Fork，也能选独立的 `ai-2026` 仓库。[发布偏好](https://harzva.github.io/ContextStudio/#pages)可以提前设置，选完仍要等你回答才发布。
 
 `node scripts/resume.mjs --year 2026` 只盘点下载目录的年报成品。保存在其他位置时加 `--dir "成品目录"`。
 
@@ -123,7 +106,7 @@ harzva 的 2,917 场对话中，有 1,090 场留下用量记录。这些记录�
 | 网页和视频 | 在网页命令后加 `--video "annual.mp4"` |
 | 多台电脑 | 用上面的 `--devices` 导出，汇总和各设备共用一个站点 |
 
-`pages.mjs` 只在本机打包。个人助手按建站提示词创建或更新自己的站点。网页默认不公开 Token、字数和短语统计，需要时各自加 `--include-usage`、`--include-trends`。选中的视频会原样复制，请先检查画面、声音和元数据。[发布、更新与撤回指南](docs/PAGES.md)
+`pages.mjs` 只在本机打包。你同意后，助手才会创建或更新个人站点。网页默认不公开 Token、字数和短语统计，需要时各自加 `--include-usage`、`--include-trends`。选中的视频会原样复制，请先检查画面、声音和元数据。[发布、更新与撤回指南](docs/PAGES.md)
 
 ## 把年报或模板放上来
 

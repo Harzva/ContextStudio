@@ -238,10 +238,11 @@ test('adapter-only CLI creates multi-tool copy from isolated home without a kern
 
 test('README, prompt.txt and executable website default prompt stay identical',async()=>{
   const read=p=>fs.readFile(path.join(root,p),'utf8');
-  const [readme,promptFile,js]=await Promise.all(['README.md','site/prompt.txt','site/main.js'].map(read));
+  const [readme,promptFile,js,shared]=await Promise.all(['README.md','site/prompt.txt','site/main.js','site/pages-prompt.js'].map(read));
   const first=readme.match(/```text\n([\s\S]*?)\n```/)[1];
   const code=js.slice(js.indexOf('function promptFor('),js.indexOf('function showText('));
-  const sandbox={picked:['toybox'],song:{value:'starlight'},songIds:['starlight','night','stroll','none']};
+  const sandbox={picked:['toybox'],song:{value:'starlight'},preferences:{read:()=>({})}};
+  vm.runInNewContext(shared,sandbox);
   vm.runInNewContext(code+'\nresult=promptFor("all");',sandbox);
   assert.equal(sandbox.result,first);
   assert.equal(promptFile,first+'\n');

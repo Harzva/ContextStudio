@@ -6,17 +6,21 @@ import { homedir } from 'node:os';
 import { basename, join, parse, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { shareCards } from './recap/cards.mjs';
 import { projectEntry } from './recap/gallery.mjs';
 
 const help = [
   'node scripts/resume.mjs --year 2026 [--dir "成品目录或输出父目录"]',
   '默认只查下载目录内同年的 ContextStudio-年份-* 文件夹。',
+  '同时列出标准分享图和配文候选，只核对文件名与大小，不读取图文内容。',
   '--dir 只查指定目录本身和它下一层的同年标准目录，另可识别改名的 MP4、WebM、MOV、M4V。',
   '只读盘点，不读取会话、不打开网页、不修改文件、不访问 GitHub。',
   '结果仅供本人核对，不能证明文件归属、视频内容或已有的发布状态。',
 ].join('\n');
 
 const MiB = 1024 * 1024;
+const cardFiles = Object.values(shareCards).flatMap(({ slug }) => [slug + '.png', slug + '.svg']);
+const knownFiles = new Set(['report.html', 'motion.html', 'site', 'index.html', 'captions.txt', ...cardFiles]);
 const example = fileURLToPath(new URL('../site', import.meta.url));
 let bytesLeft = 128 * MiB, entriesLeft = 20000, videosLeft = 64;
 let incomplete = false;
@@ -162,7 +166,7 @@ async function list(folder, year, { children = false, explicit = false } = {}) {
       else if (entry.isDirectory()) dirs.push(name);
     }
     if (children && !explicit) continue;
-    if (['report.html', 'motion.html', 'site', 'index.html'].includes(name)) names.add(name);
+    if (knownFiles.has(name)) names.add(name);
     if (/\.(mp4|webm|mov|m4v)$/i.test(name)) videos.push(name);
   }
   // A parent such as Downloads can contain unrelated movies. Only inspect
@@ -203,6 +207,19 @@ async function inspect(folder, { names, videos }, year, label) {
       if (file === 'report.html') report = data;
       else motion = data;
     } catch { lines.push(file + ' 无法核对，可能格式不完整、文件超限或不是普通文件。'); }
+  }
+  // The first run may have produced only captions or images. Report metadata
+  // for exact export names without reading the text or parsing untrusted SVG.
+  const assets = [];
+  for (const name of ['captions.txt', ...cardFiles]) {
+    if (!names.has(name)) continue;
+    try {
+      await regular(join(folder, name), name === 'captions.txt' ? MiB : 32 * MiB);
+      assets.push(name);
+    } catch { skip(); }
+  }
+  if (assets.length) {
+    lines.push('图文候选 ' + assets.join('、') + '。只核对了文件名与大小，内容和年份待核对。');
   }
   const formats = new Map();
   let rejected = 0, count = 0;
@@ -267,15 +284,15 @@ async function main() {
     }
   }
   if (incomplete) console.log('部分内容不可访问、为链接或超过检查上限，盘点不完整。请用 --dir 缩小范围。');
-  if (!candidates) console.log('本次检查范围内未发现年报、短片页面、视频或多机站点。若已另存，请用 --dir 指定原成品目录。');
+  if (!candidates) console.log('本次检查范围内未发现年报、短片页面、视频、多机站点、分享图或配文。若已另存，请用 --dir 指定原成品目录。');
   if (candidates > 1) console.log('有多个候选目录，未自动选择或拼接。请用 --dir 指定要接续的一份。');
   if (sites) console.log('请核对多机站点各设备的归属和可公开页面，勿上传整个成品目录。');
-  console.log('文件名、署名和统计都不能证明归属。尚未建仓库也无需因此重扫，发布及视频分享须另行确认。');
+  console.log('文件名、署名和统计都不能证明归属。不用为建仓库重扫。先给本人看成品和拟公开范围，得到明确同意后再发布。');
   if (candidates && !reports && !sites) console.log('未找到单份年报候选。若已另存，请用 --dir 指定原成品目录。视频无法还原年报的逐日统计。');
   if (reports) console.log('请本人核对年报来源、年份和条数。');
   if (shareableVideos) console.log('请本人先看完选定的 MP4 或 WebM，核对成片年份、画面和声音是否适合公开。');
   if (reports || shareableVideos || !sites) {
-    console.log('以下命令仅供确认后在本机生成 GitHub Pages 文件。请替换路径和公开昵称。');
+    console.log('以下命令仅供在本机生成 GitHub Pages 文件，不会上传。请替换路径和公开昵称。');
     if (reports) console.log('  node scripts/pages.mjs --report "成品目录/report.html" --alias "公开昵称"');
     if (reports && shareableVideos) console.log('  若年报与成片属于同一份记录，可在 --report 命令末尾加 --video "视频文件"。');
     if (shareableVideos) console.log('  node scripts/pages.mjs --video "视频文件" --year ' + year + ' --alias "公开昵称"');

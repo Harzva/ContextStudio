@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "iteration": "one-annual-prompt",
+  "scope": "从本机续做年报到按需发布个人网页。",
+  "problem_evidence": [
+    "已经有视频的读者要切换到另一段建站提示词，还要交代哪些步骤做过了。",
+    "模板选择和发布偏好相邻时，两个复制按钮看起来像两步操作。"
+  ],
+  "components": [
+    {
+      "library": "Project",
+      "component": "年报提示词和可选发布范围",
+      "source": "site/pages-prompt.js",
+      "version": null,
+      "mode": "adapted",
+      "mechanism": "主页和模板页使用同一个生成函数。发布偏好折叠，模板页只在展开后提供按偏好复制的入口。",
+      "implementation": [
+        "site/pages-prompt.js",
+        "site/pages-prompt.css",
+        "site/main.js",
+        "site/templates.js"
+      ],
+      "reason": "同一份成品可以保存在本机，或在预览后选择公开。"
+    },
+    {
+      "library": "Other",
+      "component": "HTML details / summary",
+      "source": "packages/cli/lib/annual-prompt.mjs",
+      "version": null,
+      "mode": "adapted",
+      "mechanism": "年报中保留复制按钮，按需展开完整提示词。切换皮肤时同步替换命令中的皮肤名。",
+      "implementation": [
+        "packages/cli/lib/annual-prompt.mjs",
+        "packages/cli/lib/wrapped-bridge.mjs"
+      ],
+      "reason": "长提示词在手机上默认收起，键盘可直接展开，离线也能复制。"
+    }
+  ],
+  "aesthetic_review": [
+    {
+      "dimension": "hierarchy",
+      "before": null,
+      "after": null,
+      "evidence": "把设置放在折叠项中，首屏直接复制即可。多项选择只显示数量，320 像素宽度下标题和摘要均可单行显示。"
+    }
+  ],
+  "verification": [
+    {
+      "check": "Chrome 与 WebKit",
+      "status": "PASS",
+      "evidence": "Chrome 覆盖四种宽度和桌面深色偏好，检查预览、复制及键盘展开。首页与模板页各验证 384 种选项组合。WebKit 检查 320 和 390 像素下的提示词。"
+    },
+    {
+      "check": "UI-KB",
+      "status": "PASS",
+      "evidence": "首页发布区、多机区、模板页和互动年报各测 320、390、768、1440 像素，未发现阻断项。"
+    }
+  ],
+  "limitations": [
+    "窄屏检查使用模拟视口，复制测试拦截剪贴板内容。沿用原有控件边界，首页和模板页有样式建议。",
+    "测试使用本机隔离仓库，个人站点的实际发布取决于用户选择和账号权限。"
+  ]
+}

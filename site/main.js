@@ -114,7 +114,6 @@ function galleryPrompt(theme){
   ].join('\n');
 }
 function promptFor(kind,theme=picked[0]){
-  if(kind==='devices')return ContextStudioPages.multi(theme);
   if(kind==='gallery')return galleryPrompt(theme);
   if(kind==='template')return [
     "帮我向 https://github.com/Harzva/ContextStudio 提交一款年报模板。",
@@ -124,27 +123,7 @@ function promptFor(kind,theme=picked[0]){
     "只准备 templates/proposals/paper-calendar/ 下的 README.md 和原创静态预览，链接用相对路径。",
     "先展示文件清单和预览。确认投稿后，从我的 fork 向上游 main 提 PR，把链接给我。"
   ].join('\n');
-  const task={
-    all:'导出互动年报、四张分享图、三份配文和带配乐与日历音效的竖屏视频。',
-    images:'导出海报、方图、横版封面和热力年历的 PNG 与 SVG，供我剪视频。',
-    copy:'交付朋友圈、短视频和私聊三种配文，用我自己的数据，不照搬示例数字。',
-    motion:'用仓库的 Vibe Motion 组件生成有声竖屏 MP4 和可重剪的 motion.html。保留智能体、工程、会响的日历和有数据的口头禅榜。'
-  }[kind];
-  const music=(kind==='all'||kind==='motion')&&songIds.includes(song.value)?song.value:'starlight';
-  const flag=(kind==='all'?'':' --format '+kind)+(music==='starlight'?'':' --music '+music);
-  return [
-    "用我的真实记录做一份 2026 AI 年报。已有成品就接着做，只补缺的部分。",
-    "从 https://github.com/Harzva/ContextStudio 获取主分支，在仓库根目录用 Node.js 22.13+ 运行",
-    "node scripts/resume.mjs --year 2026",
-    "也检查我刚才提到的成品目录。有多份时先核对年份和归属，保留原件。",
-    "已导出的视频不要重做。只有 motion.html 时，先从它导出。只差网页时用 --format report。",
-    "如果已有同步好的多机目录，按 docs/MULTI-DEVICE.md 直接汇总，不重扫。",
-    "确实缺少统计时，才自动检测本机智能体记录，无需手工导入。完整生成命令为",
-    'node scripts/recap.mjs --local --year 2026 --theme '+theme+flag,
-    music==='none'?task.replace('带配乐与日历音效','带日历音效、不加配乐').replace('有声竖屏 MP4','只留音效、不加配乐的竖屏 MP4'):task,
-    "没有数据就说明原因，绝不虚构或套用示例。原话只在本机统计。",
-    "不要上传日志或代发，检查成品后告诉我保存位置。"
-  ].join('\n');
+  return ContextStudioPrompt.message({kind,theme,music:song.value,...preferences.read()});
 }
 function showText(value,title,fallback=false){
   $('#viewerTitle').textContent=title;
@@ -170,7 +149,7 @@ async function copy(value,caption=false){
   }
 }
 $$('[data-prompt]').forEach(btn=>btn.onclick=()=>copy(promptFor(btn.dataset.prompt)));
-$$('[data-view]').forEach(btn=>btn.onclick=()=>showText(promptFor(btn.dataset.view),({devices:'多机年报提示词',gallery:'年报投稿提示词',template:'模板投稿提示词'})[btn.dataset.view]||'生成提示词'));
+$$('[data-view]').forEach(btn=>btn.onclick=()=>showText(promptFor(btn.dataset.view),({devices:'多机年报提示词',gallery:'年报投稿提示词',template:'模板投稿提示词'})[btn.dataset.view]||'年报提示词'));
 $$('[data-caption]').forEach(btn=>btn.onclick=()=>copy(btn.previousElementSibling.innerText,true));
 $('#close').onclick=()=>viewer.close();
 $('#copyText').onclick=()=>copy(textArea.value,$('#viewerTitle').innerText==='复制文案');
@@ -459,7 +438,7 @@ function updateStudioLinks(){
   for(const a of $$('[data-usage]'))a.href='report.html?theme='+picked[0]+'#usage';
 }
 updateStudioLinks();
-ContextStudioPages.picker($('#homePages'),()=>picked[0],text=>copy(text),showText);
+const preferences=ContextStudioPrompt.picker($('#homePages'),()=>promptFor('all'),text=>copy(text),showText);
 const cinema=$('#cinema'), film=$('#cinema video');
 for(const a of $$('[data-film]'))a.addEventListener('click',e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!cinema.showModal)return;

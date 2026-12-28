@@ -6,6 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { reportYear } from './annual-report.mjs';
+import { withAnnualPrompt } from './annual-prompt.mjs';
 import { studioPages } from './annual-reader.mjs';
 import { checkedTrend, safeRanking } from './command-ranking.mjs';
 import { randomBytes } from 'node:crypto';
@@ -662,8 +663,6 @@ function studioReader(html, report, publicCase) {
   const repo='https://github.com/Harzva/ContextStudio';
   const gallery='https://harzva.github.io/ContextStudio/';
   const year=reportYear(report.year);
-  const start='自动汇总本机各智能体的真实输入，无需手动导入，生成 '+year+' 年度报告。下载 '+repo+' 主分支，在根目录用 Node.js 22.13+ 先运行 node scripts/resume.mjs --year '+year+'，优先复用已核对的网页和视频。已有私人多机目录按 docs/MULTI-DEVICE.md 汇总。缺少统计时才运行\n';
-  const end='\n只在本机统计我的原话，不上传会话。交付互动年报、四张分享图、文案和带声音的竖屏视频，检查后告诉我保存位置。';
   if (!report.daily.some(cleanInt)) {
     const detail = [
       report.sessions && cleanInt(report.sessions).toLocaleString('zh-CN')+' 场对话',
@@ -682,10 +681,6 @@ function studioReader(html, report, publicCase) {
       '<div class="hero-tools" aria-label="本机采集"><span>支持 14 种智能体</span><span>自动识别本机记录</span></div>')
     .replace(' · Context Wrapped">',' · ContextStudio">')
     .replace(' · Context Wrapped</title>',' · ContextStudio</title>')
-    .replace(/<p>复制下面这段话，发给有本地文件权限的智能体。[^<]*<\/p>/,
-      '<p>把下面的话交给本机的 Codex 或 Claude Code。切换皮肤，命令会一起更新。</p>')
-    .replace(/<blockquote id="agent-request">[\s\S]*?<\/blockquote>/,
-      '<blockquote id="agent-request">'+start+'node scripts/recap.mjs --local --year '+year+' --theme '+report.theme+end+'</blockquote>')
     .replace(/request\.textContent=request\.dataset\.original\+[^;]+;/,
       "request.textContent=request.dataset.original.replace(/--theme [a-z]+/, '--theme '+theme.id);")
     .replaceAll('https://github.com/Harzva/context-wrapped/releases/latest/download/context-wrapped.html',repo+'/releases/tag/v'+cliPackage.version)
@@ -700,5 +695,5 @@ function studioReader(html, report, publicCase) {
     .replace(/<a [^<>]*>GitHub 源码 ↗<\/a>/,'')
     .replace('查看本机命令','查看生成指南')
     .replace('下载离线工具','下载离线包');
-  return html.replace(/[ \t]+$/gm,'');
+  return withAnnualPrompt(html,year,report.theme).replace(/[ \t]+$/gm,'');
 }

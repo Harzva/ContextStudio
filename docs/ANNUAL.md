@@ -1,6 +1,6 @@
 # 用自己的记录做 AI 年报
 
-**已经有成品？** 先运行 `node scripts/resume.mjs --year 2026`。已有网页或成片可[接着做个人站](PAGES.md)，不用为关联仓库重扫对话。多台电脑请看[多机采集、同步和汇总](MULTI-DEVICE.md)。普通的 `--local` 只读本机，不会扫描其他电脑，也不会自动推送。
+**用一条提示词从生成做到分享。** 助手在本机检查成品和保存位置，再问一次要不要公开。拒绝或没有答复就停在本机。直接在终端操作时，先运行 `node scripts/resume.mjs --year 2026`。已有网页或成片可[接着做个人站](PAGES.md)，不用为关联仓库重扫对话。多台电脑请看[多机采集、同步和汇总](MULTI-DEVICE.md)。普通的 `--local` 只读本机，不会扫描其他电脑，也不会自动推送。
 
 [看 harzva 的有声短片](https://harzva.github.io/ContextStudio/#video) · [换皮肤](https://harzva.github.io/ContextStudio/#skins) · [复制提示词](../README.md#做一份自己的)
 
@@ -80,7 +80,7 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 
 ## 托管作品或投稿模板
 
-[发布到自己的 GitHub Pages](PAGES.md)可以复用 `report.html`。选 Fork 或独立作品仓库，只发布新生成的三个站点文件。另见[模板广场](https://harzva.github.io/ContextStudio/templates.html)与[模板规划](TEMPLATES.md)。
+[发布到自己的 GitHub Pages](PAGES.md)可以复用 `report.html`。默认只发脱敏网页。选了原片才会连同视频一起公开。另见[模板广场](https://harzva.github.io/ContextStudio/templates.html)与[模板规划](TEMPLATES.md)。
 
 [年报投稿说明](../gallery/README.md)提供现有年报、重新采集、纯视频和两者一起四种入口。在根目录运行 `node scripts/recap.mjs --local --year 2026 --theme toybox --format report --gallery "River Song"`，替换公开英文署名。先看 `preview.html`。`report.html` 用于自己留存，投稿只需另一个 JSON。对于新皮肤、视频分镜或图片版式，请按[模板规范](../templates/README.md)附上说明和示例。
 
@@ -136,3 +136,7 @@ node scripts/recap.mjs --local --year 2026 --theme toybox --no-auto-icons
 主分支的 [年报入口](../scripts/recap.mjs) 用当前源码制作短片。读取 Codex 或 Claude Code 记录时，程序从仓库随附的 [v0.2.0-alpha.9 官方离线包](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.9) 中加载内核。该文件用作 SDK 和原生内核 0.1.1 的固定来源，未运行其中的旧版工作台。文件 SHA-256 为 `6a41ee74c963932e670a98b5a61f51e49e8e18f421f6d2e5580cb1dacec87ce6`。[加载器](../scripts/recap/kernel.mjs) 先验证完整文件，再解出 SDK 和当前平台的内核。不执行安装脚本。可用 `--offline "离线包.zip"` 指定这份校验值相同的原始文件，同时关闭自动图标。日常使用无需另外下载。
 
 旧版独立 Release 中的工作台可以生成互动年报和短片。以上一条命令生成全套素材的入口随主分支提供。
+
+## 维护年报提示词
+
+官网、模板广场和报告里的「我也做一份」沿用同一份默认文案。维护者修改 `site/pages-prompt.js` 后，运行 `node scripts/sync-annual-prompt.mjs --write` 更新 README、下载文本、离线阅读器和公开示例的复制区。`--check` 只核对，不写文件。更新提示词无需重新采集会话。

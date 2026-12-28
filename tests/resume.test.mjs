@@ -66,6 +66,23 @@ test('default search is bounded to matching direct children of Downloads and mis
   assert.match(result, /node scripts\/pages\.mjs --devices "私人父目录" --year 2026 --alias "公开昵称"/);
 });
 
+test('images and captions are inventory candidates without reading or disclosing their contents', async t => {
+  const { downloads, inventory, put } = await fixture(t);
+  const dir=join(downloads,standard);
+  const files=['captions.txt','poster-9x16.png','card-1x1.svg','calendar-4x5.png','banner-16x9.svg'];
+  for(const name of [...files,'PRIVATE-note.svg'])await put(join(dir,name),'PRIVATE-CONTENT');
+  await put(join(dir,'banner-16x9.png'),'');
+  await put(join(downloads,'captions.txt'),'PRIVATE-DOWNLOAD');
+  await put(join(downloads,'ContextStudio-2025-123456','card-1x1.png'),'PRIVATE-OTHER-YEAR');
+  const result=inventory();
+  for(const name of files)assert.ok(result.includes(name));
+  assert.match(result,/图文候选.*只核对了文件名与大小/);
+  assert.match(result,/盘点不完整/);
+  assert.match(result,/明确同意后再发布/);
+  assert.doesNotMatch(result,/banner-16x9\.png|card-1x1\.png|未发现年报|多个候选目录|已上传/);
+  assert.equal(await readFile(join(dir,'captions.txt'),'utf8'),'PRIVATE-CONTENT');
+});
+
 test('real local export structure, year, matching motion and both video types are inventoried without mutation', async t => {
   const { downloads, inventory, put } = await fixture(t);
   const dir = join(downloads, standard);

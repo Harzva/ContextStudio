@@ -11,7 +11,7 @@ const params=new URLSearchParams(location.search);
 if(themes.some(t=>t.id===params.get('theme')))state.report=params.get('theme');
 let song=music.find(t=>t.id===params.get('music'))||music[0];
 let group='all', selected=suite, toastClock, currentText='', listening=false;
-const host=()=>'<a class="line" href="#host">发布到自己的 GitHub Pages ↓</a>';
+const host=()=>'<a class="line" href="#host">了解发布选项 ↓</a>';
 const reportLink=(id,label,cls='line')=>`<a class="${cls}" href="report.html?theme=${id}" target="_blank" rel="noopener">${label}</a>`;
 const btn=(action,caption,cls='line',id='')=>`<button type="button" class="${cls}" data-act="${action}" data-id="${id}">${caption}</button>`;
 function tell(text){
@@ -35,26 +35,8 @@ function sound(){
   sample.play().catch(e=>{if(e.name!=='AbortError'){stop();tell('暂时无法试听，可以直接看短片。');}});
 }
 function promptFor(kind){
-  const task={
-    all:'导出互动年报、四张分享图、三份配文和有声竖屏短片。',
-    report:'导出互动年报 report.html，核对署名、年份和总数。',
-    motion:'导出有声竖屏视频和可重剪的 motion.html。按本机记录呈现智能体、日历和有数据的短指令榜。',
-    images:'一次导出海报、方图、年历和横版封面的 PNG 与 SVG。优先给我看'+(selected.group==='images'&&selected.ready?selected.name:'竖版海报')+'。',
-    copy:'输出朋友圈、短视频、发给朋友三份文案，全部用我的真实数据。'
-  }[kind];
-  const video=kind==='all'||kind==='motion';
-  const flags=(kind==='all'||kind==='report'?' --theme '+state.report:'')+
-    (kind!=='all'?' --format '+kind:'')+(video?' --music '+song.id:'');
-  return [
-    '用我的真实记录做一份 2026 AI 年报。优先复用已有作品。',
-    '从 https://github.com/Harzva/ContextStudio 获取最新 main，用 Node.js 22.13+ 在根目录先运行 node scripts/resume.mjs --year 2026。',
-    '也核对我提过的成品目录。只补缺少或这次明确要换的部分，保留原件。只有 motion.html 也能接着导出。已有多机包按 docs/MULTI-DEVICE.md 汇总。缺统计才读取本机记录。',
-    'node scripts/recap.mjs --local --year 2026'+flags,
-    task+(video?(song.id==='none'?'保留小组件音效，不加背景音乐。':'视频配乐选《'+song.name+'》，保留日历音效。'):''),
-    ...(kind==='all'||kind==='report'?['网页里只展示有记录的 Token 用量，标明覆盖的对话数。缺失用量不估算。']:[]),
-    '没有数据就说明原因，绝不虚构或套用示例。原话只在本机统计。',
-    '不上传日志，不代发。检查成品后告诉我保存位置。'
-  ].join('\n');
+  return ContextStudioPrompt.message({kind,theme:state.report,music:song.id,
+    image:selected.group==='images'&&selected.ready?selected.id:undefined,...preferences.read()});
 }
 function card(t){
   const chosen=t===selected, film=t.group==='motion';
@@ -94,7 +76,7 @@ function panel(){
   const intro={all:'一份互动网页、一支竖屏短片、四张分享图和三份配文。直接复制就能用，也可以先换皮肤、听配乐。',report:t.detail+'。六套配色和排版，使用同一份年度统计。发布后朋友也能换皮肤。',
     images:t.ready?'这张适合'+({poster:'发给朋友或放在故事开头',calendar:'看一年里有哪些天在用 AI',card:'发朋友圈或用作方形配图',banner:'放在横屏视频开头或文章里'}[t.id])+'。生成时一起导出四张 PNG 和四份 SVG，优先展示这一张。':'同一颗回车键，按首页推荐和个人空间分别构图。双比例同步时，通用版居中使用最小缩放即可。',
     motion:t.body};
-  const note={all:'皮肤只改变网页。图片保留原版排版，短片使用《会响的日历》。',report:'本机年报会显示可核对的 Token 和覆盖场次。没有用量记录时略过。',motion:'选择配乐后，点预览可听完整效果。',images:'图片中的年度数字取自自己的记录。'};
+  const note={all:'已有成品就接着做。先在本机看效果，再选要不要发布。',report:'本机年报会显示可核对的 Token 和覆盖场次。没有用量记录时略过。',motion:'选择配乐后，点预览可听完整效果。',images:'图片中的年度数字取自自己的记录。'};
   const mainAction = (k==='all'||k==='report')?'复制年报提示词':k==='motion'?'复制视频提示词':'复制做图提示词';
   inspect.innerHTML=`<div class="choice"><div class="flag ${t.ready?'yes':'no'}">${t.ready?'可用自己的数据生成':t.status+' · 仅供预览'}</div>${btn('back','返回列表 ↑','plain')}</div>
     <h2 id="selectedTitle" tabindex="-1">${t.name}</h2><p class="desc">${intro[k]}</p>
@@ -221,7 +203,7 @@ function contribute(){
     <h3 class="prln">一款模板</h3><p class="desc">别人可以换上自己的数据继续用。先用标明为示意的数据做预览，说明小屏、缺少数据和减弱动效时如何显示。</p>
     <a class="line" href="./#propose" target="_blank" rel="noopener">复制模板投稿提示词 ↗</a>
     <a class="line" href="https://github.com/Harzva/ContextStudio/tree/main/templates" target="_blank" rel="noopener">查看模板规范 ↗</a>
-    <h3 class="prln">只发到自己的账号</h3>${btn('host','选 GitHub Pages 建站方式 ↓')}`);
+    <h3 class="prln">只发到自己的账号</h3>${btn('host','了解 GitHub Pages 发布选项 ↓')}`);
 }
 function openRoute(){
   const hash=location.hash.slice(1);
@@ -268,6 +250,7 @@ modal.addEventListener('click',e=>{
   if(e.target===modal&&(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom))modal.close();
 });
 document.addEventListener('click',ev=>{
+  if(ev.target.closest('a[href="#host"]'))$('#hostChoice details').open=true;
   if(ev.target.closest('a[href="#all"]')){
     ev.preventDefault();switchTo(suite);window.scrollTo({top:0,behavior:'instant'});return;
   }
@@ -277,7 +260,7 @@ document.addEventListener('click',ev=>{
   const t=byId(id);
   const focusAgain=()=>{if(!ev.detail)inspect.querySelector('[data-act="'+act+'"][data-id="'+id+'"]')?.focus({preventScroll:true});};
   switch(act){
-    case 'reset':Object.assign(state,initial);song=music[0];switchTo(suite);$('#tab-all').focus();break;
+    case 'reset':preferences.reset();Object.assign(state,initial);song=music[0];switchTo(suite);$('#tab-all').focus();break;
     case 'switchGroup':switchTo(byId(state[b.dataset.group]));break;
     case 'switch':switchTo(t);jumpToPanel();break;
     case 'choose':choose(t);jumpToPanel();break;
@@ -305,10 +288,11 @@ document.addEventListener('click',ev=>{
     }
     case 'contribute':contribute();break;
     case 'captions':captions();break;
-    case 'host':modal.close();location.hash='host';$('#host').scrollIntoView();break;
+    case 'host':modal.close();$('#hostChoice details').open=true;location.hash='host';$('#host').scrollIntoView();break;
   }
 });
-ContextStudioPages.picker($('#hostChoice'),()=>state.report,copy,showText);
+const preferences=ContextStudioPrompt.picker($('#hostChoice'),
+  ()=>promptFor(selected.group==='report'?'report':'all'),copy,showText,{collapseActions:true});
 window.addEventListener('hashchange',openRoute);
 function pauseMedia(){
   stop();

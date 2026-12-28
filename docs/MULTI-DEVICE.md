@@ -1,8 +1,10 @@
 # 多台电脑，合成一份年报
 
-[在官网复制多机提示词](https://harzva.github.io/ContextStudio/#devices) · [看五台电脑的对比](https://harzva.github.io/ContextStudio/harzva/2026/index.html#devices) · [把成品放到自己的 GitHub Pages](PAGES.md)
+[复制带多机参数的年报提示词](https://harzva.github.io/ContextStudio/#devices) · [看五台电脑的对比](https://harzva.github.io/ContextStudio/harzva/2026/index.html#devices) · [把成品放到自己的 GitHub Pages](PAGES.md)
 
 一台电脑先建组，其他电脑拿到**同一份私人文件夹**后再加入。每次加入都会生成一份新的汇总和独立设备页。比如上午用 Mac 写代码，晚上换 Windows 继续，同一天只算一个活跃日。
+
+助手每次先展示本地汇总，做完再问要不要发布到你自己的 GitHub Pages。设备还没收齐时直接回答「不发布」。最后一次汇总好，再答「要」。不必为每台电脑单独建仓库。
 
 ## 我已经做了一半
 

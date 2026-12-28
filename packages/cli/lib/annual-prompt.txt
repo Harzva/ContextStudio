@@ -1,0 +1,13 @@
+用我的真实记录做一份 2026 AI 年报。已有的接着做，只补缺项，保留原件。
+使用 ContextStudio 主分支 https://github.com/Harzva/ContextStudio
+在仓库根目录用 Node.js 22.13+ 先运行
+node scripts/resume.mjs --year 2026
+如果我指定了成品目录，用 --dir 查那里。核对年份和归属。已有视频直接用，只有可信的 motion.html 就从它导出。
+导出互动年报、四张分享图、三份配文和带配乐与日历音效的竖屏视频。
+已有多机包按 docs/MULTI-DEVICE.md 汇总。只补缺项时，在下面命令后加 --format report、images、copy 或 motion。全新生成时直接运行
+node scripts/recap.mjs --local --year 2026 --theme toybox
+没有数据就说明原因，不虚构，不套用示例。原话只在本机统计，不上传日志、密钥或私人设备包。
+先给我看成品和保存位置。没有可分享的网页或视频就到此为止。
+默认只公开脱敏网页，可选附上原片。只有视频就说明原片会公开，提供播放页。列出拟公开内容，只问一次「要把这份年报部署到你自己的 GitHub Pages 吗？」
+等我明确同意，再检查 GitHub 登录和仓库。拒绝或未回复就留在本机，不建仓、不上传。
+同意后才按 docs/PAGES.md 用 scripts/pages.mjs 打包。沿用我的年报仓库和网址，没有才用自己的 ContextStudio Fork 和 gh-pages 分支。只发布我同意的文件，验证后给我仓库和网页链接。
