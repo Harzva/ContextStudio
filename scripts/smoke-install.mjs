@@ -87,8 +87,36 @@ try{
  assert.equal(wrapped.status,200);
  const annual=await wrapped.json();
  assert.equal(annual.summary.year,2026);
- assert.match(annual.html,/globalThis[.]WrappedLanguages=/);
+ // The two indexed fixtures have measurable text, but no dictionary hits.
+ // Check both paths with the installed package, including the isolated Pi profile.
+ const payload=page=>JSON.parse(page.match(/globalThis[.]WrappedExample = (.*?);<\/script>/)[1]);
+ const stats=payload(annual.html).insights;
+ assert.deepEqual(stats.commandRanking,[]);
+ assert.equal(stats.promptTrend.series[0].months.reduce((n,m)=>n+(m?.all.n??0),0),annual.summary.total);
+ assert.ok(annual.html.includes('id="prompts"'));
+ assert.ok(!annual.html.includes('globalThis.WrappedLanguages='));
  assert.doesNotMatch(annual.html,/synthetic@example[.]invalid|Refactor authentication/);
+ const post=async (action,data)=>{
+  const response=await fetch(url.origin+'/api/wrapped/'+action,{method:'POST',
+   headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(data)});
+  assert.equal(response.status,200,action);
+  return response.json();
+ };
+ const {localId}=await post('local',{});
+ assert.ok(localId);
+ const until=Date.now()+30000;
+ while((await post('local-status',{localId,year:2026})).pending){
+  assert.ok(Date.now()<until,'local annual scan timed out');
+  await new Promise(resolve=>setTimeout(resolve,50));
+ }
+ const ranked=await post('export',{localId,year:2026,includeCommands:true});
+ const positive=payload(ranked.html).insights;
+ assert.deepEqual(positive.commandRanking,[{name:'继续',count:1}]);
+ assert.deepEqual(positive.promptTrend.series[0].months[5].all.words,positive.commandRanking);
+ assert.ok(ranked.html.includes('globalThis.WrappedLanguages='));
+ assert.ok(ranked.html.includes('id="prompts"'));
+ assert.ok(!ranked.html.includes('PACKAGE-PRIVATE'));
+ await post('local-clear',{localId});
  const movie=await fetch(url.origin+'/api/wrapped/movie',{method:'POST',
    headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({year:2026,includeCommands:true})});
  assert.equal(movie.status,200);
