@@ -30,7 +30,9 @@ const index=books.map(el=>({
 }));
 const editions=$$('[data-edition]');
 for(const el of editions)index.push({
-  el,text:normal(el.querySelector('a').textContent+' '+el.dataset.edition),web:true,video:false
+  el,text:normal([el.querySelector('a').textContent,el.dataset.edition,
+    ...[...el.querySelectorAll('[data-model]')].map(a=>a.textContent+' '+a.dataset.model)].join(' ')),
+  web:true,video:false
 });
 function filterBooks(kind=$('[data-kind][aria-pressed=true]').dataset.kind){
   for(const button of kinds)button.setAttribute('aria-pressed',String(button.dataset.kind===kind));
@@ -66,7 +68,10 @@ bookQuery.onkeydown=event=>{
     const special=$('[data-edition]:not([hidden])');
     const video=$('[data-kind=video]').getAttribute('aria-pressed')==='true';
     const first=$('.books li:not([hidden]) '+(video?'.book-video':'a'));
-    const exact=special&&[...special.querySelectorAll('a')].find(a=>normal(a.textContent).replaceAll(' ','')===normal(bookQuery.value).replaceAll(' ',''));
+    const compact=s=>normal(s).replaceAll(' ','');
+    const query=compact(bookQuery.value);
+    const exact=query&&special&&[...special.querySelectorAll('a')].find(a=>
+      [a.textContent,...(a.dataset.model||'').split('|')].some(name=>compact(name)===query));
     (exact||first||special?.querySelector('a'))?.focus();
   }
 };

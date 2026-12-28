@@ -307,5 +307,7 @@ body:has(#cinema[open]){overflow:hidden}
 #galleryNote{margin:14px 0}
 .editions{margin-top:12px}
 @media(max-width:480px){
- .edition-links{gap:0 14px}.editions>div:first-child .edition-links{display:grid;grid-template-columns:repeat(3,auto)}
+ .edition-links{gap:0 14px}
+ .editions>div:first-child .edition-links{display:grid;grid-template-columns:repeat(3,auto)}
+ .editions>div:first-child .edition-links a:last-child{grid-column:1/-1}
 }
