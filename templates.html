@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>模板广场 · ContextStudio</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="templates.css"><link rel="stylesheet" href="pages-prompt.css">
+</head><body>
+<header class="wrap mast"><a href="./" class="brand"><img src="mark.svg" alt="">ContextStudio</a>
+<nav aria-label="广场"><a href="#all" aria-current="page">模板广场</a><a href="./#gallery" target="_blank" rel="noopener">分享广场 ↗</a><button type="button" class="plain" data-act="contribute">投稿</button></nav>
+</header>
+<main class="wrap">
+<div class="intro">
+ <div><h1>模板广场<svg aria-hidden="true" viewBox="0 0 52 52"><path d="M26 1Q28 25 51 26Q28 27 26 51Q24 27 1 26Q24 25 26 1" fill="currentColor"/></svg></h1>
+ <p>先看 harzva 的年报。选好样式，把提示词交给自己的 Codex 或 Claude Code。</p></div>
+ <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></svg><input type="search" id="query" maxlength="60" aria-label="搜索全部模板" placeholder="搜视频、年历、水墨…" autocomplete="off"></label>
+</div>
+<div class="browse"><div id="nav" role="tablist" aria-label="按成品类型选择"></div><button type="button" class="plain" data-act="reset" id="reset">恢复默认</button></div>
+<div id="match" role="status"></div>
+<div id="main" role="tabpanel">
+ <div id="grid"></div>
+ <aside id="inspect" aria-label="所选模板"></aside>
+</div>
+<div id="empty" hidden><h2>没找到这个样式。</h2><p>试试「日历」「海报」或「短片」。</p><button class="primary" data-act="reset">回到整套年报</button></div>
+<section id="host" class="host">
+ <div><h2>想用自己的 github.io 地址？</h2><p>可以直接用已有年报换署名、换皮肤。只上传公开版的三个文件，日历和时段统计会保留。无需向作者投稿。</p></div>
+ <div id="hostChoice"></div>
+</section>
+<div class="low" id="join">
+ <div><h2>自己做了一款模板？</h2><p>提交设计、分镜和预览，供别人用自己的数据来做。</p><button class="line" data-act="contribute">提交模板 ↗</button></div>
+ <div><h2>想晒自己的作品？</h2><p>网页、视频，或两者一起。可以只展示公开的视频链接。</p><a class="line" href="./#submit" target="_blank" rel="noopener">投稿到分享广场 ↗</a></div>
+</div>
+</main>
+<footer class="wrap"><span>ContextStudio · 模板广场</span><a href="https://github.com/Harzva/ContextStudio" target="_blank" rel="noopener">GitHub ↗</a><a href="https://github.com/Harzva/ContextStudio/blob/main/docs/TEMPLATES.md">查看规划</a></footer>
+<div id="notice" role="status" aria-live="polite"></div>
+<dialog id="popup" aria-labelledby="dialogtitle">
+ <div class="dhead"><h2 id="dialogtitle"></h2><button class="close" type="button" aria-label="关闭预览" data-act="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
+ <div id="inside"></div>
+</dialog>
+<audio id="sample" preload="none"></audio>
+<script src="pages-prompt.js"></script><script src="template-catalog.js"></script><script src="templates.js"></script>
+</body></html>

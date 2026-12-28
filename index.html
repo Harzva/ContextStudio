@@ -13,8 +13,10 @@
 <meta property="og:type" content="website">
 <title>这一年，你和 AI 做了什么？ · ContextStudio</title>
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=yearbook4">
-<script src="main.js?v=yearbook4" defer></script>
+<link rel="stylesheet" href="style.css?v=annual5">
+<link rel="stylesheet" href="pages-prompt.css">
+<script src="pages-prompt.js" defer></script>
+<script src="main.js?v=annual5" defer></script>
 </head>
 <body>
 <a class="skip" href="#start">跳到内容</a>
@@ -22,7 +24,7 @@
   <a href="#start" class="brand" aria-label="ContextStudio 首页"><i></i>ContextStudio</a>
   <nav aria-label="主导航">
     <a href="#gallery">分享广场</a>
-    <a href="#skins">模板广场</a>
+    <a href="templates.html" data-studio>模板广场</a>
     <a href="#share" class="material">分享素材</a>
     <a href="https://github.com/Harzva/ContextStudio#readme" class="git">GitHub <span aria-hidden="true">↗</span></a>
   </nav>
@@ -57,6 +59,7 @@
         <a class="read" href="report.html?theme=toybox" data-read>读互动年报 <span>↗</span></a>
       </div>
       <p class="hint">粘贴给本机的 Codex 或 Claude Code。<button class="link" data-view="all">查看提示词</button></p>
+      <div class="quick"><a class="link" href="#pages">在自己的 GitHub 建站</a><a class="link" href="report.html?theme=toybox#usage" data-usage>看 Token 用量 ↗</a></div>
     </div>
     <div class="theatre" id="video">
       <div class="screen">
@@ -74,6 +77,20 @@
     </div>
   </section>
   <noscript>可以直接播放或下载短片，<a href="prompt.txt">阅读生成提示词</a>，也可以在<a href="https://github.com/Harzva/ContextStudio#readme">仓库首页</a>复制提示词。</noscript>
+  <section id="continue" class="special" aria-labelledby="continueTitle">
+    <a class="film-poster" href="media/continue.mp4" data-film aria-label="播放《继续》58 秒特别版"><img loading="lazy" src="art/bili-space.jpg" width="1920" height="1080" alt="白色键盘上，一枚写着「继续」的红色回车键"><span aria-hidden="true">▶</span></a>
+    <div>
+      <h2 id="continueTitle">《继续》<span>58 秒特别版</span></h2>
+      <p>把 harzva 的一年，拍成一颗回车键。开声音，听听 11 月那一页。</p>
+      <div class="quick"><a class="link" data-film href="media/continue.mp4">播放短片</a><a class="link" href="media/continue.mp4" download="harzva-2026-continue.mp4">下载原片 ↓</a><a class="link" data-studio href="templates.html#motion">看视频模板 ↗</a></div>
+      <p class="special-note">这支短片单独制作。用自己的记录生成视频，选《会响的日历》。</p>
+    </div>
+  </section>
+  <dialog id="cinema" aria-labelledby="cinemaName">
+    <div class="dialoghead"><h2 id="cinemaName">《继续》 · harzva 的 2026</h2><button id="exitCinema" aria-label="关闭短片">✕</button></div>
+    <video preload="none" playsinline controls poster="media/continue.jpg" width="1080" height="1920" aria-label="《继续》有声竖屏特别版"></video>
+    <div class="quick"><button class="link" data-cut="14">智能体</button><button class="link" data-cut="26">日历</button><button class="link" data-cut="46">回车键</button><a href="media/continue.mp4" class="link" download>下载 ↓</a></div>
+  </dialog>
   <section id="gallery" class="rule" aria-labelledby="galleryTitle">
     <div class="section-head">
       <h2 id="galleryTitle">分享广场</h2>
@@ -112,11 +129,20 @@
     </div>
     <p class="submit-note"><span id="bookDisclosure">网页版保留署名、逐日输入量、时段、对话和智能体统计，去掉原话和项目名。</span>先在本机预览。投稿文件在 GitHub 上公开，审核合并后随官网更新。</p>
   </section>
+  <section id="pages" class="rule own-page" aria-labelledby="pagesTitle">
+    <div>
+      <h2 id="pagesTitle">把年报发到自己的 github.io</h2>
+      <p>有了 <code>report.html</code>，换署名、换皮肤就能用。只发布公开版的三个文件，不用重扫对话，也不用投到分享广场。</p>
+      <p>公开版保留逐日与分时统计，可能看出作息。原话和项目名留在本机。</p>
+    </div>
+    <div id="homePages"></div>
+  </section>
   <section id="skins" class="rule" aria-labelledby="skinTitle">
     <div class="section-head">
-      <h2 id="skinTitle">模板广场</h2>
+      <h2 id="skinTitle">六款网页皮肤</h2>
       <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 6 6"/></svg><input id="query" type="search" aria-label="搜索年报皮肤" placeholder="搜索皮肤、风格或英文名" maxlength="48" autocomplete="off"><button id="clear" aria-label="清空搜索" hidden>×</button></div>
     </div>
+    <div class="quick" aria-label="浏览全部模板"><a data-studio href="templates.html" class="link">整套年报 ↗</a><a class="link" data-studio href="templates.html#motion">视频模板 ↗</a><a class="link" data-studio href="templates.html#images">图片和封面 ↗</a></div>
     <p>点图预览 harzva 的年报。选好皮肤，生成和投稿提示词都会带上它。短片沿用白底红字。</p>
     <div class="filterline"><span id="count" role="status"></span><span>已选 <strong id="selected">漫游手账</strong></span></div>
     <div class="swatches" id="swatches"></div>
@@ -195,6 +221,8 @@ https://harzva.github.io/ContextStudio/</p><button class="link" data-caption>复
   <section id="about" class="rule">
     <h2>做自己的年报</h2>
     <details><summary>复制提示词之后，怎么做？</summary><p>在有本机文件访问能力的 Codex 或 Claude Code 中粘贴并发送。它会在本机运行仓库里的生成器。需要 Node.js 22.13 或更新版本。使用近期桌面版 Chrome 或 Edge，可直接导出 PNG 和有声 MP4，浏览器不支持时尝试 WebM。没有浏览器仍可保留 SVG 和 HTML。</p></details>
+    <details><summary>我能用自己的 GitHub 账号发年报吗？</summary><p>可以。到<a class="link" href="#pages">个人建站</a>选 Fork 或单独建仓库，复制提示词给本机助手。提供你自己已有的报告即可。</p></details>
+    <details><summary>Token 为什么比我打的字多？</summary><p>模型会读前面的对话、工具结果和缓存。harzva 的年报中，2,917 场里有 1,090 场记录了用量。<a href="report.html?theme=toybox#usage" class="link" data-usage>看汇总和缓存分类 ↗</a>。本机年报从 Codex 和 Claude Code 读取可核对的用量，缺的场次不推算。</p></details>
     <details><summary>怎么把年报放到分享广场？</summary><p>到<a class="link" href="#submit">投稿区</a>选网页、视频或两者一起，把投稿提示词发给本机的 Codex 或 Claude Code。网页版由本站用汇总数据生成，视频链接指向你已经发布的原片。只浏览或生成年报不会自动投稿。</p></details>
     <details><summary>会读哪些记录？</summary><p>运行年报命令后，ContextStudio 会在本机查找 14 种智能体的记录，包括 Codex 和它的归档、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE 和 CLI、OpenCode、ZCode、Hermes、Bot Studio。哪种有当年输入，哪种就会出现在榜上。无需手动导入。</p><p>打开网页不会扫描电脑。想先看找到了哪些工具，可运行 <code>node scripts/recap.mjs --list-sources</code>。分享前可加 <code>--hide-projects</code> 隐藏工程短名。<a href="https://github.com/Harzva/ContextStudio/blob/main/docs/ANNUAL.md">查看生成指南</a></p></details>
     <details><summary>需要另装 Context Wrapped 吗？</summary><p>不用。<a href="https://github.com/Harzva/context-wrapped">Context Wrapped</a> 是独立的开源年报项目。ContextStudio 已内置它的阅读器、六款皮肤和经过适配的采集与统计代码，还能导出分享图、配文和有声视频。</p></details>
