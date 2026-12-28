@@ -35,7 +35,7 @@ body.reader .dv-nav + .hero .hero-deck {font-size:clamp(16px,1.39vw,20px);color:
 .dv-choice button,.dv-time button {font:inherit;font-weight:570;cursor:pointer;color:var(--muted);background:none;min-height:44px;border:0;border-bottom:2px solid transparent;border-radius:0;padding:0}
 .dv-choice [aria-pressed=true],.dv-time [aria-pressed=true] {color:var(--violet);border-bottom-color:currentColor}
 .dv-choice button:hover,.dv-time button:hover {color:var(--violet)}
-.dv-tips,.dv-sum,.dv-missing {font-size:16px;color:var(--muted);margin:12px 0;line-height:1.65}
+.dv-tips,.dv-sum {font-size:16px;color:var(--muted);margin:12px 0;line-height:1.65}
 .dv-time {display:grid;grid-template-columns:1.15fr repeat(12,1fr);gap:clamp(3px,1.2vw,17px);margin:20px 0 6px}
 .dv-time button {display:flex;align-items:center;flex-direction:column;justify-content:flex-end;gap:9px;padding:7px 0;font-size:14px}
 .dv-time button i {display:block;height:40px;width:min(21px,60%);background:currentColor;transform-origin:center bottom;transition:transform .36s ease;opacity:.55}
@@ -43,7 +43,7 @@ body.reader .dv-nav + .hero .hero-deck {font-size:clamp(16px,1.39vw,20px);color:
 .dv-time button:is(:hover,[aria-pressed=true]) i {opacity:1}
 .dv-list {list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .dv-list li {border-bottom:1px solid var(--line);display:block}
-.dv-list li a {display:grid;align-items:center;grid-template-columns:62px minmax(180px,22%) 1fr minmax(94px,12%) 25px;gap:clamp(14px,1.8vw,31px);padding:19px 0;text-decoration:none;color:var(--heading)}
+.dv-list li a {display:grid;align-items:center;grid-template-columns:62px minmax(184px,22%) 1fr minmax(94px,12%) 25px;gap:clamp(14px,1.8vw,31px);padding:19px 0;text-decoration:none;color:var(--heading)}
 .dv-list li a:hover {color:var(--violet)}
 .dv-list li a:hover .dv-arrow {transform:translate(3px,-3px)}
 .dv-list li a:hover .device-ink {transform:translateY(-3px)}
@@ -58,7 +58,17 @@ body.reader .dv-nav + .hero .hero-deck {font-size:clamp(16px,1.39vw,20px);color:
 .dv-first :is(.dv-progress,.dv-amount b) {color:var(--violet)}
 .dv-arrow {color:var(--violet);font-size:20px;text-align:end;transition:transform .2s}
 .dv-sum {margin:17px 0 6px;color:var(--heading);font-weight:570}
-.dv-missing {font-size:14px;margin-block:6px}
+.dv-range a {text-decoration:underline;text-underline-offset:.2em;color:var(--violet)}
+.dv-pending {display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:5px clamp(14px,1.8vw,31px);padding:18px 0;scroll-margin-top:110px;border-bottom:1px solid var(--line);color:var(--muted)}
+.dv-pending .device-ink {width:100%;height:auto}
+.dv-pending .dv-sign strong {color:var(--heading)}
+.dv-pending .dv-state {font-size:15px;font-weight:590}
+.dv-pending p {grid-column:2/-1;margin:0;font-size:14px;line-height:1.6}
+.dv-pending:target .dv-sign strong,.dv-pending:target .device-ink {color:var(--violet)}
+.dv-pending:focus-visible {outline:2px solid var(--violet);outline-offset:4px}
+.dv-nav a {white-space:nowrap}
+@media(max-width:1160px) { .dv-nav {gap:0 16px} .dv-nav .device-ink{width:25px} }
+@media(max-width:1040px) { .dv-nav .device-ink {display:none} }
 .dv-proof {font-size:15px;line-height:1.75;color:var(--muted);margin-top:7px;max-width:56em}
 .dv-proof summary {cursor:pointer;padding:11px 0;font-weight:620;color:var(--violet)}
 .dv-proof p {margin:4px 0 11px}
@@ -86,13 +96,23 @@ body.reader .dv-nav + .hero .hero-deck {font-size:clamp(16px,1.39vw,20px);color:
  body.reader .dv-nav + .hero {padding-block:24px}
  .dv-figures dt,.dv-range,.dv-hardware span {font-size:13px}
  .dv-figures {gap:20px}
- .dv-list li a {grid-template-columns:48px minmax(165px,24%) 1fr 90px 20px}
+ .dv-list li a {grid-template-columns:48px minmax(184px,27%) 1fr 90px 20px}
+ .dv-pending {grid-template-columns:48px 1fr auto}
  .dv-time small {display:none}
  .dv-time {gap:6px}
 }
 @media(max-width:760px){
  .dv-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:0 6px;font-size:14px}
- .dv-nav:has(a:nth-child(7)) {display:flex;justify-content:center;column-gap:18px}
+ .dv-nav:has(a:nth-child(7)) {grid-template-columns:repeat(12,minmax(0,1fr));gap:0}
+ .dv-nav:has(a:nth-child(7)) a {grid-column:span 3}
+ .dv-nav:has(a:nth-child(7)) a:nth-child(n+5) {grid-column:span 4}
+ .dv-pending {grid-template-columns:46px 1fr auto;gap:5px 10px;padding-block:15px}
+ .dv-pending p {font-size:13px;line-height:1.6}
+ .dv-pending .dv-state {font-size:13px}
+ .dv-pending .dv-sign span {line-height:1.5}
+ .dv-pending .dv-sign {grid-column:2/-1;grid-row:1}
+ .dv-pending .dv-sign strong {padding-right:5em}
+ .dv-pending .dv-state {grid-column:3;grid-row:1;align-self:start}
  .dv-nav a {min-height:44px}
  .dv-nav .device-ink {display:inline-block;width:22px}
  body.reader .dv-nav + .hero {padding:25px 0 30px;gap:9px}
@@ -137,6 +157,8 @@ body.reader .dv-nav + .hero .hero-deck {font-size:clamp(16px,1.39vw,20px);color:
  .dv-list li a {grid-template-columns:38px 1fr auto 13px;gap:10px 7px}
  .dv-nav {font-size:12.5px}
  .dv-sign span {font-size:12px}
+ .dv-pending {grid-template-columns:38px 1fr auto;gap:5px 7px}
+ .dv-nav:has(a:nth-child(7)) {font-size:12px}
  .dv-amount b {font-size:20px}
  .dv-figures {gap:20px}
  #prompt-tool {gap:0 3px}

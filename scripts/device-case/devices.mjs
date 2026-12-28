@@ -6,17 +6,17 @@ export const devices = {
     hardware:'Apple M4 · 16 GB', platform:'macOS',
     reference:'https://support.apple.com/zh-cn/102852',
   },
-  winharzva: {
-    label:'winharzva', family:'Windows', model:'Ryzen 7 5800H · GTX 1650', code:'',
-    hardware:'Ryzen 7 5800H · GTX 1650', platform:'Windows 11',
+  'harzva': {
+    label:'harzva', family:'Windows 11', model:'Ryzen 7 5800H · GTX 1650', code:'',
+    hardware:'Windows 11 · GTX 1650', platform:'Windows 11',
   },
-  winsu: {
-    label:'winsu', family:'Lenovo Legion 5 Pro 16ACH6H', model:'Ryzen 7 5800H · RTX 3060 Laptop · 16 GB', code:'82JQ',
-    hardware:'Lenovo 82JQ · RTX 3060 Laptop', platform:'Windows',
+  'win-lenovo': {
+    label:'win-联想', family:'Lenovo Legion 5 Pro 16ACH6H', model:'Ryzen 7 5800H · RTX 3060 Laptop · 16 GB', code:'82JQ',
+    hardware:'Lenovo 82JQ · RTX 3060', platform:'Windows',
     reference:'https://pcsupport.lenovo.com/us/en/products/laptops-and-netbooks/legion-series/legion-5-pro-16ach6h/82jq',
   },
-  hzh4090: {
-    label:'hzh4090', family:'Linux 服务器', model:'NVIDIA GeForce RTX 4090', code:'',
+  'linux-4090': {
+    label:'linux-4090', family:'Linux 服务器', model:'NVIDIA GeForce RTX 4090', code:'',
     hardware:'Linux · RTX 4090', platform:'Linux',
   },
   'mac-studio': {
@@ -37,10 +37,10 @@ export function icon(id) {
       <path d="M9 ${h+1}q1-2 4-2h40q3 0 4 2M16 ${h+11}h4m4 0h4"/>
       ${tall?'<path d="M38 21h8M16 39h34"/>':'<circle cx="34" cy="28" r="1.3"/><path d="M18 39h30"/>'}
       ${dot(51,h+11,1.55)}`;
-  } else if (id==='winsu'||id==='winharzva') {
+  } else if (id==='win-lenovo'||id==='harzva') {
     shape=`<rect x="10" y="5" rx="2.5" width="44" height="29"/>
       <path d="M10 34h44l7 5q0 2-3 2H6q-3 0-3-2Zm16 3h12M21 25l6-6-6-6"/><path stroke="var(--violet)" d="M32 25h10"/>`;
-  } else if (id==='hzh4090') {
+  } else if (id==='linux-4090') {
     shape=`<rect x="8" y="5" width="48" height="15" rx="3"/><rect x="8" y="24" width="48" height="15" rx="3"/>
       <path d="M16 10v5m5-5v5m5-5v5m5-5v5M16 29v5m5-5v5m5-5v5m5-5v5"/>${dot(48,12.5)}${dot(48,31.5)}`;
   } else {

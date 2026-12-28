@@ -5,18 +5,19 @@
 | 设备 | 机型或配置 | 输入 | 对话 | 活跃日 |
 | --- | --- | ---: | ---: | ---: |
 | [Mac mini](https://harzva.github.io/ContextStudio/harzva/2026/mac-mini.html) | M4 | 8,050 | 1,380 | 137 |
-| [winsu](https://harzva.github.io/ContextStudio/harzva/2026/winsu.html) | Lenovo 82JQ | 514 | 427 | 29 |
-| [hzh4090](https://harzva.github.io/ContextStudio/harzva/2026/hzh4090.html) | RTX 4090 | 9,914 | 655 | 142 |
+| [win-联想](https://harzva.github.io/ContextStudio/harzva/2026/win-lenovo.html) | Lenovo 82JQ | 514 | 427 | 29 |
+| [linux-4090](https://harzva.github.io/ContextStudio/harzva/2026/linux-4090.html) | RTX 4090 | 9,914 | 655 | 142 |
 | [Mac Studio](https://harzva.github.io/ContextStudio/harzva/2026/mac-studio.html) | M1 Max | 17,383 | 4,572 | 113 |
+| [harzva](https://harzva.github.io/ContextStudio/harzva/2026/index.html#harzva) | Windows 11 · Ryzen 7 5800H · GTX 1650 | 待补 | — | — |
 | **四机汇总** | | **35,861** | **7,034** | **297** |
 
-winharzva 暂时无法读取，也没有核实到它的会话备份。这一版不把它算成零。
+五台电脑中有两台运行 Windows。win-联想 配备 RTX 3060 Laptop，已计入。名为 harzva 的那台配备 GTX 1650，暂未取得可核实的会话记录，不参与排名、汇总或去重。
 
-可在制造商页面核对 [Mac mini](https://support.apple.com/zh-cn/102852)、[Mac Studio](https://support.apple.com/zh-cn/102231) 与 [Lenovo 82JQ](https://pcsupport.lenovo.com/us/en/products/laptops-and-netbooks/legion-series/legion-5-pro-16ach6h/82jq) 的机型。hzh4090 的记录来自 Linux 服务器，已从设备清单核对显卡型号。公开署名统一为 harzva。
+可在制造商页面核对 [Mac mini](https://support.apple.com/zh-cn/102852)、[Mac Studio](https://support.apple.com/zh-cn/102231) 与 [Lenovo 82JQ](https://pcsupport.lenovo.com/us/en/products/laptops-and-netbooks/legion-series/legion-5-pro-16ach6h/82jq) 的机型。linux-4090 的记录来自 Linux 服务器，已从设备清单核对显卡型号。公开署名统一为 harzva。
 
 ## 哪些日期有记录
 
-按北京时间统计。12 月 28 日 14:18 截止。hzh4090 的智能体备份完成于 12 月 15 日，9 份归档都与校验清单相符。备份日期和最后一次发消息的日期可能不同。单机页在设备型号下标明首末输入日期，空白日期只表示没有可读记录。
+按北京时间统计。12 月 28 日 14:18 截止。linux-4090 的智能体备份完成于 12 月 15 日，9 份归档都与校验清单相符。备份日期和最后一次发消息的日期可能不同。单机页在设备型号下标明首末输入日期，空白日期只表示没有可读记录。
 
 12 月 26 日的[互动年报](https://harzva.github.io/ContextStudio/report.html?theme=toybox)与短片是早期快照。本次从头重读可用的设备记录，不把旧版汇总再加进去。GitHub 公开活动采用 UTC，见[单独的年报](https://harzva.github.io/ContextStudio/harzva/2026/github.html)。
 
@@ -31,6 +32,12 @@ winharzva 暂时无法读取，也没有核实到它的会话备份。这一版�
 5. 有 2,062 场对话记录模型用量，其中 1,988 场能把输入、输出和缓存分开。相同会话重复出现时取较大的已记录年用量。缺少用量记录的会话不估算，不推算金额。
 
 只统计本版支持且能识别的用户输入。归档中另有 Cursor 对话，缺乏可核实的逐条发送时间。Qwen Code、OpenClaw 等其他格式不在本次原生采集范围内。这些都没计入合计。
+
+## 每台电脑都要单独建仓库吗？
+
+不用。这五台电脑共用 ContextStudio 一个仓库。2026 年的公开文件都放在 `site/harzva/2026/` 下，`index.html` 是汇总页，`github.html` 单列 GitHub 活动。已有数据的设备各占一个 HTML 文件，例如 win-联想 用 `win-lenovo.html`，linux-4090 用 `linux-4090.html`。GTX 1650 暂时只链接到汇总页中的[设备说明](https://harzva.github.io/ContextStudio/harzva/2026/index.html#harzva)。
+
+给朋友分享某一台，发对应的网页链接就够了。准备自建站点时，可以按「公开昵称 / 年份 / 设备」整理文件。只发布核对过的页面，不要把各机采集目录放进仓库。
 
 ## 分享一份
 

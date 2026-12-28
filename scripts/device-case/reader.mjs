@@ -22,14 +22,15 @@ const date=i=>{
 const page=k=>k+'.html';
 const deviceTags={
   'mac-mini':'Mac mini M4', 'mac-studio':'Mac Studio M1 Max',
-  winsu:'winsu 82JQ', winharzva:'winharzva GTX 1650', hzh4090:'hzh4090 RTX 4090',
+  'win-lenovo':'win-联想 82JQ', 'harzva':'Windows GTX 1650', 'linux-4090':'linux-4090',
 };
 const ordinal=['零','一','二','三','四','五'];
 const lookup=(r)=>[r.daily.findIndex(Boolean),r.daily.findLastIndex(Boolean)].map(date).join(' 至 ');
 const countDays=r=>months.map(m=>r.daily.filter((v,i)=>v&&m===1+new Date(Date.UTC(2026,0,i+1)).getUTCMonth()).length);
-const span=(k,r)=> k==='hzh4090' ? '备份日期为 12 月 15 日。<br>有记录的日期为 '+lookup(r)+'。' :
+const span=(k,r)=> k==='linux-4090' ? '备份日期为 12 月 15 日。<br>有记录的日期为 '+lookup(r)+'。' :
   '有记录的日期为 '+lookup(r)+'。';
-const names=(keys)=>keys.map(label).join('、');
+const pendingId=k=>'index.html#'+k;
+const pendingLinks=keys=>keys.map(k=>`<a href="${pendingId(k)}">${label(k)}（${devices[k].hardware}）</a>`).join('、');
 
 // Assert the figures repeated in captions, charts and the device picker. All
 // device pages and the combined page are snapshots from the same local run.
@@ -38,6 +39,8 @@ export function checkBook(book) {
   const combined=book.index.report;
   const list=current.map(k=>book[k].report);
   assert(current.length>=2);
+  // Reject a stale device key instead of silently leaving a computer out.
+  for(const key of Object.keys(book))assert(['index','compare',...ids].includes(key));
   for (const key of ['index',...current]){
     const {report:r,detail}=book[key];
     assert(r.byline==='harzva'&&r.year===2026&&r.total>0&&r.sessions>0&&r.theme==='toybox');
@@ -70,9 +73,11 @@ export function checkBook(book) {
 }
 
 function nav(key,current){
-  const items=['index',...ids.filter(k=>current.includes(k))];
+  const items=['index',...current];
+  const pending=ids.filter(k=>!current.includes(k));
   return `<nav aria-label="harzva 的 2026 年报" class="dv-nav page-width">${items.map(k=>
     `<a href="${page(k)}"${k===key?' aria-current="page"':''}>${icon(k)}<span>${label(k)}</span></a>`).join('')}
+    ${pending.map(k=>`<a class="dv-pending-link" href="${pendingId(k)}">${icon(k)}<span>${label(k)} · 待补</span></a>`).join('')}
     <a class="dv-git" href="github.html">GitHub 年报 <span aria-hidden="true">↗</span></a></nav>`;
 }
 
@@ -89,18 +94,18 @@ function intro(key,book,summary) {
   const peakMonth=Math.max(...r.months);
   const lead=total?'有 '+overlap+' 天，我用过不止一台电脑。':
     key==='mac-mini'?'光是 6 月，我就在这台 Mac 上发了 '+fmt(r.months[5])+' 条。':
-    key==='hzh4090'?'输入最多的是 '+(r.months.indexOf(peakMonth)+1)+' 月，留下了 '+fmt(peakMonth)+' 条输入。':
-    key==='winsu'?r.tools[0].name+' 排第一，记下了 '+fmt(r.tools[0].count)+' 条。':
+    key==='linux-4090'?'输入最多的是 '+(r.months.indexOf(peakMonth)+1)+' 月，留下了 '+fmt(peakMonth)+' 条输入。':
+    key==='win-lenovo'?r.tools[0].name+' 排第一，记下了 '+fmt(r.tools[0].count)+' 条。':
     date(r.daily.indexOf(peak))+' 最忙，一天就有 '+fmt(peak)+' 条输入。';
-  const interval=total?'统计至 2026 年 12 月 28 日 14:18（北京时间）。':span(key,r);
-  const headline=total?'多机汇总':device.platform;
+  const interval=total?'统计至 12 月 28 日 14:18（北京时间）。':span(key,r);
+  const headline=total?(missing.length?'已统计 '+n+' / '+ids.length+' 台':'多机汇总'):device.platform;
   return `<div class="hero-copy">
     <div class="hero-kicker"><span class="sample-mark"><i aria-hidden="true"></i>harzva</span><span class="kicker-separator" aria-hidden="true">/</span><span>2026 年报 · ${headline}</span></div>
     <h1 id="hero-title">${title}</h1>
     ${model}
     <p class="hero-deck">${lead}</p>
     <dl class="dv-figures"><div><dt>条输入</dt><dd>${fmt(r.total)}</dd></div><div><dt>场对话</dt><dd>${fmt(r.sessions)}</dd></div><div><dt>${total?'种智能体':'个活跃日'}</dt><dd>${total?r.tools.length:r.days}</dd></div></dl>
-    <p class="dv-range">${interval}${total&&missing.length?'<br>暂未计入 '+names(missing)+'。':''}</p>
+    <p class="dv-range">${interval}${total&&missing.length?'<br>'+pendingLinks(missing)+' 暂未计入。':''}</p>
     <div class="hero-actions">
       <a class="button-primary" href="${total?'#devices':'#report'}">${total?'对比设备':'读完整年报'} <span aria-hidden="true">↓</span></a>
       <a class="text-button browse-link" href="${total?'#report':'index.html#devices'}">${total?'读完整年报 ↓':'看多机汇总 ↗'}</a>
@@ -140,13 +145,18 @@ function comparison(book,summary,nonce){
       ${months.map(m=>`<button type="button" data-month="${m}" aria-pressed="false"><i aria-hidden="true"></i><span>${m}<small> 月</small></span></button>`).join('')}
     </div>
     <ul class="dv-list" role="list">${rows}</ul>
+    ${missing.map(k=>`<div class="dv-pending" id="${k}" tabindex="-1">
+      ${icon(k)}
+      <span class="dv-sign"><strong>${label(k)}</strong><span>${devices[k].platform} · ${devices[k].model}</span></span>
+      <span class="dv-state">待补记录</span>
+      <p>尚未取得会话记录，暂未计入。</p>
+    </div>`).join('')}
     <p class="dv-sum" aria-live="polite" aria-atomic="true" data-sum>合计 ${fmt(all.total)} 条输入。</p>
-    ${missing.length?'<p class="dv-missing">'+names(missing)+' 暂无可核实的记录，未计入本版。</p>':''}
     <details class="dv-proof"><summary>多机怎么去重？</summary>
       <p>分机加起来是 ${fmt(removedDays+all.days)} 个活跃日。同一天在多处用过，只算一天，合起来是 ${all.days} 天。</p>
       <p>先在各设备或备份所在的电脑上识别会话和输入，再用临时标识比对。优先按工具、会话与消息编号识别同一条输入。缺少消息编号时，核对会话、原始时间与输入内容的指纹。${removedSessions||removedInputs?'跨设备合并了 '+fmt(removedSessions)+' 场重复会话，去掉 '+fmt(removedInputs)+' 条重复输入。':'这次没有发现跨设备重复的会话或输入。'}不同会话或不同消息编号的记录分别计算，哪怕说了同一句话。分支复制历史后重写编号，也可能留下副本。</p>
       <p>按北京时间统计 2026 年内的输入。同一会话在多台设备都有用量时，保留较大的年度计数。${all.estimatedInputs?fmt(all.estimatedInputs)+' 条缺少单独时间的输入按会话开始时间归日。':''}每台设备的记录只覆盖可读取的部分，空白日期不代表没用过。</p>
-      <p>hzh4090 使用 12 月 15 日的智能体备份，最后一条可见输入是 ${date(book.hzh4090.report.daily.findLastIndex(Boolean))}。其他电脑统计到 12 月 28 日 14:18。12 月 26 日的<a href="https://harzva.github.io/ContextStudio/report.html?theme=toybox">早期样片</a>沿用当时的数据，本版从设备重新采集，两版不相加。</p>
+      <p>linux-4090 使用 12 月 15 日的智能体备份，最后一条可见输入是 ${date(book['linux-4090'].report.daily.findLastIndex(Boolean))}。其余已计入的电脑统计到 12 月 28 日 14:18。12 月 26 日的<a href="https://harzva.github.io/ContextStudio/report.html?theme=toybox">早期样片</a>沿用当时的数据，本版从设备重新采集，两版不相加。</p>
       <p>Cursor 的存档缺少可核对的逐条发送时间。Qwen Code、OpenClaw 等其他格式未计入。<a href="https://github.com/Harzva/ContextStudio/blob/main/docs/DEVICE-EDITION.md" rel="noreferrer">查看统计范围 ↗</a></p>
     </details>
     <script type="application/json" id="machine-periods" nonce="${nonce}">${JSON.stringify(metrics)}</script>
@@ -157,7 +167,7 @@ function comparison(book,summary,nonce){
 function sourceNote(key,r) {
   const d=devices[key];
   const ref=d.reference?' <a href="'+d.reference+'" rel="noreferrer">核对机型 ↗</a>':'';
-  const extra=key==='hzh4090'?'从 12 月 15 日保存的 9 份智能体归档读取，逐份核对了校验值。':'统计至 12 月 28 日 14:18（北京时间）。';
+  const extra=key==='linux-4090'?'从 12 月 15 日保存的 9 份智能体归档读取，逐份核对了校验值。':'统计至 12 月 28 日 14:18（北京时间）。';
   const estimated=r.estimatedInputs?'其中 '+fmt(r.estimatedInputs)+' 条按会话开始时间归日。':'';
   return `<p class="dv-source">${d.label} · ${d.family}${d.code?' · '+d.code:''}。${extra}${estimated}空白日期只表示没有可读记录。${ref}</p>`;
 }
@@ -182,10 +192,10 @@ export function renderDevice({book,key,illustration,nonce}) {
   assert.deepEqual(v,counts);
   const n=summary.current.length;
   const all=key==='index';
-  const title='harzva · '+(all?ordinal[n]+'台电脑的 2026':label(key)+' · '+devices[key].hardware+' · 2026')+' | ContextStudio';
+  const title='harzva · '+(all?ordinal[n]+'机汇总 · 2026':label(key)+' · '+devices[key].hardware+' · 2026')+' | ContextStudio';
   const screenName='harzva · '+(all?ordinal[n]+'机汇总':deviceTags[key]);
   const urlForCopies='https://harzva.github.io/ContextStudio/harzva/2026/'+page(key);
-  const description='harzva 的 '+label(key)+' 年报，'+fmt(report.total)+' 条输入、'+fmt(report.sessions)+' 场对话、'+report.days+' 个活跃日。'+span(key,report).replace('<br>','');
+  const description='harzva 的 '+(all?ordinal[n]+'机汇总':label(key)+' 年报')+'，'+fmt(report.total)+' 条输入、'+fmt(report.sessions)+' 场对话、'+report.days+' 个活跃日。'+span(key,report).replace('<br>','');
   assert(/^[a-zA-Z0-9+/]{24}$/.test(nonce));
   const style=css+'\n#prompt-tool .pt-emblem:not(.pt-atlas){background-image:url('+url+');background-size:'+(90*counts.length)+'px 32px}\n'+
     counts.map((_,i)=>'#prompt-tool button:nth-child('+(i+2)+') .pt-emblem{background-position-x:-'+(90*i)+'px}').join('\n');
