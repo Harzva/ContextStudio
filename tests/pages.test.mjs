@@ -165,3 +165,81 @@ test('prompt lengths and words are a separate opt-in, projected with no free-for
   assert.equal(hidden.data.insights.promptTrend,undefined);
   assert.match(hidden.stdout,/月度字数已略过/);
 });
+
+function filmFixture(ext) {
+  const bytes=Buffer.alloc(2048);
+  if(ext==='mp4'){
+    bytes.writeUInt32BE(24,0);
+    bytes.write('ftypisom',4);
+    bytes.writeUInt32BE(16,24);
+    bytes.write('moov',28);
+    bytes.writeUInt32BE(bytes.length-40,40);
+    bytes.write('mdat',44);
+  }else{
+    bytes.writeUInt32BE(0x1a45dfa3,0);
+    bytes.write('webm',10);
+    bytes.writeUInt32BE(0x18538067,24);
+    bytes.writeUInt32BE(0x1f43b675,40);
+  }
+  return bytes;
+}
+
+test('continue from an existing film alone or with a report using original bytes and relative links',async t=>{
+  const {dir,file,run}=await fixture(t);
+  const only=(...args)=>spawnSync(process.execPath,[cli,'--out',dir,'--alias','River',...args],
+    {cwd:dir,encoding:'utf8',timeout:20000});
+  await writeFile(file,html(sample()));
+  for(const ext of ['mp4','webm']){
+    const movie=join(dir,'PRIVATE-clip.'+ext.toUpperCase());
+    const bytes=filmFixture(ext);
+    await writeFile(movie,bytes);
+    for(const single of [true,false]){
+      const {status,stdout,stderr}=single?only('--video',movie,'--year','2024'):
+        run('--alias','River','--theme','paper','--video',movie);
+      assert.equal(status,0,stderr);
+      assert.match(stdout,/元数据/);
+      const out=stdout.trim().match(/输出目录 (.+)$/m)[1];
+      const filename='year.'+ext;
+      assert.deepEqual((await readdir(out)).sort(),['.nojekyll','index.html',...(single?[]:['report.html']),filename]);
+      assert.deepEqual(await readFile(join(out,filename)),bytes);
+      assert.deepEqual(await readFile(movie),bytes);
+      const page=await read(join(out,'index.html'));
+      assert.ok(page.includes('src="./'+filename+'"'));
+      assert.ok(page.includes('href="./'+filename+'" download'));
+      assert.match(page,/River 的 2024/);
+      assert.ok(page.includes('video:focus-within{outline:'));
+      assert.doesNotMatch(page,/PRIVATE-|<script|WrappedExample|autoplay|https?:/);
+      if(single)assert.doesNotMatch(page,/report\.html/);
+      else{
+        assert.ok(page.includes('href="./report.html?theme=paper"'));
+        const report=await read(join(out,'report.html'));
+        assert.doesNotMatch(report,/PRIVATE-/);
+        assert.ok(report.includes('href="./index.html#film"'));
+        assert.deepEqual(JSON.parse(report.match(/globalThis\.WrappedExample = (.*?);<\/script>/)[1]),
+          publicReport(projectEntry(sample(),'River','paper')));
+      }
+    }
+  }
+  assert.equal(await read(file),html(sample()));
+});
+
+test('reject malformed media, conflicting years, invalid flags and unsafe input without creating an output',async t=>{
+  const {dir,file,run}=await fixture(t);
+  await writeFile(file,html(sample()));
+  const movie=join(dir,'PRIVATE-movie.mp4');
+  const bad=(...args)=>{
+    const {status,stdout,stderr}=spawnSync(process.execPath,[cli,'--video',movie,'--out',dir,'--alias','River',...args],
+      {cwd:dir,encoding:'utf8',timeout:20000});
+    assert.equal(status,1);
+    assert.doesNotMatch(stdout+stderr,/PRIVATE-|WrappedExample|输出目录/);
+  };
+  for(const fake of [Buffer.alloc(0),Buffer.alloc(2048),filmFixture('webm'),filmFixture('mp4').subarray(0,1800)]){
+    await writeFile(movie,fake);
+    bad('--year','2026');
+  }
+  await writeFile(movie,filmFixture('mp4'));
+  bad();bad('--year','2026','--include-usage');bad('--year','2026','--include-trends');
+  bad('--year','2026','--report',file);
+  assert.equal(run('--alias','River','--video',file).status,1);
+  assert.deepEqual((await readdir(dir)).sort(),['PRIVATE-REPORT.html','PRIVATE-movie.mp4']);
+});

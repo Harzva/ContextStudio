@@ -13,7 +13,7 @@ import {
   topics,
 } from './vendor/context-wrapped/local/movie-vocabulary.mjs';
 
-const vocabulary = [
+export const vocabulary = Object.freeze([
   '直接实现',
   '用中文回答',
   '继续',
@@ -44,7 +44,7 @@ const vocabulary = [
   '先把',
   '可不可以',
   '怎么做',
-];
+]);
 const matcher = new RegExp([...vocabulary].sort((a, b) => b.length - a.length).join('|'), 'g');
 
 function cleanRequest(text) {
@@ -62,6 +62,16 @@ function cleanRequest(text) {
     )
     .trim();
   return { clean, human };
+}
+
+function dictionaryHits(text, request) {
+  return text.length <= 4096 && request.human.length <= 120
+    ? new Set(request.human.match(matcher)) : new Set();
+}
+
+// Multi-device files retain fixed dictionary indexes, never free-form words.
+export function commandIndexes(text) {
+  return [...dictionaryHits(text, cleanRequest(text))].map(name => vocabulary.indexOf(name));
 }
 
 // Only the optional, local movie analysis reads this fixed vocabulary.
@@ -153,10 +163,7 @@ export function commandCounter(enabled, includeInsights) {
   function add(row) {
     commandInputs++;
     const request = cleanRequest(row.text);
-    const hits =
-      enabled && row.text.length <= 4096 && request.human.length <= 120
-        ? new Set(request.human.match(matcher))
-        : [];
+    const hits = enabled ? dictionaryHits(row.text, request) : new Set();
     if (!hits.size && !analysis) { trend?.add(row, []); return; }
     // The kernel has collapsed double-written turns. Ignore exact mirrors
     // between files too, while preserving repeated instructions at new times.

@@ -164,7 +164,7 @@ export function usageCounter() {
   }
   function finish() {
     for (const [sid,data] of sessions) sessions.set(sid,byYear(data));
-    return (y,rows)=>{
+    return (y,rows,onSample)=>{
       const seen=new Set();
       let value;
       for (const {session_id:sid} of rows) {
@@ -172,6 +172,7 @@ export function usageCounter() {
         const sample=sessions.get(sid)?.get(y);
         if (!sample) continue;
         seen.add(sid);
+        onSample?.(sid,sample);
         value=add(value,sample);
       }
       if (!value || !count(value.total)) return;

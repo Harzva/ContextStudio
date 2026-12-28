@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "iteration": "contextstudio-0.2.0-alpha.13",
+  "scope": "多机汇总、接续已有年报或短片、个人建站。",
+  "problem_evidence": [
+    "已有短片但尚未建站的人需要从视频直接进入发布流程。原来的建站命令必须提供一份互动网页。",
+    "把设备活跃日直接相加，会把同一天在不同电脑上的使用算作多天。"
+  ],
+  "components": [
+    {
+      "library": "Project",
+      "component": "个人站公开选项和提示词预览",
+      "source": "site/pages-prompt.js",
+      "version": "0.2.0-alpha.13",
+      "mode": "adapted",
+      "mechanism": "首页和模板广场共用同一组单选框、复选框与复制逻辑。公开原片、Token 和字数各自选择。",
+      "implementation": ["site/index.html", "site/main.js", "site/templates.js", "site/pages-prompt.js"],
+      "reason": "直接沿用原来选择的皮肤和个人站地址。"
+    },
+    {
+      "library": "Project",
+      "component": "设备和月份比较",
+      "source": "packages/cli/lib/device-book.mjs",
+      "version": "0.2.0-alpha.13",
+      "mode": "adapted",
+      "mechanism": "月份和指标用按钮切换，每台电脑以链接进入自己的年报。合计另算。",
+      "implementation": ["packages/cli/lib/device-book.mjs"],
+      "reason": "能逐台核对输入数和活跃日。"
+    },
+    {
+      "library": "HTML",
+      "component": "video controls",
+      "source": "scripts/recap/pages-film.mjs",
+      "version": null,
+      "mode": "adapted",
+      "mechanism": "相对链接加载现有视频。键盘进入播放器内部控件时，外层保留焦点轮廓。",
+      "implementation": ["scripts/recap/pages-film.mjs", "scripts/pages.mjs"],
+      "reason": "播放页随个人站一起部署，支持在本机直接打开。"
+    }
+  ],
+  "aesthetic_review": [
+    {"dimension":"hierarchy","before":null,"after":null,"evidence":"手机先读到发布范围，然后是可选内容与复制按钮。视频放在独立页面，保留原片比例。"}
+  ],
+  "verification": [
+    {"check":"Chrome 交互","status":"PASS","evidence":"四种宽度，另测桌面深色偏好。30 组检查覆盖复制、切换月份和指标、空月份、返回汇总和在三种站点中播放已有视频。"},
+    {"check":"UI-KB","status":"PASS","evidence":"首页两个入口、模板广场、多机书、单机页、纯视频页和两种带视频的站点。320、390、768、1440 像素下没有阻断项。"}
+  ],
+  "limitations": [
+    "窄屏为 Chrome 模拟视口。测试捕获待复制内容，不改变系统剪贴板。",
+    "样式建议涉及已有控件边界和智能体分行。个人设备和视频测试使用隔离数据，没有代任何人发布。"
+  ]
+}

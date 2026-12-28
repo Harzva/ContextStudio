@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 import {parseArgs} from 'node:util';
+import {homedir} from 'node:os';
+import {basename,join,resolve} from 'node:path';
+import {deviceYear} from '../lib/annual-devices.mjs';
+import {DeviceError} from '../lib/device-files.mjs';
 import fs from 'node:fs/promises';
 import {Studio,candidateSources} from '../lib/studio.mjs';
 import {collectLocalYears,listAnnualSources,localReport} from '../lib/local-annual.mjs';
@@ -7,11 +11,11 @@ import {serve} from '../lib/server.mjs';
 import {runMcp} from '../lib/mcp.mjs';
 import {createLocalEmbedder} from '../lib/embeddings.mjs';
 import {spiderToBatch} from '../lib/spider-batch.mjs';
-const version='0.2.0-alpha.12';
-const help='ContextStudio '+version+'\n  sources --local | report --local [--year YYYY] [--sources codex,kimi,opencode] [--metadata]\n  sources | status | source add ABSOLUTE_DIR [--content] | source remove EXACT_DIR\n  scan [--verify stat|digest] [--full] | search QUERY [--content] [--project PROJECT_ID] | report [--year YYYY]\n  pack QUERY [--content] [--max-bytes N] [--project PROJECT_ID]\n  memory list | memory add EVIDENCE_ID TEXT | memory remove ID\n  provider list | provider grant PROVIDER SCOPE REVISION [--content]\n  provider import JSON_FILE | provider revoke PROVIDER SCOPE\n  spider export FOLDERMAP_JSON [--provider spider] [--scope foldermap] [--scope-revision N] [--sequence N] [--no-git] [--stats]\n  spider import FOLDERMAP_JSON [--provider spider] [--scope foldermap] [--scope-revision N] [--sequence N] [--grant] [--no-git]\n  context search QUERY | context read ID | context graph ID [--depth N]\n  context bundle QUERY | context index [--embed-url URL --embed-model MODEL]\n  evolution list | evolution history PROPOSAL_ID | evolution edit JSON_FILE | evolution suggest EVIDENCE_ID | evolution propose JSON_FILE | evolution review ID REVISION approve|reject|revoke NOTE [--supersede TARGET_PROPOSAL_ID]\n  reflect run [--provider P --scope S] [--project ID] [--full] [--min-hits N]\n  reflect observations [--domain D] [--layer directive|experience] [--limit N]\n  reflect conflicts [--state open|resolved-supersede|resolved-keep|dismissed|all]\n  reflect resolve CONFLICT_ID supersede|keep-old|coexist NOTE [--revision N]\n  reflect directives [--domain D] [--content] | reflect models [--domain D] [--q QUERY] [--content]\n  reflect export OUT_DIR [--domain D]\n  Context filters: --provider PROVIDER --scope SCOPE --project PROJECT_ID --kind KIND --limit N --content\n  Semantic retrieval: --embed-url http://127.0.0.1:PORT/v1/embeddings --embed-model MODEL\n  purge | serve [--port N] [--no-auto-icons] | mcp [--allow-text] [--provider PROVIDER --scope SCOPE] [--trust-domains P:S,...] [--allowed-projects ID_OR_URI,...]\n  Global: --home ABSOLUTE_STATE_DIR. No logs are read until an authorized scan.';
+const version='0.2.0-alpha.13';
+const help='ContextStudio '+version+'\n  report --devices DIR [--local [--device LABEL]] [--year YYYY] [--name NAME] [--theme ID] [--out DIR]\n  sources --local | report --local [--year YYYY] [--sources codex,kimi,opencode] [--metadata]\n  sources | status | source add ABSOLUTE_DIR [--content] | source remove EXACT_DIR\n  scan [--verify stat|digest] [--full] | search QUERY [--content] [--project PROJECT_ID] | report [--year YYYY]\n  pack QUERY [--content] [--max-bytes N] [--project PROJECT_ID]\n  memory list | memory add EVIDENCE_ID TEXT | memory remove ID\n  provider list | provider grant PROVIDER SCOPE REVISION [--content]\n  provider import JSON_FILE | provider revoke PROVIDER SCOPE\n  spider export FOLDERMAP_JSON [--provider spider] [--scope foldermap] [--scope-revision N] [--sequence N] [--no-git] [--stats]\n  spider import FOLDERMAP_JSON [--provider spider] [--scope foldermap] [--scope-revision N] [--sequence N] [--grant] [--no-git]\n  context search QUERY | context read ID | context graph ID [--depth N]\n  context bundle QUERY | context index [--embed-url URL --embed-model MODEL]\n  evolution list | evolution history PROPOSAL_ID | evolution edit JSON_FILE | evolution suggest EVIDENCE_ID | evolution propose JSON_FILE | evolution review ID REVISION approve|reject|revoke NOTE [--supersede TARGET_PROPOSAL_ID]\n  reflect run [--provider P --scope S] [--project ID] [--full] [--min-hits N]\n  reflect observations [--domain D] [--layer directive|experience] [--limit N]\n  reflect conflicts [--state open|resolved-supersede|resolved-keep|dismissed|all]\n  reflect resolve CONFLICT_ID supersede|keep-old|coexist NOTE [--revision N]\n  reflect directives [--domain D] [--content] | reflect models [--domain D] [--q QUERY] [--content]\n  reflect export OUT_DIR [--domain D]\n  Context filters: --provider PROVIDER --scope SCOPE --project PROJECT_ID --kind KIND --limit N --content\n  Semantic retrieval: --embed-url http://127.0.0.1:PORT/v1/embeddings --embed-model MODEL\n  purge | serve [--port N] [--no-auto-icons] | mcp [--allow-text] [--provider PROVIDER --scope SCOPE] [--trust-domains P:S,...] [--allowed-projects ID_OR_URI,...]\n  Global: --home ABSOLUTE_STATE_DIR. No logs are read until an authorized scan.';
 async function jsonFile(file){const stat=await fs.stat(file);if(!stat.isFile()||stat.size>8*1024*1024)throw Error('JSON file must be a regular file <= 8 MiB');return JSON.parse(await fs.readFile(file,'utf8'));}
 try{
- const {values:v,positionals:p}=parseArgs({allowPositionals:true,options:{local:{type:'boolean'},sources:{type:'string'},metadata:{type:'boolean'},home:{type:'string'},year:{type:'string'},content:{type:'boolean'},project:{type:'string'},'max-bytes':{type:'string'},port:{type:'string'},'no-auto-icons':{type:'boolean'},'allow-text':{type:'boolean'},help:{type:'boolean'},version:{type:'boolean'},provider:{type:'string'},scope:{type:'string'},kind:{type:'string',multiple:true},limit:{type:'string'},depth:{type:'string'},'embed-url':{type:'string'},'embed-model':{type:'string'},state:{type:'string'},verify:{type:'string'},full:{type:'boolean'},'trust-domains':{type:'string',multiple:true},'allowed-projects':{type:'string',multiple:true},'scope-revision':{type:'string'},sequence:{type:'string'},grant:{type:'boolean'},'no-git':{type:'boolean'},stats:{type:'boolean'},'min-hits':{type:'string'},domain:{type:'string'},layer:{type:'string'},revision:{type:'string'},q:{type:'string'},supersede:{type:'string'}}});
+ const {values:v,positionals:p}=parseArgs({allowPositionals:true,options:{devices:{type:'string'},device:{type:'string'},name:{type:'string'},theme:{type:'string'},out:{type:'string'},local:{type:'boolean'},sources:{type:'string'},metadata:{type:'boolean'},home:{type:'string'},year:{type:'string'},content:{type:'boolean'},project:{type:'string'},'max-bytes':{type:'string'},port:{type:'string'},'no-auto-icons':{type:'boolean'},'allow-text':{type:'boolean'},help:{type:'boolean'},version:{type:'boolean'},provider:{type:'string'},scope:{type:'string'},kind:{type:'string',multiple:true},limit:{type:'string'},depth:{type:'string'},'embed-url':{type:'string'},'embed-model':{type:'string'},state:{type:'string'},verify:{type:'string'},full:{type:'boolean'},'trust-domains':{type:'string',multiple:true},'allowed-projects':{type:'string',multiple:true},'scope-revision':{type:'string'},sequence:{type:'string'},grant:{type:'boolean'},'no-git':{type:'boolean'},stats:{type:'boolean'},'min-hits':{type:'string'},domain:{type:'string'},layer:{type:'string'},revision:{type:'string'},q:{type:'string'},supersede:{type:'string'}}});
  const studio=new Studio({home:v.home});let result;
  const arg=i=>{if(p[i]===undefined||p[i]==='')throw Error('Missing argument. See --help.');return p[i];};
  const num=k=>v[k]===undefined?undefined:Number(v[k]);
@@ -19,8 +23,34 @@ try{
  const opts=()=>({provider:v.provider,scope:v.scope,project:v.project,kinds:v.kind,limit:num('limit'),depth:num('depth'),includeText:v.content===true,maxBytes:num('max-bytes')});
  const scope={sources:v.sources,metadata:!!v.metadata};
  if((v.local && !['sources','report'].includes(p[0])) || (!v.local && (v.sources!==undefined||v.metadata)))throw Error('Use sources --local or report --local');
+ if((v.devices!==undefined&&p[0]!=='report') || (v.devices===undefined&&['device','name','theme','out'].some(k=>v[k]!==undefined)))throw Error('Use report --devices DIR for multi-device options.');
  if(v.version||p[0]==='version')console.log(version);
  else if(v.help||!p.length)console.log(help);
+ else if(p[0]==='report'&&v.devices!==undefined){
+   if(p.length!==1||Object.keys(v).some(key=>!['devices','device','home','year','local','sources','out','name','theme'].includes(key)))throw Error('Use report --devices DIR [--local --device LABEL] [--year YYYY] [--out DIR]');
+   const year=Number(v.year??new Date().getFullYear());
+   const {ALLOWED_THEME_IDS}=await import('../lib/wrapped-bridge.mjs');
+   if(v.out===''||!ALLOWED_THEME_IDS.includes(v.theme??'toybox'))throw Error('Check --out and --theme.');
+   try{
+     const {book,coverage,localId}=await deviceYear({directory:v.devices,year,local:!!v.local,device:v.device,sources:v.sources});
+     const {renderDeviceBook}=await import('../lib/device-book.mjs');
+     const pages=renderDeviceBook(book,{theme:v.theme,name:v.name});
+     const parent=resolve(v.out??join(homedir(),'Downloads'));
+     await fs.mkdir(parent,{recursive:true,mode:0o700});
+     const output=await fs.mkdtemp(join(parent,'ContextStudio-'+year+'-'));
+     const site=join(output,'site');
+     await fs.mkdir(site,{mode:0o700});
+     const save=(file,data)=>fs.writeFile(join(site,file),data,{flag:'wx',mode:0o600});
+     for(const [file,data] of pages)await save(file,data);
+     await save('.nojekyll','');
+     result={year,timeZone:book.timeZone,devices:book.devices.length,sessions:book.combined.sessions,
+       days:book.combined.daily.filter(Boolean).length,compare:book.compare,coverage,
+       ...(localId?{snapshot:localId+'.csdevice'}:{}),output:join(basename(output),'site','index.html')};
+   }catch(e){
+     if(e instanceof DeviceError)throw e;
+     throw Error('Unable to build the multi-device yearbook. Check input and output folders.');
+   }
+ }
  else if(p[0]==='sources')result=v.local?listAnnualSources(scope):await candidateSources();
  else if(p[0]==='report' && v.local){
    if(v.year!==undefined && !/^20\d{2}$/.test(v.year)) throw Error('Expected a year between 2000 and 2099');

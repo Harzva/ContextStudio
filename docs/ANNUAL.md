@@ -1,5 +1,7 @@
 # 用自己的记录做 AI 年报
 
+**已经有成品？** 先运行 `node scripts/resume.mjs --year 2026`。已有网页或成片可[接着做个人站](PAGES.md)，不用为关联仓库重扫对话。多台电脑请看[多机采集、同步和汇总](MULTI-DEVICE.md)。普通的 `--local` 只读本机，不会扫描其他电脑，也不会自动推送。
+
 [看 harzva 的有声短片](https://harzva.github.io/ContextStudio/#video) · [换皮肤](https://harzva.github.io/ContextStudio/#skins) · [复制提示词](../README.md#做一份自己的)
 
 在有本机文件访问能力的 Codex 或 Claude Code 中发送首页提示词，请它代你执行。它们是助手，采集来源不限于这两种。也可以下载或克隆完整的主分支，解压后在仓库根目录执行这条命令。

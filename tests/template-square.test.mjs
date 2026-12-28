@@ -28,7 +28,7 @@ test('catalog identifies usable exports separately from film and cover examples'
   for(const name of ['art/harzva-images.zip','media/continue.mp4','media/journal.mp4','report.html'])media(name);
   assert.equal(library.find(x=>x.id==='journal').excerpt,true);
   for(const page of ['index.html','templates.html']){
-    assert.match(read(page),/src="pages-prompt\.js"/);
+    assert.match(read(page),/src="pages-prompt\.js\?v=annual13"/);
     for(const [,href] of read(page).matchAll(/(?:src|href|poster)="([^"]+)"/g)){
       if(!/^(?:[a-z]+:|#|\.\/#|\.\/$)/i.test(href))media(href.split(/[?#]/)[0]);
     }
@@ -53,4 +53,32 @@ test('both publishing prompts reuse an existing report and expose only the selec
   const fallback=pages.message('unsafe --source PRIVATE-DATA');
   assert.doesNotMatch(fallback,/PRIVATE-DATA|--include-usage|--include-trends/);
   assert.match(fallback,/--theme toybox/);
+});
+
+test('the README, download and website agree on resuming, private aggregation and opt-in film publication',()=>{
+  const readme=read('../README.md');
+  const blocks=[...readme.matchAll(/```text\n([\s\S]+?)\n```/g)].map(x=>x[1]);
+  assert.equal(blocks[0],read('prompt.txt').trim());
+  assert.equal(blocks[1],pages.multi('toybox'));
+  assert.match(blocks[2],/scripts\/resume\.mjs --year 2026/);
+  assert.match(blocks[2],/只有视频/);
+  assert.match(blocks[2],/沿用原仓库/);
+  for(const theme of ALLOWED_THEME_IDS){
+    const multi=pages.multi(theme);
+    const cmds=multi.split('\n').filter(l=>l.startsWith('node scripts/recap.mjs'));
+    assert.deepEqual(cmds,['',' --local'].map(local=>
+      'node scripts/recap.mjs'+local+' --devices "<私人父目录>" --year 2026 --theme '+theme));
+    assert.match(multi,/先接收同一个文件夹/);
+    for(const film of [false,true]){
+      const text=pages.message(theme,false,true,false,film);
+      assert.ok(text.indexOf('scripts/resume.mjs')<text.indexOf('scripts/pages.mjs'));
+      assert.ok(text.includes('node scripts/pages.mjs --devices "<私人父目录>" --year 2026 --alias "<公开署名>" --theme '+theme+' --include-usage'));
+      assert.ok(text.includes('node scripts/pages.mjs --video "<我的成片路径>" --year 2026'));
+      assert.equal(text.includes('有成片时'),film);
+      assert.equal(text.includes('不默认公开视频'),!film);
+      assert.match(text,/不重复建仓/);
+      assert.match(text,/绝不提交私人目录/);
+    }
+  }
+  assert.equal(pages.multi('unknown'),pages.multi('toybox'));
 });

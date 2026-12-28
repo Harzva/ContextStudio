@@ -15,3 +15,9 @@ packages/user-input-archive/
 
 # Python release tooling and local staging
 __pycache__/
+
+# Personal, encrypted device exchange only. Never ship these files.
+ContextStudio-private-*/
+.contextstudio-devices/
+*.csdevice
+group.key

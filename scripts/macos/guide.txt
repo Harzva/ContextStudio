@@ -22,3 +22,13 @@ Apple 芯片 Mac · 预发布版 v{version} · 需要 ARM64 版 Node.js 22.13 �
 升级前请停止旧版本并备份工作区。此包没有 Apple Developer ID 签名，未发布至 npm。内含 Context Wrapped v2.4.0 阅读器，不需要另外安装。
 软件包来自 GitHub Actions 构建 {run_id}。
 图标来源见 https://github.com/Harzva/ContextStudio/blob/v{version}/docs/MOVIE-ARTWORK.md
+
+多台电脑怎么合并？
+
+工作台默认做本机年报。多机请在终端进入解压后的 ContextStudio 目录，运行
+node node_modules/contextstudio/bin/contextstudio.mjs report --local --devices "$HOME/ContextStudio-sync" --year 2026
+
+把生成的 ContextStudio-private-2026 文件夹私下同步到下一台电脑，再在下一台采集。只需汇总时去掉 --local。打开下载目录下 output 所指的网页。不要公开这个私人目录、密钥或统计包。
+
+已有网页、已有视频或想用自己的 GitHub 仓库，参考
+https://github.com/Harzva/ContextStudio/blob/main/docs/PAGES.md

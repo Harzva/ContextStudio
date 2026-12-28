@@ -149,3 +149,16 @@ test('old report links keep the chosen theme and chapter on fixed local targets'
     assert.equal(dest,to+'.html?theme=celadon#usage');
   }
 });
+
+test('the device guide and website agree with the published totals and day union',()=>{
+  const doc=readFileSync(new URL('../docs/DEVICE-EDITION.md',import.meta.url),'utf8');
+  const home=readFileSync(new URL('../site/index.html',import.meta.url),'utf8');
+  const n=x=>x.toLocaleString('en-US');
+  const {total,sessions,days}=combined;
+  const before=sum(expected.map(key=>data[key].report.days));
+  assert.ok(doc.includes('| **五机汇总** | | **'+n(total)+'** | **'+n(sessions)+'** | **'+days+'** |'));
+  assert.ok(doc.includes(before+' 个分机活跃日合成 '+days+' 天'));
+  assert.ok(home.includes(n(total)+' 条输入、'+n(sessions)+' 场对话。'+days+' 个活跃日'));
+  assert.ok(home.includes('活跃日加起来是 '+before+' 天'));
+  assert.ok(home.includes('合起来是 <strong>'+days+' 天</strong>'));
+});

@@ -3,6 +3,8 @@ import {parseArgs} from 'node:util';
 import {homedir,tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {mkdir,mkdtemp,realpath,rm,writeFile} from 'node:fs/promises';
+import {deviceYear} from '../packages/cli/lib/annual-devices.mjs';
+import {DeviceError} from '../packages/cli/lib/device-files.mjs';
 import {Studio} from '../packages/cli/lib/studio.mjs';
 import {collectLocalYears,listAnnualSources,localReport} from '../packages/cli/lib/local-annual.mjs';
 import {movieMusic,validMusic} from '../packages/cli/web/movie-plan.js';
@@ -19,8 +21,12 @@ import {socialCopy,storyHtml} from './recap/story.mjs';
 
 const help = [
   'ContextStudio · 我的 AI 年报',
+  '已有成品先盘点：node scripts/resume.mjs --year 2026',
+  '多机只汇总：node scripts/recap.mjs --devices "<私人父目录>" --year 2026',
   'node scripts/recap.mjs --local --year 2026 --theme toybox',
   '  --local        自动汇总本机可用的智能体记录，按输入时间分年。无需导入。',
+  '  --devices DIR  私人多机目录。加 --local 采集本机并汇总，不加只合并已同步的设备包。默认生成网页。',
+  '  --device NAME  多机采集的设备昵称，默认按操作系统命名。不会读取计算机名。',
   '  --list-sources  仅查看支持的工具和记录位置是否存在，不读会话正文。',
   '  --sources IDS  搭配 --local 或 --list-sources，例如 --sources codex,kimi,opencode。',
   '  --source DIR   只处理指定的 Codex 或 Claude Code 记录目录。可重复，替代自动发现。',
@@ -39,12 +45,19 @@ const help = [
 let stage='检查参数';
 async function main(){
   const {values:v}=parseArgs({options:{
+    devices:{type:'string'},device:{type:'string'},
     local:{type:'boolean'},'list-sources':{type:'boolean'},sources:{type:'string'},source:{type:'string',multiple:true},offline:{type:'string'},
-    year:{type:'string'},theme:{type:'string',default:'toybox'},music:{type:'string',default:'starlight'},format:{type:'string',default:'all'},
+    year:{type:'string'},theme:{type:'string',default:'toybox'},music:{type:'string',default:'starlight'},format:{type:'string'},
     gallery:{type:'string'},name:{type:'string'},'hide-projects':{type:'boolean'},metadata:{type:'boolean'},
     'no-auto-icons':{type:'boolean'},out:{type:'string'},help:{type:'boolean',short:'h'}
   }});
   if(v.help){console.log(help);return;}
+  const multi=v.devices!==undefined;
+  v.format??=multi?'report':'all';
+  if(multi){
+    if(v.source||v.metadata||v['list-sources']||!v.local&&(v.device!==undefined||v.sources!==undefined))
+      throw new DeviceError('--devices 只能搭配本机采集或单独汇总。筛选来源或命名设备时请加 --local。');
+  }else if(v.device!==undefined)throw new DeviceError('--device 请与 --local --devices 私人目录 一起使用。');
   if(v.source && (v.local || v.sources!==undefined || v['list-sources'])) throw Error('Incompatible sources');
   if(v.gallery!==undefined){
     stage='检查 --gallery，需填写公开英文署名，搭配 --format report 或 all';
@@ -56,7 +69,7 @@ async function main(){
     for(const row of listAnnualSources(scope)) console.log(row.id+' · '+row.name+' · '+(row.available?'发现记录位置':'未发现记录位置'));
     return;
   }
-  if(!v.local && !v.source?.length){
+  if(!multi && !v.local && !v.source?.length){
     if(v.sources!==undefined)throw Error('Expected --local');
     console.log(help);return;
   }
@@ -65,13 +78,28 @@ async function main(){
     !['images','motion','copy','report','all'].includes(v.format)) throw Error('Invalid options');
   const want=key=>v.format==='all'||v.format===key;
   const content=!v.metadata;
-  const includeProjects=!v['hide-projects'];
+  const includeProjects=!multi&&!v['hide-projects'];
   stage='检查记录范围，请用 --list-sources 查看可用名称';
   const roots=v.source ? [...new Set(await Promise.all(v.source.map(p=>realpath(resolve(p)))))] : null;
   const temp=await mkdtemp(join(tmpdir(),'contextstudio-annual-'));
   try {
-    let source;
-    if(roots){
+    let source,book;
+    if(multi){
+      stage='核对各机统计';
+      let kernel;
+      const result=await deviceYear({directory:v.devices,year,local:!!v.local,device:v.device,sources:v.sources,
+        getKernel:()=>kernel??=kernelFor(temp,v.offline),onProgress:name=>console.log('正在本机统计 '+name+'…')});
+      book=result.book;
+      source=book.combined;
+      const {removedInputs,removedSessions,removedDays}=book.compare;
+      for(const row of result.coverage){
+        if(row.warnings)console.warn(row.name+' 部分记录读取异常。');
+        if(row.undated)console.warn(row.name+' 跳过 '+row.undated+' 条未定年输入。');
+      }
+      if(result.localId)console.log('已写入本机设备包 '+result.localId+'.csdevice。只在自己的设备间同步整个 ContextStudio-private-'+year+' 文件夹，切勿公开。');
+      console.log(year+' 年 · '+book.timeZone+' · '+book.devices.length+' 台设备 · '+source.sessions.userInputs+' 条输入 · '+source.sessions.n+' 场对话 · '+source.daily.filter(Boolean).length+' 个活跃日');
+      console.log('合并重复输入 '+removedInputs+' 条、会话 '+removedSessions+' 场、活跃日 '+removedDays+' 天。');
+    }else if(roots){
       // Explicit directories are a hard boundary. Do not auto-discover any
       // other account, application or database when --source is present.
       stage='载入本机采集器';
@@ -120,6 +148,16 @@ async function main(){
     if(want('motion')&&autoIcons) console.log('正在匹配排行图标。缺少缓存时从公开来源获取固定图集，统计留在本机。');
     stage='生成年报';
     if(want('report')){
+      if(book){
+        const {renderDeviceBook}=await import('../packages/cli/lib/device-book.mjs');
+        const site=join(out,'site');
+        await mkdir(site,{mode:0o700});
+        for(const [file,html] of renderDeviceBook(book,options)){
+          await save(join('site',file),html);
+        }
+        await save(join('site','.nojekyll'),'');
+        console.log('打开 site/index.html 对比各机。report.html 是单页汇总。发布前可用 scripts/pages.mjs 另存精简公开版。');
+      }
       const report=buildWrappedReport(includeProjects?source:{...source,projects:[]},options);
       const page=storyHtml(report);
       const showMarks=want('motion')&&autoIcons&&report.insights?.promptTrend?.series?.length>1;
@@ -176,7 +214,8 @@ async function main(){
     await rm(temp,{recursive:true,force:true,maxRetries:5,retryDelay:250});
   }
 }
-main().catch(()=>{
+main().catch(error=>{
+  if(error instanceof DeviceError){console.error(error.message);process.exitCode=1;return;}
   // Native diagnostics and error objects may contain paths or conversation text.
   console.error('未完成。当前步骤「'+stage+'」。可运行 node scripts/recap.mjs --help 查看用法。');
   process.exitCode=1;

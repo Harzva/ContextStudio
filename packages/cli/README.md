@@ -50,6 +50,17 @@ Inspect `archivesSeen`, `archivesDecoded`, `shadowedArchives` and `oversizedReco
 
 持久搜索索引需先选择数据源，明确授权并手动扫描，才能在工作台全文检索、查看证据记忆和上下文包。只做年报可在「统计与工程」点「扫描本机并生成年报」，无需先建索引或导入。年报可在「统计与工程」中选择年份、主题、署名并下载离线 HTML。默认使用最近有记录的年份。下载的报告可能包含工程名，分享前请预览。
 
+### 用几台电脑做一份年报
+
+在第一台电脑运行第一条命令。把生成的 `ContextStudio-private-2026` 整个文件夹私下同步到下一台电脑的同一父目录，再在下一台运行第一条命令，换个昵称。第二条命令只合并现有包，无需重读本机记录。设备名可省略，默认按系统取名。
+
+    contextstudio report --devices "$HOME/ContextStudio-sync" --local --device "Desk" --year 2026
+    contextstudio report --devices "$HOME/ContextStudio-sync" --year 2026 --name River
+
+打开输出父目录（默认下载目录）中 JSON 的 `output` 所指网页。设备名和日期会显示在年报上。按首台电脑时区去重，跨机重叠的日期只算一天。私人目录含密钥和设备统计包，不要发布或提交到仓库。只有使用 `--local` 才采集本机。单独的网页或视频不含逐条标识，不能直接加总。桌面工作台仍用于本机年报。
+
+[如何同步、导出合计视频和精简的 Pages 站点](https://github.com/Harzva/ContextStudio/blob/main/docs/MULTI-DEVICE.md)
+
 ### 年报和编程语言榜
 
 默认年报自动检测本机 14 种来源：Codex（含归档）、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE、Antigravity CLI、OpenCode、ZCode、Hermes 和 Bot Studio。Codex 或 Claude Code 也可以作为代你执行首页提示词的助手，这与采集范围不同。

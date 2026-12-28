@@ -33,7 +33,7 @@ function projectInfo(cwd, blockedPaths) {
   return {project,project_id:hash(idPath)};
 }
 
-function collector({blockedPaths,includeInsights}) {
+function collector({blockedPaths,includeInsights,device}) {
   const years = new Map(), seen = new Set(), meter=usageCounter();
   function add(status, {source,sessionId,cwd,timestamp,text,messageKey,estimated=false,n=1}) {
     const year = yearOf(timestamp);
@@ -54,6 +54,7 @@ function collector({blockedPaths,includeInsights}) {
     const session_id = hash(source,sid);
     rows.push({session_id,at,n,source,estimated,...projectInfo(cwd,blockedPaths)});
     if (!estimated && text) commands.add({source,native_id:key,session_id,occurred_at:at,text});
+    if (device?.year===year) device.input({source,key,session_id:family===source?session_id:hash(family,sid),at,n,estimated,text});
     status.inputs+=n;
   }
   function finish() {
@@ -63,7 +64,7 @@ function collector({blockedPaths,includeInsights}) {
       const {rows,commands}=years.get(year);
       rows.sort((a,b)=>a.at.localeCompare(b.at));
       const report=summarizeActivity(year,availableYears,rows);
-      const usage=usageFor(year,rows);
+      const usage=usageFor(year,rows,device?.year===year ? device.usage : undefined);
       reports.set(year,{...report,...commands.result(),...(usage?{usage}:{})});
     }
     return reports;
@@ -253,7 +254,7 @@ async function fromAdapter(entry,status,add,signal) {
 // run even on a machine with neither tool. Failed apps cannot suppress peers.
 export async function collectLocalYears({
   homeDir, codexHome, sources, metadata=false, includeInsights=false, signal, tempDir,
-  getKernel=()=>import('contextstudio-kernel'), onProgress=()=>{},
+  getKernel=()=>import('contextstudio-kernel'), onProgress=()=>{}, device,
 }={}) {
   signal?.throwIfAborted();
   const entries=annualSources({homeDir,codexHome,sources,metadata}).filter(s=>s.available);
@@ -266,7 +267,7 @@ export async function collectLocalYears({
     normPii(path.dirname(rawHome)), normPii(path.dirname(realHome)),
     normPii(rawTmp), normPii(realTmp),
   ]);
-  const active=collector({blockedPaths,includeInsights});
+  const active=collector({blockedPaths,includeInsights,device});
   const coverage=[];
   const ownTemp=!tempDir;
   const temp=tempDir ? await realpath(tempDir) : await realpath(await mkdtemp(path.join(tmpdir(),'contextstudio-scan-')));

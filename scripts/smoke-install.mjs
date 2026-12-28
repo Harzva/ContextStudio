@@ -23,9 +23,9 @@ const run=(command,args,options={})=>execFileSync(command,args,{cwd:dirs.app,env
 let server;
 try{
  await fs.writeFile(path.join(dirs.app,'package.json'),'{"name":"clean-room-consumer","version":"1.0.0","private":true}\n');
- const packs=['contextstudio-0.2.0-alpha.12.tgz','contextstudio-kernel-0.1.1.tgz','contextstudio-kernel-'+process.platform+'-'+process.arch+'-0.1.1.tgz'].map(n=>path.join(release,n));
+ const packs=['contextstudio-0.2.0-alpha.13.tgz','contextstudio-kernel-0.1.1.tgz','contextstudio-kernel-'+process.platform+'-'+process.arch+'-0.1.1.tgz'].map(n=>path.join(release,n));
  const npmArgs=mode==='offline'?['install','--offline','--ignore-scripts','--no-audit','--no-fund',...packs]
-  :['install','--registry='+registry,'--include=optional','contextstudio@0.2.0-alpha.12'];
+  :['install','--registry='+registry,'--include=optional','contextstudio@0.2.0-alpha.13'];
  if(mode==='loopback')env.NPM_CONFIG_AUDIT='false';
  for(const empty of [dirs.home,dirs.cache])assert.deepEqual(await fs.readdir(empty),[]);
  if(process.platform==='win32'){const cli=path.join(path.dirname(node),'node_modules','npm','bin','npm-cli.js');run(node,[cli,...npmArgs]);}else run(npm,npmArgs);
@@ -44,7 +44,7 @@ try{
  }
  const bin=path.join(dirs.app,'node_modules','contextstudio','bin','contextstudio.mjs');
  const c=(...args)=>JSON.parse(run(node,[bin,'--home',dirs.state,...args]));
- assert.equal(run(node,[bin,'--version']).trim(),'0.2.0-alpha.12');
+ assert.equal(run(node,[bin,'--version']).trim(),'0.2.0-alpha.13');
  assert.deepEqual(c('sources'),[]);assert.deepEqual(c('status').sources,[]);
  // Exercise the installed adapters with an isolated profile on every target.
  const agents=c('sources','--local');
@@ -58,6 +58,17 @@ try{
  const localAnnual=c('report','--local','--year','2026');
  assert.deepEqual(localAnnual.sources,[{source:'Pi',sessions:1,userInputs:1}]);
  assert.ok(!JSON.stringify(localAnnual).includes('PACKAGE-PRIVATE'));
+ // Exercise the shipped device reader and a true merge-only pass on every OS.
+ const devices=path.join(base,'private');
+ const flags=['report','--year','2026','--devices',devices,'--out',dirs.app];
+ const first=c(...flags,'--local','--device','Desk');
+ const merged=c(...flags);
+ assert.deepEqual(first.sessions,{n:1,userInputs:1});
+ assert.deepEqual(merged.sessions,first.sessions);
+ assert.equal(merged.coverage.length,0);
+ assert.equal(merged.devices,1);
+ const page=await fs.readFile(path.join(dirs.app,merged.output),'utf8');
+ assert.ok(page.includes('contextstudio-devices')&&page.includes('Desk')&&!page.includes('PACKAGE-PRIVATE'));
  assert.deepEqual(c('status').sources,[]);
  const kernel=JSON.parse(run(node,['--input-type=module','-e','import {version} from "contextstudio-kernel";console.log(JSON.stringify(await version()))']));
  assert.equal(kernel.version,'0.1.1');
@@ -165,5 +176,5 @@ try{
  c('source','remove',dirs.logs);
  const revoked=c('search','authentication','--content');assert.equal(revoked.sessions.length,0);assert.equal(revoked.inputs.length,0);assert.equal(c('context','search','authentication','--content').hits.length,0);
  assert.match(await fs.readFile(path.join(dirs.logs,'synthetic-codex.jsonl'),'utf8'),/Refactor authentication/);
- console.log(JSON.stringify({status:'PASS',mode,native,appendChanged:delta.projection.changedSessions,platform:process.platform,arch:process.arch,node:process.version,kernel:kernel.version,cli:'0.2.0-alpha.12',emptyHome:true,sourcesBefore:0,coldSessions:cold.sessions,searchMatches:search.inputs.length,distinctProjects:2,warmBytesRead:0,memory:true,packRedaction:true,httpAuthentication:true,contextGraph:true,evolutionReview:true,externalProvider:true,incrementalProjection:true,zstd:true,oversizedRecord:true,archiveRollback:true,reviewHistory:true,revocation:true,sourcePreserved:true}));
+ console.log(JSON.stringify({status:'PASS',mode,native,appendChanged:delta.projection.changedSessions,platform:process.platform,arch:process.arch,node:process.version,kernel:kernel.version,cli:'0.2.0-alpha.13',emptyHome:true,sourcesBefore:0,coldSessions:cold.sessions,searchMatches:search.inputs.length,distinctProjects:2,warmBytesRead:0,memory:true,packRedaction:true,httpAuthentication:true,contextGraph:true,evolutionReview:true,externalProvider:true,incrementalProjection:true,zstd:true,oversizedRecord:true,archiveRollback:true,reviewHistory:true,revocation:true,sourcePreserved:true}));
 }finally{if(server){server.kill();if(server.exitCode===null)await once(server,'exit').catch(()=>{});}await fs.rm(base,{recursive:true,force:true,maxRetries:5,retryDelay:200});}

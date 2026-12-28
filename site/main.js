@@ -114,6 +114,7 @@ function galleryPrompt(theme){
   ].join('\n');
 }
 function promptFor(kind,theme=picked[0]){
+  if(kind==='devices')return ContextStudioPages.multi(theme);
   if(kind==='gallery')return galleryPrompt(theme);
   if(kind==='template')return [
     "帮我向 https://github.com/Harzva/ContextStudio 提交一款年报模板。",
@@ -132,9 +133,13 @@ function promptFor(kind,theme=picked[0]){
   const music=(kind==='all'||kind==='motion')&&songIds.includes(song.value)?song.value:'starlight';
   const flag=(kind==='all'?'':' --format '+kind)+(music==='starlight'?'':' --music '+music);
   return [
-    "用我本机自动检测到的智能体记录做一份 2026 AI 年报，无需手工导入。",
-    '从 https://github.com/Harzva/ContextStudio 获取主分支，',
-    '在仓库根目录用 Node.js 22.13 或更高版本运行',
+    "用我的真实记录做一份 2026 AI 年报。已有成品就接着做，只补缺的部分。",
+    "从 https://github.com/Harzva/ContextStudio 获取主分支，在仓库根目录用 Node.js 22.13+ 运行",
+    "node scripts/resume.mjs --year 2026",
+    "也检查我刚才提到的成品目录。有多份时先核对年份和归属，保留原件。",
+    "已导出的视频不要重做。只有 motion.html 时，先从它导出。只差网页时用 --format report。",
+    "如果已有同步好的多机目录，按 docs/MULTI-DEVICE.md 直接汇总，不重扫。",
+    "确实缺少统计时，才自动检测本机智能体记录，无需手工导入。完整生成命令为",
     'node scripts/recap.mjs --local --year 2026 --theme '+theme+flag,
     music==='none'?task.replace('带配乐与日历音效','带日历音效、不加配乐').replace('有声竖屏 MP4','只留音效、不加配乐的竖屏 MP4'):task,
     "没有数据就说明原因，绝不虚构或套用示例。原话只在本机统计。",
@@ -165,7 +170,7 @@ async function copy(value,caption=false){
   }
 }
 $$('[data-prompt]').forEach(btn=>btn.onclick=()=>copy(promptFor(btn.dataset.prompt)));
-$$('[data-view]').forEach(btn=>btn.onclick=()=>showText(promptFor(btn.dataset.view),({gallery:'年报投稿提示词',template:'模板投稿提示词'})[btn.dataset.view]||'生成提示词'));
+$$('[data-view]').forEach(btn=>btn.onclick=()=>showText(promptFor(btn.dataset.view),({devices:'多机年报提示词',gallery:'年报投稿提示词',template:'模板投稿提示词'})[btn.dataset.view]||'生成提示词'));
 $$('[data-caption]').forEach(btn=>btn.onclick=()=>copy(btn.previousElementSibling.innerText,true));
 $('#close').onclick=()=>viewer.close();
 $('#copyText').onclick=()=>copy(textArea.value,$('#viewerTitle').innerText==='复制文案');

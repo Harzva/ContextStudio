@@ -661,7 +661,7 @@ function studioReader(html, report, publicCase) {
   const repo='https://github.com/Harzva/ContextStudio';
   const gallery='https://harzva.github.io/ContextStudio/';
   const year=reportYear(report.year);
-  const start='自动汇总本机各智能体的真实输入，无需手动导入，生成 '+year+' 年度报告。下载 '+repo+' 主分支，在仓库根目录用 Node.js 22.13+ 运行\n';
+  const start='自动汇总本机各智能体的真实输入，无需手动导入，生成 '+year+' 年度报告。下载 '+repo+' 主分支，在根目录用 Node.js 22.13+ 先运行 node scripts/resume.mjs --year '+year+'，优先复用已核对的网页和视频。已有私人多机目录按 docs/MULTI-DEVICE.md 汇总。缺少统计时才运行\n';
   const end='\n只在本机统计我的原话，不上传会话。交付互动年报、四张分享图、文案和带声音的竖屏视频，检查后告诉我保存位置。';
   if (!report.daily.some(cleanInt)) {
     const detail = [
@@ -687,7 +687,7 @@ function studioReader(html, report, publicCase) {
       '<blockquote id="agent-request">'+start+'node scripts/recap.mjs --local --year '+year+' --theme '+report.theme+end+'</blockquote>')
     .replace(/request\.textContent=request\.dataset\.original\+[^;]+;/,
       "request.textContent=request.dataset.original.replace(/--theme [a-z]+/, '--theme '+theme.id);")
-    .replaceAll('https://github.com/Harzva/context-wrapped/releases/latest/download/context-wrapped.html',repo+'/releases/tag/v0.2.0-alpha.12')
+    .replaceAll('https://github.com/Harzva/context-wrapped/releases/latest/download/context-wrapped.html',repo+'/releases/tag/v0.2.0-alpha.13')
     .replaceAll('https://github.com/Harzva/context-wrapped#本机使用',repo+'#readme')
     .replaceAll('https://github.com/Harzva/context-wrapped"',repo+'"')
     .replaceAll('href="https://harzva.online/context-wrapped/"','href="'+(publicCase?'./':gallery)+'"')

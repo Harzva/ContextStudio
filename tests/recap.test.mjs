@@ -41,7 +41,11 @@ test('GitHub prompt, theme choices and local command remain in sync',async()=>{
   }
   const result=run();
   assert.equal(result.status,0);
-  assert.ok(result.stdout.includes(prompt.split('\n').find(s=>s.startsWith('node '))));
+  const commands=prompt.split('\n').filter(s=>s.startsWith('node '));
+  assert.equal(commands.length,2);
+  assert.ok(commands[0].startsWith('node scripts/resume.mjs'));
+  assert.ok(commands[1].startsWith('node scripts/recap.mjs --local'));
+  for(const command of commands)assert.ok(result.stdout.includes(command));
   assert.equal(run('--local','--theme','unknown').status,1);
   assert.equal(run('--local','--music','../other').status,1);
   assert.equal(run('--local','--gallery','private/name').status,1);

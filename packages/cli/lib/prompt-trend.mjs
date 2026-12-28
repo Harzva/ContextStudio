@@ -68,8 +68,8 @@ function distribution(rows){
 export function promptCounter(){
   const starts=new Map(), events=[];
   let year;
-  function add(row,hits){
-    const length=promptLength(row.text);
+  function add(row,hits){ measured(row,hits,promptLength(row.text)); }
+  function measured(row,hits,length){
     const time=typeof row.occurred_at==='number'?row.occurred_at:Date.parse(row.occurred_at);
     if(!length || !Number.isFinite(time) || !row.session_id || !String(row.session_id).trim())return;
     const date=new Date(time);
@@ -104,7 +104,7 @@ export function promptCounter(){
     const byTool=tools.filter(name=>names.has(name)).map(name=>series(name,events.filter(e=>e.tool===name)));
     return {version:1,year,series:[series('all',events),...byTool]};
   }
-  return {add,result};
+  return {add,measured,result};
 }
 
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&!Object.is(n,-0);

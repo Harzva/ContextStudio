@@ -9,7 +9,7 @@
 | [linux-4090](https://harzva.github.io/ContextStudio/harzva/2026/linux-4090.html) | RTX 4090 | 9,914 | 655 | 142 |
 | [Mac Studio](https://harzva.github.io/ContextStudio/harzva/2026/mac-studio.html) | M1 Max | 17,383 | 4,572 | 113 |
 | [harzva](https://harzva.github.io/ContextStudio/harzva/2026/harzva.html) | HONOR HYM-WXX · GTX 1650 | 622 | 85 | 48 |
-| **五机汇总** | | **36,483** | **7,119** | **297** |
+| **五机汇总** | | **36,483** | **7,119** | **298** |
 
 两台 Windows 电脑都用 Ryzen 7 5800H。win-联想 配备 RTX 3060 Laptop，名为 harzva 的荣耀笔记本配备 GTX 1650。后者的 48 个活跃日中，47 天也用过别的设备。只有 5 月 25 日是它单独补上的。
 
@@ -43,4 +43,4 @@
 
 打开某台电脑的年报，点「复制年报链接」，链接会保留机型与当前皮肤。汇总、每台电脑和 GitHub 的网页也都能单独保存为 HTML，离线打开。公开页面只带统计和图表，不含原话、项目路径、用户目录、序列号或临时比对标识。
 
-想发布自己的单机报告，可参考[个人 GitHub Pages 指南](PAGES.md)。多机比对目前只用于这份已复核的案例。请勿把私人记录、临时比对文件或密钥提交到仓库。
+现在可以用[通用的多机采集和汇总命令](MULTI-DEVICE.md)做自己的版本。上表是较早独立核对过的实测快照。通用版本使用自己的原始记录和设备组，直接导入这几张网页无法复原私有比对信息。准备发布时参考[个人 GitHub Pages 指南](PAGES.md)。

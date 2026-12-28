@@ -30,12 +30,18 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
 ## 做一份自己的
 
+**默认先找成品，再补缺项。** 只做过视频也能接着做。普通提示词只生成本地文件，不会自动建仓或公开。想要链接，直接用[个人建站提示词](#发布到我的-github-pages)。多台电脑用[多机提示词](#多台电脑怎么合并)。
+
 复制下面的提示词，发给有本机文件访问能力的 **Codex 或 Claude Code**，请它代你执行。它们是执行提示词的助手，不代表采集来源只有两种。也可以先[挑一款皮肤](#六款年报预览)。
 
 ```text
-用我本机自动检测到的智能体记录做一份 2026 AI 年报，无需手工导入。
-从 https://github.com/Harzva/ContextStudio 获取主分支，
-在仓库根目录用 Node.js 22.13 或更高版本运行
+用我的真实记录做一份 2026 AI 年报。已有成品就接着做，只补缺的部分。
+从 https://github.com/Harzva/ContextStudio 获取主分支，在仓库根目录用 Node.js 22.13+ 运行
+node scripts/resume.mjs --year 2026
+也检查我刚才提到的成品目录。有多份时先核对年份和归属，保留原件。
+已导出的视频不要重做。只有 motion.html 时，先从它导出。只差网页时用 --format report。
+如果已有同步好的多机目录，按 docs/MULTI-DEVICE.md 直接汇总，不重扫。
+确实缺少统计时，才自动检测本机智能体记录，无需手工导入。完整生成命令为
 node scripts/recap.mjs --local --year 2026 --theme toybox
 导出互动年报、四张分享图、三份配文和带配乐与日历音效的竖屏视频。
 没有数据就说明原因，绝不虚构或套用示例。原话只在本机统计。
@@ -60,6 +66,32 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 
 </details>
 
+### 多台电脑怎么合并
+
+第一台建好私人文件夹，其他电脑先同步这份文件夹，再粘贴同一条提示词。**加入设备时自动去重，汇总后每台都有自己的网页。** 只用一台时不用开多机模式。
+
+```text
+把我自己的几台电脑合成一份 2026 AI 年报。已有成品和私人目录请接着用。
+从 https://github.com/Harzva/ContextStudio 取最新 main，在根目录用 Node.js 22.13+，先运行 node scripts/resume.mjs --year 2026。
+按 docs/MULTI-DEVICE.md 操作。优先使用我指定的私人父目录，未指定时用我主目录下的 ContextStudio-sync。把占位符换成实际路径。
+如果只需合并已同步的设备包，运行下面这条，别再读取本机对话。
+node scripts/recap.mjs --devices "<私人父目录>" --year 2026 --theme toybox
+如果要加入或更新当前电脑，运行下面这条，会同时生成汇总。设备名默认自动取，也可加 --device "昵称"。
+node scripts/recap.mjs --local --devices "<私人父目录>" --year 2026 --theme toybox
+第一台会创建 ContextStudio-private-2026。后续电脑先接收同一个文件夹，再运行。不要在每台独立建组。
+核对设备清单、去重前后条数和活跃天数，打开 site/index.html 和每台独立网页，告诉我保存位置。
+保留已有视频。不要相加旧网页的数字，不上传私人目录、密钥、原话或日志，不代发。
+```
+
+| 需要做什么 | 在仓库根目录运行 |
+| --- | --- |
+| 采集当前电脑并汇总 | `node scripts/recap.mjs --local --devices "$HOME/ContextStudio-sync" --year 2026` |
+| 只汇总已同步的设备包 | `node scripts/recap.mjs --devices "$HOME/ContextStudio-sync" --year 2026` |
+| 用合计数据生成网页、图、文案和视频 | 在汇总命令后加 `--format all` |
+| 导出一套精简的公开网页 | `node scripts/pages.mjs --devices "$HOME/ContextStudio-sync" --year 2026 --alias River` |
+
+上面的路径适用于 macOS、Linux 和 PowerShell。请把 `ContextStudio-private-2026` **整个文件夹**在自己的电脑间同步。它含有密钥和私人统计，不要上传到 GitHub。打开成品的 `site/index.html` 对比各月，点击设备名看单机。旧网页或视频缺少比对标识，不能直接相加。[操作步骤和去重规则](docs/MULTI-DEVICE.md) · [看五机实测](docs/DEVICE-EDITION.md)
+
 ### 这一年用了多少 Token
 
 harzva 的 2,917 场对话中，有 1,090 场留下用量记录。这些记录合计 **136.42 亿 Token**，其中 **133.39 亿** 是缓存读取。[看分项，切换是否计入缓存读取](https://harzva.github.io/ContextStudio/report.html?theme=toybox#usage)。缺记录的场次不估算，也不据此推算费用。
@@ -68,23 +100,30 @@ harzva 的 2,917 场对话中，有 1,090 场留下用量记录。这些记录�
 
 ## 发布到我的 GitHub Pages
 
-[选 Fork 或独立作品仓库，复制建站提示词](https://harzva.github.io/ContextStudio/#pages) · [手动建站、更新和撤下](docs/PAGES.md)
+**有视频、没建仓库，也能直接从这里开始。** [在官网选择仓库和公开内容](https://harzva.github.io/ContextStudio/#pages)，或复制下面这段话。已有年报站点就原地更新。首次建站可 Fork 项目，也可用独立的 `ai-2026` 仓库。
 
-已经有年报，换署名和皮肤可以直接复用。想保留项目源码就 Fork，想让仓库只放成品就选独立仓库 `ai-2026`。两种方式都用自己的账号托管，和下面的社区投稿分开。
+```text
+帮我把自己的 2026 AI 年报接着做到 GitHub Pages。先查已有成品和本人的年报仓库，不要推倒重做。
+从 https://github.com/Harzva/ContextStudio 获取最新 main，按 docs/PAGES.md 操作。用 Node.js 22.13+ 在根目录先运行 node scripts/resume.mjs --year 2026，也核对我提供的目录。
+已有 report.html 就直接换署名和皮肤。已有多机包就用 --devices 导出。不需要为建仓库重扫对话。
+已有视频请保留。只有视频也可以先在本机做播放页。只有 motion.html 就先从它导出。不要从视频猜统计。
+只在没有可用成品、需要年报时用 --local --format report 补做网页。不要用仓库样例。
+核对当前 GitHub 登录，用我指定的昵称或我的登录名。先预览并列出要公开的文件，视频只在我选定后公开。
+已有自己的年报站点，沿用原仓库、发布分支和地址。没有才 Fork 默认分支到本人账号，已有同源 Fork 就复用。首次从独立 gh-pages 分支根目录发布。
+多台电脑共用一个仓库。只提交本次公开目录里的文件。不要强推，不改上游，不上传日志、私有设备包、密钥、原始年报或工作目录。
+等 Pages 构建成功，实测首页、各设备链接和选定的成片，再告诉我仓库及公开地址。
+```
 
-~~~text
-把我的 2026 AI 年报发布到我自己的 GitHub Pages。复用 GitHub 登录和我指定的英文署名，没指定时用我的个人 GitHub 登录名。
-从 https://github.com/Harzva/ContextStudio 取最新 main，用 Node.js 22.13+ 在仓库根目录按 docs/PAGES.md 操作。
-优先用我已生成的单年 report.html，核对年份和条数，换署名或皮肤不重扫。不能用 site/report.html 或他人样例。
-仅在没有成品时运行 node scripts/recap.mjs --local --year 2026 --format report --theme toybox --hide-projects。没数据就停止。
-换成我的路径和署名，运行 node scripts/pages.mjs --report "<我的报告路径>" --alias "<公开署名>" --theme toybox
-打开新目录的 index.html，核对署名、数据和手机排版。我确认公开后，只 Fork 默认分支到我的账号，已有同源 Fork 就复用。
-在自己的 Fork 新建独立无父提交的 gh-pages 分支，只提交新目录里的 index.html、report.html 和 .nojekyll。遇到已有站点先核实，不覆盖、不强推。
-从 gh-pages 分支根目录开启 Pages，等部署成功，实测首页和报告后给我公开链接。
-不改上游，不提 PR，不上传原报告、项目、日志、原话、配置或凭据。
-~~~
+`node scripts/resume.mjs --year 2026` 只盘点下载目录的年报成品。保存在其他位置时加 `--dir "成品目录"`。
 
-要公开用量，可在 `scripts/pages.mjs` 命令后加 `--include-usage`。要分享月度字数分布和固定短语榜，加 `--include-trends`。两项默认都关。逐日和分时汇总会反映作息，公开提交也会保留历史。
+| 手头已有 | 如何准备要公开的文件 |
+| --- | --- |
+| 网页 | `node scripts/pages.mjs --report "report.html" --alias River` |
+| 视频 | `node scripts/pages.mjs --video "annual.mp4" --year 2026 --alias River` |
+| 网页和视频 | 在网页命令后加 `--video "annual.mp4"` |
+| 多台电脑 | 用上面的 `--devices` 导出，汇总和各设备共用一个站点 |
+
+`pages.mjs` 只在本机打包。个人助手按建站提示词创建或更新自己的站点。网页默认不公开 Token、字数和短语统计，需要时各自加 `--include-usage`、`--include-trends`。选中的视频会原样复制，请先检查画面、声音和元数据。[发布、更新与撤回指南](docs/PAGES.md)
 
 ## 把年报或模板放上来
 
@@ -221,7 +260,7 @@ https://harzva.github.io/ContextStudio/
 
 **A local-first AI context workspace.** Recover, search and reuse AI session context without uploading raw logs.
 
-ContextStudio 0.2.0-alpha.12 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.12) includes the workbench.
+ContextStudio 0.2.0-alpha.13 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.13) includes the workbench.
 
 ## Features
 
@@ -242,7 +281,7 @@ ContextStudio 0.2.0-alpha.12 is a portable CLI and loopback web workbench built 
 
 Requires Node.js 22.13+. [Back up existing state before upgrading](docs/RELEASE.md#upgrade-and-rollback). Install the CLI, SDK and matching native tarball together from a verified release directory. This example uses Apple Silicon.
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.12.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.13.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
     npx --offline --no-install contextstudio --help
     npx --offline --no-install contextstudio serve
 

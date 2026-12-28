@@ -1,4 +1,4 @@
-"""Build, inspect and combine only the expected alpha.12 npm archives. Run from repo root."""
+"""Build, inspect and combine only the expected alpha.13 npm archives. Run from repo root."""
 import base64
 import hashlib
 import json
@@ -14,7 +14,7 @@ import zipfile
 
 CLI = 'contextstudio'
 SDK = CLI + '-kernel'
-VERSION = '0.2.0-alpha.12'
+VERSION = '0.2.0-alpha.13'
 ABI = '0.1.1'
 TARGETS = {
     'darwin-arm64': ('macos-15', 'aarch64-apple-darwin'),
@@ -38,6 +38,7 @@ SHARED = {
         lib/motion/SOURCES.md lib/motion/cues.json lib/motion/encode.js lib/motion/meter.json lib/motion/music.mp3 lib/motion/player.html lib/motion/player.js lib/motion/scenes.js lib/motion/sound.js lib/motion/ui.mp3
         lib/motion/vendor/mp4-muxer.LICENSE lib/motion/vendor/mp4-muxer.js lib/motion/vendor/webm-muxer.LICENSE lib/motion/vendor/webm-muxer.js
         lib/annual-sources.mjs lib/local-annual.mjs lib/workbench-annual.mjs lib/antigravity-annual.mjs
+        lib/annual-devices.mjs lib/device-book.mjs lib/device-files.mjs
         lib/vendor/context-wrapped/local/collectors/classifier.js lib/vendor/context-wrapped/local/collectors/redactor.js
         lib/vendor/context-wrapped/local/collectors/sources/filter.js lib/vendor/context-wrapped/local/collectors/sources/jsonl-agents.js
         lib/vendor/context-wrapped/local/collectors/sources/sqlite-agents.js lib/vendor/context-wrapped/local/collectors/sources/bot-studio.js
@@ -61,7 +62,7 @@ SHARED = {
         package.json README.md LICENSE THIRD_PARTY_NOTICES.txt bin/contextstudio-kernel.cjs
         lib/index.cjs lib/index.mjs lib/resolve.cjs adapters/botstudio.cjs'''.split()),
 }
-SUMS = 'SHA256SUMS.alpha.12'
+SUMS = 'SHA256SUMS.alpha.13'
 LOCK = Path('crates/kernel/Cargo.lock')
 NOTICES = 'THIRD_PARTY_NOTICES.txt'
 NPM = 'npm.cmd' if os.name == 'nt' else 'npm'
