@@ -13,10 +13,10 @@
 <meta property="og:type" content="website">
 <title>这一年，你和 AI 做了什么？ · ContextStudio</title>
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=annual15">
-<link rel="stylesheet" href="pages-prompt.css">
-<script src="pages-prompt.js?v=annual15" defer></script>
-<script src="main.js?v=annual15" defer></script>
+<link rel="stylesheet" href="style.css?v=one-prompt">
+<link rel="stylesheet" href="pages-prompt.css?v=one-prompt">
+<script src="pages-prompt.js?v=one-prompt" defer></script>
+<script src="main.js?v=one-prompt" defer></script>
 </head>
 <body>
 <a class="skip" href="#start">跳到内容</a>
@@ -58,8 +58,8 @@
         <button class="primary" data-prompt="all"><span class="copyicon"></span>复制年报提示词</button>
         <a class="read" href="report.html?theme=toybox" data-read>读互动年报 <span>↗</span></a>
       </div>
-      <p class="hint">粘贴给本机的 Codex 或 Claude Code。<button class="link" data-view="all">查看提示词</button></p>
-      <div class="quick"><a class="link" href="#devices">多台电脑一起算</a><a class="link" href="#pages">在自己的 GitHub 建站</a><a class="link" href="report.html?theme=toybox#usage" data-usage>看 Token 用量 ↗</a></div>
+      <p class="hint">发给本机的 Codex 或 Claude Code。做好再选是否公开。<button class="link" data-view="all">查看提示词</button></p>
+      <div class="quick"><a class="link" href="#devices">多台电脑一起算</a><a class="link" href="#pages">发布到 GitHub Pages</a><a class="link" href="report.html?theme=toybox#usage" data-usage>看 Token 用量 ↗</a></div>
     </div>
     <div class="theatre" id="video">
       <div class="screen">
@@ -76,7 +76,7 @@
       <p id="film-caption"><button class="link" id="calendar">听会响的日历</button><span>44.8 秒</span><a class="link" href="media/harzva-2026.mp4" download>下载短片 ↓</a></p>
     </div>
   </section>
-  <noscript>可以直接播放或下载短片，<a href="prompt.txt">阅读生成提示词</a>，也可以在<a href="https://github.com/Harzva/ContextStudio#readme">仓库首页</a>复制提示词。</noscript>
+  <noscript>可以直接播放或下载短片，<a href="prompt.txt">阅读年报提示词</a>，也可以在<a href="https://github.com/Harzva/ContextStudio#readme">仓库首页</a>复制提示词。</noscript>
   <section id="continue" class="special" aria-labelledby="continueTitle">
     <a class="film-poster" href="media/continue.mp4" data-film aria-label="播放《继续》58 秒特别版"><img loading="lazy" src="art/bili-space.jpg" width="1920" height="1080" alt="白色键盘上，一枚写着「继续」的红色回车键"><span aria-hidden="true">▶</span></a>
     <div>
@@ -160,14 +160,14 @@
         <li><b>下一台</b>先同步同一份文件夹，再用同一条提示词。</li>
         <li><b>汇总时</b>自动去重，点设备名就能看单机年报。</li>
       </ol>
-      <div class="actions"><button class="primary" data-prompt="devices"><span class="copyicon"></span>复制多机提示词</button><button class="link" data-view="devices">查看提示词</button></div>
+      <div class="actions"><button class="primary" data-prompt="devices"><span class="copyicon"></span>复制年报提示词（多机）</button><button class="link" data-view="devices">查看提示词</button></div>
     </div>
   </section>
   <section id="pages" class="rule own-page" aria-labelledby="pagesTitle">
     <div>
-      <h2 id="pagesTitle">把年报发到自己的 github.io</h2>
-      <p>先找做过的网页和视频。只做了视频也能建站。已有自己的站点就接着更新，多台电脑共用一个仓库。</p>
-      <p>建站和本地生成分开。网页保留逐日与分时统计。视频会原样复制，请先检查画面和声音。</p>
+      <h2 id="pagesTitle">看完再决定是否公开</h2>
+      <p>同一条提示词，做过的接着用，缺的才生成。助手会先给你看成品，再问要不要发布到自己的 GitHub Pages。</p>
+      <p>已有站点会沿用原网址。只有视频也能做播放页。说「不发布」，成品就留在本机。</p>
     </div>
     <div id="homePages"></div>
   </section>
@@ -255,7 +255,7 @@ https://harzva.github.io/ContextStudio/</p><button class="link" data-caption>复
   <section id="about" class="rule">
     <h2>做自己的年报</h2>
     <details><summary>复制提示词之后，怎么做？</summary><p>在有本机文件访问能力的 Codex 或 Claude Code 中粘贴并发送。它会在本机运行仓库里的生成器。需要 Node.js 22.13 或更新版本。使用近期桌面版 Chrome 或 Edge，可直接导出 PNG 和有声 MP4，浏览器不支持时尝试 WebM。没有浏览器仍可保留 SVG 和 HTML。</p></details>
-    <details><summary>我能用自己的 GitHub 账号发年报吗？</summary><p>可以。到<a class="link" href="#pages">个人建站</a>选 Fork 或单独建仓库，复制提示词给本机助手。提供你自己已有的报告即可。</p></details>
+    <details><summary>我能用自己的 GitHub 账号发年报吗？</summary><p>可以。把年报提示词交给助手，等它展示成品再回答。可以只发网页，也可以连同视频一起发。网页会显示逐日和分时统计，视频会原样公开。想提前选仓库或附上更多统计，可以展开<a class="link" href="#pages">发布偏好</a>。</p></details>
     <details><summary>Token 为什么比我打的字多？</summary><p>模型会读前面的对话、工具结果和缓存。harzva 的年报中，2,917 场里有 1,090 场记录了用量。<a href="report.html?theme=toybox#usage" class="link" data-usage>看汇总和缓存分类 ↗</a>。本机年报从 Codex 和 Claude Code 读取可核对的用量，缺的场次不推算。</p></details>
     <details><summary>怎么把年报放到分享广场？</summary><p>到<a class="link" href="#submit">投稿区</a>选网页、视频或两者一起，把投稿提示词发给本机的 Codex 或 Claude Code。网页版由本站用汇总数据生成，视频链接指向你已经发布的原片。只浏览或生成年报不会自动投稿。</p></details>
     <details><summary>会读哪些记录？</summary><p>运行年报命令后，ContextStudio 会在本机查找 14 种智能体的记录，包括 Codex 和它的归档、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE 和 CLI、OpenCode、ZCode、Hermes、Bot Studio。哪种有当年输入，哪种就会出现在榜上。无需手动导入。</p><p>打开网页不会扫描电脑。想先看找到了哪些工具，可运行 <code>node scripts/recap.mjs --list-sources</code>。分享前可加 <code>--hide-projects</code> 隐藏工程短名。<a href="https://github.com/Harzva/ContextStudio/blob/main/docs/ANNUAL.md">查看生成指南</a></p></details>
