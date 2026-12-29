@@ -30,7 +30,7 @@ test('catalog identifies usable exports separately from film and cover examples'
   for(const name of ['art/harzva-images.zip','media/continue.mp4','media/journal.mp4','report.html'])media(name);
   assert.equal(library.find(x=>x.id==='journal').excerpt,true);
   for(const page of ['index.html','templates.html']){
-    assert.match(read(page),/src="pages-prompt\.js\?v=one-prompt"/);
+    assert.match(read(page),/src="pages-prompt\.js\?v=mini16"/);
     for(const [,href] of read(page).matchAll(/(?:src|href|poster)="([^"]+)"/g)){
       if(!/^(?:[a-z]+:|#|\.\/#|\.\/$)/i.test(href))media(href.split(/[?#]/)[0]);
     }
@@ -90,8 +90,14 @@ test('preferences change the proposed public scope, never opt a user into publis
         assert.equal(text.includes('--include-trends'),kind!=='motion'&&trends);
         assert.equal(text.includes('ai-2026'),standalone);
         assert.equal(text.includes('gh-pages'),!standalone);
-        if(kind==='motion') assert.match(text,/公开视频会保留画面/);
+        if(kind==='motion'){
+          assert.match(text,/公开视频会保留画面/);
+          assert.doesNotMatch(text,/小模书|--listed/);
+        }
         else {
+          assert.match(text,/小模书.*展示哪几份/);
+          assert.match(text,/scripts\/xiaomoshu\.mjs.*contextstudio xiaomoshu.*年报 ID/);
+          assert.match(text,/同意收录才加 --listed.*同意公开原片才加 --video/);
           assert.equal(text.includes('建议附上原片'),film);
           assert.equal(text.includes('默认只公开脱敏网页'),!film);
         }

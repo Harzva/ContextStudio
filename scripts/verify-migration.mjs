@@ -10,13 +10,13 @@ import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {npm} from '../crates/kernel/scripts/npm.mjs';
 
-const target = 'alpha.15';
+const target = 'alpha.16';
 const kernels = new Map([
-  ['alpha.14', '0.1.1'], ['alpha.13', '0.1.1'], ['alpha.12', '0.1.1'], ['alpha.11', '0.1.1'], ['alpha.10', '0.1.1'], ['alpha.9', '0.1.1'],
+  ['alpha.15', '0.1.1'], ['alpha.14', '0.1.1'], ['alpha.13', '0.1.1'], ['alpha.12', '0.1.1'], ['alpha.11', '0.1.1'], ['alpha.10', '0.1.1'], ['alpha.9', '0.1.1'],
   ['alpha.8', '0.1.1'], ['alpha.7', '0.1.1'], ['alpha.6', '0.1.1'], ['alpha.5', '0.1.1'],
   ['alpha.4', '0.1.0'], ['alpha.2', '0.1.0']
 ]);
-const [candidate, previous, from = 'alpha.12'] = process.argv.slice(2);
+const [candidate, previous, from = 'alpha.15'] = process.argv.slice(2);
 if (!candidate || !previous || !kernels.has(from) || process.argv.length > 5) {
   throw Error('Usage: node scripts/verify-migration.mjs CANDIDATE_DIR PREVIOUS_DIR [' + [...kernels.keys()].join('|') + ']');
 }

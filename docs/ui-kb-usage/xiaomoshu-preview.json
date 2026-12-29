@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "iteration": "xiaomoshu-preview",
+  "scope": "在官网预览小模书年报，按设备对照网页，用同一段提示词制作自己的年报。",
+  "problem_evidence": [
+    "仅靠文字无法看出五台机器和一份汇总怎样切换，读者也容易混淆正式版入口和体验版功能。",
+    "试版的红色标题、标签和数字像报错，和小程序的操作按钮颜色相差太大。"
+  ],
+  "components": [
+    {
+      "library": "Project",
+      "component": "小模书实测图和设备选择",
+      "source": "site/index.html",
+      "version": null,
+      "mode": "adapted",
+      "mechanism": "每个设备按钮同时切换截图、替代文本和网页版入口。可以用方向键切换，Home、End 移到首尾。",
+      "implementation": [
+        "site/index.html",
+        "site/main.js",
+        "site/style.css"
+      ],
+      "reason": "一次只展示一张原图，保留其他设备的名称与输入次数，便于对照。"
+    },
+    {
+      "library": "Project",
+      "component": "统一年报提示词",
+      "source": "site/pages-prompt.js",
+      "version": null,
+      "mode": "adapted",
+      "mechanism": "复制同一份续做与生成说明，在预览成品后再选择发布范围。",
+      "implementation": [
+        "site/pages-prompt.js",
+        "site/main.js",
+        "site/templates.html",
+        "site/templates.css"
+      ],
+      "reason": "读者无需知道仓库参数。网页、小模书收录和原片分别按作者选择处理。"
+    }
+  ],
+  "aesthetic_review": [
+    {
+      "dimension": "hierarchy",
+      "before": null,
+      "after": null,
+      "evidence": "小模书入口沿用小程序的紫色，数字用正文色。选中标签增加下划线，键盘聚焦时显示描边。深色模式使用浅紫色。"
+    }
+  ],
+  "verification": [
+    {
+      "check": "Chrome",
+      "status": "PASS",
+      "evidence": "320、375、390、768、1440 像素与桌面深色模式检查六份年报、选择部分设备和视频实测图。桌面和 390 像素检查日历跳转、提示词复制和复制受阻后的全文回退。"
+    },
+    {
+      "check": "UI-KB",
+      "status": "PASS",
+      "evidence": "首页和模板页在 320、390、768 和 1440 像素通过运行时检查。已扩大最窄屏的“看视频”按钮。"
+    }
+  ],
+  "limitations": [
+    "窄屏使用模拟视口，复制在隔离页面中检查，保留简洁界面的样式建议。",
+    "扫码进入正式版发现页。预览展示的是微信开发者工具中的 1.5.0 体验版，网站不能代替微信真机测试。"
+  ]
+}

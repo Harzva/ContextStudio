@@ -1,6 +1,8 @@
 # 在微信里看 AI 年报
 
-微信搜 **小模书**，从「发现」进「年度报告分享广场」。下面是微信开发者工具里的开发版，多机切换、视频预览和新版制作入口还没在微信正式版上线。
+[在官网切换六份年报、看实测图](https://harzva.github.io/ContextStudio/#xiaomoshu) · [打开正式版小程序码](../site/art/xiaomoshu/discover.jpg)
+
+微信搜 **小模书**，或扫码打开微信正式版的「发现」页。多机切换、视频播放和新版制作入口目前仅在 **1.5.0 体验版** 开放。体验成员从「发现」进「年度报告分享广场」，找到 harzva，点「开始阅读」或「看视频」。下图来自微信开发者工具。
 
 [看 harzva 的五机网页版](https://harzva.github.io/ContextStudio/harzva/2026/) · [复制年报提示词](../README.md#做一份自己的) · [返回首页](../README.md)
 
@@ -32,6 +34,26 @@
 | 想仔细看每个月的变化 | [互动网页](https://harzva.github.io/ContextStudio/harzva/2026/index.html#devices)，可以按月对比 |
 | 想发朋友圈或群聊 | [四张分享图](../README.md#四张分享图)，挑一张直接发 |
 | 想听日历动起来的声音 | [竖屏短片](https://harzva.github.io/ContextStudio/#video)，打开声音看 |
+
+## 用离线包导出
+
+使用 [GitHub Release 的离线包](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.16) 时，按 [安装说明](../README.md#install-offline-alpha) 安装。进入安装目录，运行下面的命令。需要 Node.js 22.13 或更新版本。已有仓库源码也可以把开头的 `npx --offline --no-install contextstudio xiaomoshu` 换成 `node scripts/xiaomoshu.mjs`，其余参数相同。
+
+```sh
+# 查看用法。只读本机文件，不用登录
+npx --offline --no-install contextstudio xiaomoshu --help
+
+# 已有 2026 多机年报，先看有哪些设备。传生成的 site 目录
+npx --offline --no-install contextstudio xiaomoshu --site ./my-2026/site --list
+
+# 只做汇总预览。把 river/ai-2026 换成自己的 GitHub 用户名和仓库名
+npx --offline --no-install contextstudio xiaomoshu --site ./my-2026/site --id all --repo river/ai-2026
+
+# 单机年报也能独立预览
+npx --offline --no-install contextstudio xiaomoshu --report ./my-2026/report.html --repo river/ai-2026
+```
+
+命令会显示新目录的位置。打开其中的 `index.html` 检查署名和数字。要展示全部可把 `--id all` 换成 `--all`。只有明确选择加入小模书时才加 `--listed`，才会生成 `xiaomoshu.json`。如要同时公开选定的原片，再加 `--video "./annual.mp4"`。工具只准备文件，发布和核验收录是后续步骤。以前公开过的内容不会自动撤回。
 
 ## 给制作工具的操作说明
 
@@ -73,7 +95,7 @@ ID 取自这组年报的年份和原有页面标识，不取电脑名称、硬�
 
 ### 小模书从哪里取数据
 
-作者选择加入广场后，助手才准备 `xiaomoshu.json`。小模书服务端优先读已核验仓库默认分支根目录的声明，必要时尝试该项目的 Pages 根目录。它核对仓库、年份、版本和统计，向小程序提供汇总。图表由小程序根据数字绘制。harzva 的六份示例来自事先提取的公开统计，随开发版提供。
+作者选择加入广场后，助手才准备 `xiaomoshu.json`。小模书服务端优先读已核验仓库默认分支根目录的声明，必要时尝试该项目的 Pages 根目录。它核对仓库、年份、版本和统计，向小程序提供汇总。图表由小程序根据数字绘制。harzva 的六份示例来自事先提取的公开统计，随 1.5.0 体验版提供。
 
 视频另外处理。作者同意附片时，声明里只有固定文件名 `"video":"year.mp4"`。点播放时才从对应项目的 GitHub Pages 读取视频，不接受自填的第三方播放地址。官方示例直接使用本站已公开的样片。开发者工具验证不等同于真机或正式版审核结果。
 

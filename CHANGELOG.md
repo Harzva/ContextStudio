@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.16
+
+- Export one report or selected device reports with `contextstudio xiaomoshu` from an offline installation. The repository command shares the same implementation. Keep device links stable when authors change display names.
+- Preview locally by default. A public listing and the author's original MP4 each need a separate choice. No uploads are performed by the exporter.
+- Try the six harzva views on the website and scan the official Xiaomoshu code. The device switcher and player in WeChat are in trial version 1.5.0.
+- Resume existing work with one prompt across the homepage, template picker, README and offline reports. Ask once about Pages, listing and optional video after showing the results.
+
 ## 0.2.0-alpha.15
 
 - Recognize old motion HTML from alpha.6 through alpha.12, including its embedded audio meter. Use the original file for export without rescanning conversations or executing JavaScript during discovery.

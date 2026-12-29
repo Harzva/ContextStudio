@@ -21,11 +21,18 @@
     return [
       '先给我看成品和保存位置。没有可分享的网页或视频就到此为止。',
       scope + '列出拟公开内容，只问一次「要把这份年报部署到你自己的 GitHub Pages 吗？」',
+      ...(kind === 'motion' ? [] : [
+        '有年报时，同一次让我选是否加入微信小程序「小模书」、展示哪几份、是否附上我指定的 MP4。只同意发网页，不代表同意收录或公开视频。'
+      ]),
       '等我明确同意，再检查 GitHub 登录和仓库。拒绝或未回复就留在本机，不建仓、不上传。',
-      '同意后才按 docs/PAGES.md 用 scripts/pages.mjs 打包。沿用我的年报仓库和网址，没有才' +
+      '同意后才按 docs/PAGES.md 处理。普通网页用 scripts/pages.mjs 打包。沿用我的年报仓库和网址，没有才' +
         (standalone ? '新建 ai-2026，用 main 发布。' : '用自己的 ContextStudio Fork 和 gh-pages 分支。') +
-        (extra.length ? '网页额外附上' + extra.join('、') + '。' : '') +
-        '只发布我同意的文件，验证后给我仓库和网页链接。'
+        (extra.length ? '普通网页经我同意可附上' + extra.join('、') + '。' : ''),
+      ...(kind === 'motion' ? [] : [
+        '选择小模书或只发部分设备时，先核对支持的年份，按 docs/XIAOMOSHU.md 用 scripts/xiaomoshu.mjs（离线版 contextstudio xiaomoshu）导出。多机先按年报 ID 匹配，保留改名后的选择。仅同意收录才加 --listed，选定并同意公开原片才加 --video。'
+      ]),
+      '只发布我同意的文件，验证后给我仓库和网页链接。' +
+        (kind === 'motion' ? '' : '若申请了收录，另外核实小模书里的展示状态。')
     ];
   }
 

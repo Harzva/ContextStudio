@@ -53,7 +53,7 @@ node scripts/recap.mjs --devices "$HOME/ContextStudio-sync" --year 2026 --name R
 
 ### 用已安装的离线 CLI
 
-离线套件中的 `contextstudio report` 也支持同一目录和设备包，不依赖源码里的脚本。下列两条分别演示采集并汇总、仅汇总。在 CLI 所在项目目录运行，`--out` 指定成品父目录，默认是下载目录。结果 JSON 里的 `output` 是相对父目录的网页入口。图片、文案、短片及公开版导出使用上面的源码命令。
+离线套件中的 `contextstudio report` 也支持同一目录和设备包，不依赖源码里的脚本。下列两条分别演示采集并汇总、仅汇总。在 CLI 所在项目目录运行，`--out` 指定成品父目录，默认是下载目录。结果 JSON 里的 `output` 是相对父目录的网页入口。离线工具也能用 `contextstudio xiaomoshu` 选择单机、汇总或全部，生成可选附片的[小模书公开目录](XIAOMOSHU.md)。图片、文案、短片制作和完整的个人站导出使用上面的源码命令。
 
 ```sh
 contextstudio report --local --devices "$HOME/ContextStudio-sync" --year 2026 --device "书房 Mac"

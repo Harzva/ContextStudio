@@ -456,3 +456,45 @@ cinema.addEventListener('click',e=>{
 cinema.onclose=()=>{film.pause();film.removeAttribute('src');film.load();};
 for(const b of $$('[data-cut]'))b.onclick=()=>{film.currentTime=Number(b.dataset.cut);film.play().catch(()=>{});};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)film.pause();});
+
+// Keep the preview local. Only the selected link or player navigates away.
+function miniPreview(){
+  const root=$('#xiaomoshu');
+  const screen=$('#mini-screen');
+  const page=$('#mini-read');
+  const views=$$('.mini-views [data-mini]');
+  const devices=$$('.mini-choices [data-shot]');
+  let selected=devices[0];
+  function show(mode){
+    for(const button of views)button.setAttribute('aria-pressed',String(button.dataset.mini===mode));
+    for(const panel of $$('.mini-panel'))panel.hidden=panel.dataset.panel!==mode;
+    for(const device of devices)device.setAttribute('aria-pressed',String(device===selected));
+    const key=selected.dataset.shot;
+    const shot=mode==='read'?key:mode==='pick'?'subset':'video';
+    const alt=mode==='pick'?'只选中多机汇总、Mac mini 和 linux-4090':mode==='film'?
+      '小模书正在播放 harzva 的年度编程语言榜':selected.querySelector('span').textContent+'，'+selected.querySelector('b').textContent+' 条输入';
+    screen.alt=alt;
+    screen.src='art/xiaomoshu/'+shot+'.png';
+    screen.parentElement.href=screen.src;
+    page.href='harzva/2026/'+(key==='all'?'index':key)+'.html';
+  }
+  for(const group of [views,devices]){
+    group.forEach((button,i)=>{
+      button.onclick=()=>{
+        if(button.dataset.shot)selected=button;
+        show(button.dataset.mini||'read');
+      };
+      button.onkeydown=event=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+        event.preventDefault();
+        const n=event.key==='Home'?0:event.key==='End'?group.length-1:
+          (i+group.length+(event.key==='ArrowLeft'?-1:1))%group.length;
+        group[n].focus();
+        group[n].click();
+      };
+    });
+  }
+  root.querySelector('.mini-views').hidden=false;
+  root.querySelector('.mini-choices').hidden=false;
+}
+miniPreview();

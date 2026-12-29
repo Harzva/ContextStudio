@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {mkdtemp, readFile, writeFile, readdir, rm} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -213,4 +214,37 @@ test('README and guide link to actual PNGs and label the WeChat build as a previ
       assert(image.readUInt32BE(16)>300 && image.readUInt32BE(20)>600);
     }
   }
+});
+
+test('the installed command and source entry point offer the same report choices',async t=>{
+  const cwd=await mkdtemp(join(tmpdir(),'cs command '));
+  t.after(()=>rm(cwd,{recursive:true,force:true,maxRetries:4}));
+  for(const [entry,args] of [['scripts/xiaomoshu.mjs',[]],['packages/cli/bin/contextstudio.mjs',['xiaomoshu']]]){
+    const bin=fileURLToPath(new URL('../'+entry,import.meta.url));
+    const run=(...flags)=>execFileSync(process.execPath,[bin,...args,...flags],{cwd,encoding:'utf8'});
+    const help=run('--help');
+    assert.ok(help.includes(args.length?'contextstudio xiaomoshu':'node scripts/xiaomoshu.mjs'));
+    assert.match(help,/--listed/);
+    assert.match(help,/--video/);
+    assert.deepEqual(JSON.parse(run('--site',site,'--list')),await listReports(site));
+  }
+  assert.deepEqual(await readdir(cwd),[]);
+});
+
+test('the website pairs one public WeChat code with six real reports and two trial screens',async()=>{
+  const root=new URL('../site/',import.meta.url);
+  const page=await read(new URL('index.html',root));
+  const section=page.match(/<section [^>]*id="xiaomoshu"[\s\S]*?<\/section>/)[0];
+  const asset='art/xiaomoshu/discover.jpg';
+  assert.ok(section.includes('src="'+asset+'"')&&section.includes('href="'+asset+'"'));
+  assert.ok((await read(new URL('../README.md',root))).includes('src="site/'+asset+'"'));
+  assert.equal((await readFile(new URL(asset,root))).readUInt16BE(0),0xffd8);
+  assert.match(section,/正式版[\s\S]*体验版/);
+  const devices=[...section.matchAll(/data-shot="([^"]+)"[^>]*><span>([^<]+)<\/span><b>([\d,]+)<\/b>/g)];
+  assert.deepEqual(devices.map(m=>m[2]),(await listReports(site)).map(m=>m.label));
+  assert.deepEqual(devices.map(m=>Number(m[3].replaceAll(',',''))),[36483,8050,514,9914,17383,622]);
+  const shots=devices.map(m=>m[1]);
+  for(const name of shots)await readFile(join(site,(name==='all'?'index':name)+'.html'));
+  const assets=await readdir(new URL('art/xiaomoshu/',root));
+  assert.deepEqual(assets.sort(),['discover.jpg',...[...shots,'subset','video'].map(name=>name+'.png')].sort());
 });

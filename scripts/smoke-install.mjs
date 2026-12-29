@@ -23,9 +23,9 @@ const run=(command,args,options={})=>execFileSync(command,args,{cwd:dirs.app,env
 let server;
 try{
  await fs.writeFile(path.join(dirs.app,'package.json'),'{"name":"clean-room-consumer","version":"1.0.0","private":true}\n');
- const packs=['contextstudio-0.2.0-alpha.15.tgz','contextstudio-kernel-0.1.1.tgz','contextstudio-kernel-'+process.platform+'-'+process.arch+'-0.1.1.tgz'].map(n=>path.join(release,n));
+ const packs=['contextstudio-0.2.0-alpha.16.tgz','contextstudio-kernel-0.1.1.tgz','contextstudio-kernel-'+process.platform+'-'+process.arch+'-0.1.1.tgz'].map(n=>path.join(release,n));
  const npmArgs=mode==='offline'?['install','--offline','--ignore-scripts','--no-audit','--no-fund',...packs]
-  :['install','--registry='+registry,'--include=optional','contextstudio@0.2.0-alpha.15'];
+  :['install','--registry='+registry,'--include=optional','contextstudio@0.2.0-alpha.16'];
  if(mode==='loopback')env.NPM_CONFIG_AUDIT='false';
  for(const empty of [dirs.home,dirs.cache])assert.deepEqual(await fs.readdir(empty),[]);
  if(process.platform==='win32'){const cli=path.join(path.dirname(node),'node_modules','npm','bin','npm-cli.js');run(node,[cli,...npmArgs]);}else run(npm,npmArgs);
@@ -44,7 +44,7 @@ try{
  }
  const bin=path.join(dirs.app,'node_modules','contextstudio','bin','contextstudio.mjs');
  const c=(...args)=>JSON.parse(run(node,[bin,'--home',dirs.state,...args]));
- assert.equal(run(node,[bin,'--version']).trim(),'0.2.0-alpha.15');
+ assert.equal(run(node,[bin,'--version']).trim(),'0.2.0-alpha.16');
  assert.deepEqual(c('sources'),[]);assert.deepEqual(c('status').sources,[]);
  // Exercise the installed adapters with an isolated profile on every target.
  const agents=c('sources','--local');
@@ -69,6 +69,29 @@ try{
  assert.equal(merged.devices,1);
  const page=await fs.readFile(path.join(dirs.app,merged.output),'utf8');
  assert.ok(page.includes('contextstudio-devices')&&page.includes('Desk')&&!page.includes('PACKAGE-PRIVATE'));
+ // Run the actual installed command, with no checkout paths or network access.
+ const site=path.dirname(path.join(dirs.app,merged.output));
+ const xms=(...args)=>run(node,[bin,'xiaomoshu',...args]);
+ assert.match(xms('--help'),/--listed/);
+ const editions=JSON.parse(xms('--site',site,'--list'));
+ assert.equal(editions.length,2);
+ const desk=editions.find(p=>p.label==='Desk');
+ assert.match(desk.id,/^r-[0-9a-f]{24}$/);
+ const exported=path.join(base,'mini program');
+ const exportFlags=['--site',site,'--repo','example/ai-2026','--out',exported];
+ xms(...exportFlags,'--all');
+ const [preview]=await fs.readdir(exported);
+ assert.deepEqual((await fs.readdir(path.join(exported,preview))).sort(),
+   ['.nojekyll','index.html',desk.id+'.html','report.html'].sort());
+ xms(...exportFlags,'--id',desk.id+'=Work','--listed');
+ const [listed]=(await fs.readdir(exported)).filter(name=>name!==preview);
+ const text=await fs.readFile(path.join(exported,listed,'xiaomoshu.json'),'utf8');
+ assert.doesNotMatch(text,/PACKAGE-PRIVATE|\.csdevice|year\.mp4|Desk/);
+ const entry=JSON.parse(text);
+ assert.equal(entry.schema,'xiaomoshu-yearbook/v2');
+ assert.deepEqual(entry.editions.map(e=>[e.key,e.label,e.summary.total]),[[desk.id,'Work',1]]);
+ assert.equal(entry.video,undefined);
+ assert.equal(entry.shareTokens,false);
  assert.deepEqual(c('status').sources,[]);
  const kernel=JSON.parse(run(node,['--input-type=module','-e','import {version} from "contextstudio-kernel";console.log(JSON.stringify(await version()))']));
  assert.equal(kernel.version,'0.1.1');
@@ -176,5 +199,5 @@ try{
  c('source','remove',dirs.logs);
  const revoked=c('search','authentication','--content');assert.equal(revoked.sessions.length,0);assert.equal(revoked.inputs.length,0);assert.equal(c('context','search','authentication','--content').hits.length,0);
  assert.match(await fs.readFile(path.join(dirs.logs,'synthetic-codex.jsonl'),'utf8'),/Refactor authentication/);
- console.log(JSON.stringify({status:'PASS',mode,native,appendChanged:delta.projection.changedSessions,platform:process.platform,arch:process.arch,node:process.version,kernel:kernel.version,cli:'0.2.0-alpha.15',emptyHome:true,sourcesBefore:0,coldSessions:cold.sessions,searchMatches:search.inputs.length,distinctProjects:2,warmBytesRead:0,memory:true,packRedaction:true,httpAuthentication:true,contextGraph:true,evolutionReview:true,externalProvider:true,incrementalProjection:true,zstd:true,oversizedRecord:true,archiveRollback:true,reviewHistory:true,revocation:true,sourcePreserved:true}));
+ console.log(JSON.stringify({status:'PASS',mode,native,appendChanged:delta.projection.changedSessions,platform:process.platform,arch:process.arch,node:process.version,kernel:kernel.version,cli:'0.2.0-alpha.16',emptyHome:true,sourcesBefore:0,coldSessions:cold.sessions,searchMatches:search.inputs.length,distinctProjects:2,warmBytesRead:0,memory:true,packRedaction:true,xiaomoshu:true,httpAuthentication:true,contextGraph:true,evolutionReview:true,externalProvider:true,incrementalProjection:true,zstd:true,oversizedRecord:true,archiveRollback:true,reviewHistory:true,revocation:true,sourcePreserved:true}));
 }finally{if(server){server.kill();if(server.exitCode===null)await once(server,'exit').catch(()=>{});}await fs.rm(base,{recursive:true,force:true,maxRetries:5,retryDelay:200});}

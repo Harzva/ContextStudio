@@ -8,6 +8,7 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation;text-
 button{background:none;cursor:pointer;min-height:44px}
 input{min-width:0;background:white}
 :focus-visible{outline:2px solid var(--red);outline-offset:4px}
+a[href="./#xiaomoshu"]{--red:#5642c7;color:var(--red)}
 img{display:block;max-width:100%;user-select:none}
 a{text-decoration:none}
 svg{display:block;flex:none}

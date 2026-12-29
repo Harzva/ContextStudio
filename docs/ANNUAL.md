@@ -1,6 +1,6 @@
 # 用自己的记录做 AI 年报
 
-**用一条提示词从生成做到分享。** 助手在本机检查成品和保存位置，再问一次要不要公开。拒绝或没有答复就停在本机。直接在终端操作时，先运行 `node scripts/resume.mjs --year 2026`。已有网页或成片可[接着做个人站](PAGES.md)，不用为关联仓库重扫对话。多台电脑请看[多机采集、同步和汇总](MULTI-DEVICE.md)。普通的 `--local` 只读本机，不会扫描其他电脑，也不会自动推送。
+**用一条提示词从生成做到分享。** 有互动年报时，还能在同一次回复里选[是否加入小模书、展示哪些设备和视频](XIAOMOSHU.md)。 助手在本机检查成品和保存位置，再问一次要不要公开。拒绝或没有答复就停在本机。直接在终端操作时，先运行 `node scripts/resume.mjs --year 2026`。已有网页或成片可[接着做个人站](PAGES.md)，不用为关联仓库重扫对话。多台电脑请看[多机采集、同步和汇总](MULTI-DEVICE.md)。普通的 `--local` 只读本机，不会扫描其他电脑，也不会自动推送。
 
 [看 harzva 的有声短片](https://harzva.github.io/ContextStudio/#video) · [换皮肤](https://harzva.github.io/ContextStudio/#skins) · [复制提示词](../README.md#做一份自己的)
 

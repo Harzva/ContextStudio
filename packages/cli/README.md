@@ -50,6 +50,17 @@ Inspect `archivesSeen`, `archivesDecoded`, `shadowedArchives` and `oversizedReco
 
 持久搜索索引需先选择数据源，明确授权并手动扫描，才能在工作台全文检索、查看证据记忆和上下文包。只做年报可在「统计与工程」点「扫描本机并生成年报」，无需先建索引或导入。年报可在「统计与工程」中选择年份、主题、署名并下载离线 HTML。默认使用最近有记录的年份。下载的报告可能包含工程名，分享前请预览。
 
+### 导出小模书年报
+
+在安装目录运行。使用已有的 2026 年报，不会重新扫描对话或上传文件。把示例仓库名和文件路径换成自己的。
+
+    npx --offline --no-install contextstudio xiaomoshu --help
+    npx --offline --no-install contextstudio xiaomoshu --report ./report.html --repo river/ai-2026
+    npx --offline --no-install contextstudio xiaomoshu --site ./site --list
+    npx --offline --no-install contextstudio xiaomoshu --site ./site --id all --repo river/ai-2026
+
+打开输出目录中的 `index.html` 预览。用 `--all` 选全部，或按 `--list` 给出的 ID 逐一选取。`--listed` 另存小模书收录声明。视频默认不附带，仅在同意公开原片时用 `--video "./annual.mp4"` 指定一部本机 MP4。发布前检查视频内容、声音和元数据。命令不负责部署、上传或收录。详见[操作指南](https://github.com/Harzva/ContextStudio/blob/main/docs/XIAOMOSHU.md)。
+
 ### 用几台电脑做一份年报
 
 在第一台电脑运行第一条命令。把生成的 `ContextStudio-private-2026` 整个文件夹私下同步到下一台电脑的同一父目录，再在下一台运行第一条命令，换个昵称。第二条命令只合并现有包，无需重读本机记录。设备名可省略，默认按系统取名。

@@ -20,17 +20,21 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
 ### 微信小程序版
 
-**微信搜「小模书」**，在「发现」里打开「年度报告分享广场」。
+<a href="https://harzva.github.io/ContextStudio/#xiaomoshu"><img align="right" width="134" src="site/art/xiaomoshu/discover.jpg" alt="微信扫一扫，打开小模书正式版的发现页"></a>
 
-**小模书开发版**　点「开始阅读」，可在五台电脑和一份去重汇总间切换。点「看视频」，在微信里直接播放作者选的原片。
+**微信搜「小模书」，或扫右边的小程序码。** 这个入口打开微信正式版的「发现」页。
+
+**[在官网试切换六份年报](https://harzva.github.io/ContextStudio/#xiaomoshu)**。微信里的多机切换和视频目前仅在 **1.5.0 体验版** 开放。体验成员进入「发现 → 年度报告分享广场」，找到 harzva，点「开始阅读」切换设备，点「看视频」播放原片。
+
+<br clear="right">
 
 <p align="center"><a href="docs/xiaomoshu/gallery.png"><img width="31%" src="docs/xiaomoshu/gallery.png" alt="小模书年报广场，harzva 的五台电脑和一份汇总"></a> <a href="docs/xiaomoshu/overview.png"><img width="31%" src="docs/xiaomoshu/overview.png" alt="五机去重汇总，36,483 次输入，7,119 场会话，298 个活跃日"></a> <a href="docs/xiaomoshu/video.png"><img width="31%" src="docs/xiaomoshu/video.png" alt="微信内播放 harzva 的年报视频，暂停在第 38 秒的短语排行榜"></a></p>
 
 制作时勾选想公开的几份。分享链接会记住你选的那台电脑，改昵称也能打开。视频默认不公开，只有你选了要分享的 MP4，广场才显示「看视频」。
 
-以上为微信开发者工具实测，多机切换和视频入口尚未在微信正式版上线。左、中两图是 12 月 28 日的五机年报，右图播放的是 [12 月 26 日的样片](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)。
+以上为微信开发者工具实测。左、中两图是 12 月 28 日的五机年报，右图播放的是 [12 月 26 日的样片](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)。
 
-[怎么选设备和视频](docs/XIAOMOSHU.md) · [试读五机网页版](https://harzva.github.io/ContextStudio/harzva/2026/) · [复制年报提示词](#做一份自己的)
+[离线工具与展示范围](docs/XIAOMOSHU.md) · [试读五机网页版](https://harzva.github.io/ContextStudio/harzva/2026/) · [复制年报提示词](#做一份自己的)
 
 ### 换台电脑，看看同一年
 
@@ -44,7 +48,7 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
 ## 做一份自己的
 
-**只复制一次。** 把下面这段发给能访问本机文件的 **Codex 或 Claude Code**。已有的年报或视频会接着用，缺什么补什么。看完成品，助手才会问你要不要发布到自己的 GitHub Pages。回答「不发布」就留在本机。
+**只复制一次。** 把下面这段发给能访问本机文件的 **Codex 或 Claude Code**。已有的年报或视频会接着用，缺什么补什么。看过成品，在同一次回复里选是否发布到自己的 GitHub Pages、是否加入小模书、是否带上视频。回答「不发布」就留在本机。
 
 [选皮肤和配乐](https://harzva.github.io/ContextStudio/templates.html#all) · [多台电脑一起算](#多台电脑怎么合并) · [发布范围](#发布到我的-github-pages)
 
@@ -60,8 +64,11 @@ node scripts/recap.mjs --local --year 2026 --theme toybox
 没有数据就说明原因，不虚构，不套用示例。原话只在本机统计，不上传日志、密钥或私人设备包。
 先给我看成品和保存位置。没有可分享的网页或视频就到此为止。
 默认只公开脱敏网页，可选附上原片。只有视频就说明原片会公开，提供播放页。列出拟公开内容，只问一次「要把这份年报部署到你自己的 GitHub Pages 吗？」
+有年报时，同一次让我选是否加入微信小程序「小模书」、展示哪几份、是否附上我指定的 MP4。只同意发网页，不代表同意收录或公开视频。
 等我明确同意，再检查 GitHub 登录和仓库。拒绝或未回复就留在本机，不建仓、不上传。
-同意后才按 docs/PAGES.md 用 scripts/pages.mjs 打包。沿用我的年报仓库和网址，没有才用自己的 ContextStudio Fork 和 gh-pages 分支。只发布我同意的文件，验证后给我仓库和网页链接。
+同意后才按 docs/PAGES.md 处理。普通网页用 scripts/pages.mjs 打包。沿用我的年报仓库和网址，没有才用自己的 ContextStudio Fork 和 gh-pages 分支。
+选择小模书或只发部分设备时，先核对支持的年份，按 docs/XIAOMOSHU.md 用 scripts/xiaomoshu.mjs（离线版 contextstudio xiaomoshu）导出。多机先按年报 ID 匹配，保留改名后的选择。仅同意收录才加 --listed，选定并同意公开原片才加 --video。
+只发布我同意的文件，验证后给我仓库和网页链接。若申请了收录，另外核实小模书里的展示状态。
 ```
 
 默认无需导入，年报会自动检测本机 14 种来源：Codex（含归档）、Claude Code、Kimi Code、Gemini CLI、WorkBuddy、CodeBuddy、Pi、Grok、Antigravity IDE、Antigravity CLI、OpenCode、ZCode、Hermes 和 Bot Studio。可先用 `node scripts/recap.mjs --list-sources` 只看记录位置是否存在，再用 `--sources codex,kimi,opencode` 筛选。`--metadata` 仅处理 Codex 和 Claude Code 元数据；显式 `--source "记录目录"` 只读指定的这两类会话目录，替代自动检测。没有数据绝不虚构。
@@ -107,6 +114,7 @@ harzva 的 2,917 场对话中，有 1,090 场留下用量记录。这些记录�
 
 - **不发布**。成品留在本机，不用登录 GitHub。
 - **只发网页**。分享脱敏年报，不附视频。已有年报站点沿用原网址。
+- 想在微信展示，可以说「发到我的 Pages，也加入小模书，只选汇总和 Mac mini，不带视频」。设备名换成自己的。只同意发网页不会自动收录。
 - **网页和视频一起发**。已导出的视频会原样公开，请先看一遍。如果只有视频，也可以只做播放页。
 
 第一次建站默认用自己的 Fork，也能选独立的 `ai-2026` 仓库。[发布偏好](https://harzva.github.io/ContextStudio/#pages)可以提前设置，选完仍要等你回答才发布。
@@ -118,6 +126,7 @@ harzva 的 2,917 场对话中，有 1,090 场留下用量记录。这些记录�
 | 网页 | `node scripts/pages.mjs --report "report.html" --alias River` |
 | 视频 | `node scripts/pages.mjs --video "annual.mp4" --year 2026 --alias River` |
 | 网页和视频 | 在网页命令后加 `--video "annual.mp4"` |
+| 微信小程序 | [按所选设备生成小模书文件](docs/XIAOMOSHU.md)，离线版运行 `contextstudio xiaomoshu --help` |
 | 多台电脑 | 用上面的 `--devices` 导出，汇总和各设备共用一个站点 |
 
 `pages.mjs` 只在本机打包。你同意后，助手才会创建或更新个人站点。网页默认不公开 Token、字数和短语统计，需要时各自加 `--include-usage`、`--include-trends`。选中的视频会原样复制，请先检查画面、声音和元数据。[发布、更新与撤回指南](docs/PAGES.md)
@@ -257,7 +266,7 @@ https://harzva.github.io/ContextStudio/
 
 **A local-first AI context workspace.** Recover, search and reuse AI session context without uploading raw logs.
 
-ContextStudio 0.2.0-alpha.15 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.15) includes the workbench.
+ContextStudio 0.2.0-alpha.16 is a portable CLI and loopback web workbench built on Rust ContextStudio Kernel 0.1.1. To generate a yearbook with the new one-command workflow, use the [main branch guide](docs/ANNUAL.md). The [offline release](https://github.com/Harzva/ContextStudio/releases/tag/v0.2.0-alpha.16) includes the workbench.
 
 ## Features
 
@@ -278,8 +287,9 @@ ContextStudio 0.2.0-alpha.15 is a portable CLI and loopback web workbench built 
 
 Requires Node.js 22.13+. We recommend Node.js 24.16.0 or later for archived token counts and full-text search. New databases can use literal search on builds without SQLite FTS5. Existing FTS5 databases require an FTS5-capable runtime. [Back up existing state before upgrading](docs/RELEASE.md#upgrade-and-rollback). Install the CLI, SDK and matching native tarball together from a verified release directory. This example uses Apple Silicon.
 
-    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.15.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
+    npm install --offline --ignore-scripts --no-audit --no-fund ./contextstudio-0.2.0-alpha.16.tgz ./contextstudio-kernel-0.1.1.tgz ./contextstudio-kernel-darwin-arm64-0.1.1.tgz
     npx --offline --no-install contextstudio --help
+    npx --offline --no-install contextstudio xiaomoshu --help
     npx --offline --no-install contextstudio serve
 
 Match your own authorized images by exact product name or select one row at a time. Unmatched rows keep the product name and data. The workbench can remember chosen artwork on this device when you opt in. The [artwork inventory](docs/MOVIE-ARTWORK.md) explains why third-party product logos are excluded and how to use your own images.

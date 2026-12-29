@@ -1,4 +1,4 @@
-"""Build, inspect and combine only the expected alpha.15 npm archives. Run from repo root."""
+"""Build, inspect and combine only the expected alpha.16 npm archives. Run from repo root."""
 import base64
 import hashlib
 import json
@@ -14,7 +14,7 @@ import zipfile
 
 CLI = 'contextstudio'
 SDK = CLI + '-kernel'
-VERSION = '0.2.0-alpha.15'
+VERSION = '0.2.0-alpha.16'
 ABI = '0.1.1'
 TARGETS = {
     'darwin-arm64': ('macos-15', 'aarch64-apple-darwin'),
@@ -30,6 +30,7 @@ SHARED = {
         web/app.js web/index.html web/style.css web/galaxy-engine.js web/galaxy-view.js
         web/annual-cover.js web/annual-reader.js web/annual-reader.css lib/annual-reader.mjs lib/prompt-trend.mjs lib/source-label.mjs
         lib/annual-prompt.mjs lib/annual-prompt.txt
+        lib/xiaomoshu.mjs lib/public-yearbook.mjs lib/pages-film.mjs
         web/prompt-trend.css web/prompt-trend.js web/prompt-trend.html
         lib/annual-usage-reader.mjs lib/annual-usage.mjs lib/report-usage.mjs web/report-usage.css web/report-usage.js
         web/annual-movie.js web/movie-plan.js web/movie-editor.js web/movie-editor.css lib/annual-movie.mjs lib/movie-library.mjs lib/movie-artwork.mjs lib/motion/vendor/lobe-icons.LICENSE
@@ -63,7 +64,7 @@ SHARED = {
         package.json README.md LICENSE THIRD_PARTY_NOTICES.txt bin/contextstudio-kernel.cjs
         lib/index.cjs lib/index.mjs lib/resolve.cjs adapters/botstudio.cjs'''.split()),
 }
-SUMS = 'SHA256SUMS.alpha.15'
+SUMS = 'SHA256SUMS.alpha.16'
 LOCK = Path('crates/kernel/Cargo.lock')
 NOTICES = 'THIRD_PARTY_NOTICES.txt'
 NPM = 'npm.cmd' if os.name == 'nt' else 'npm'
