@@ -42,7 +42,7 @@ function card(t){
   const chosen=t===selected, film=t.group==='motion';
   return `<article class="card${chosen?' chosen':''}" data-entry="${t.id}">
     <button type="button" class="shot cover-${t.group}" data-act="preview" data-id="${t.id}" aria-label="预览${t.name}${t.group==='report'?'（新窗口）':''}">
-      <img src="${t.src}" alt="">${film?play+'<span class="length">'+t.length+'</span>':''}
+      <img loading="lazy" decoding="async" src="${t.src}" alt="">${film?play+'<span class="length">'+t.length+'</span>':''}
       ${t.ready?'':'<span class="reference">'+t.status+'</span>'}
     </button>
     <div class="cap"><div><b>${t.name}</b><span class="detail">${t.detail}</span></div>
@@ -52,15 +52,15 @@ function spread(){
   const skin=byId(state.report);
   return `<div class="spread"><div class="book">
     <div class="smallcap"><b>互动网页</b><span>${skin.name} ↗</span></div>
-    ${reportLink(skin.id,'<img alt="预览'+skin.name+'年报（新窗口）" src="'+skin.src+'">','lens')}
+    ${reportLink(skin.id,'<img decoding="async" alt="预览'+skin.name+'年报（新窗口）" src="'+skin.src+'">','lens')}
     <div class="prints"><div class="smallcap"><b>四张分享图</b><span>点开看原图</span></div>
-      <div class="printrow">${prints.slice(0,4).map(t=>btn('picture','<img src="'+t.src+'" alt="放大'+t.name+'">','',t.id)).join('')}</div>
+      <div class="printrow">${prints.slice(0,4).map(t=>btn('picture','<img loading="lazy" decoding="async" src="'+t.src+'" alt="放大'+t.name+'">','',t.id)).join('')}</div>
     </div>
     <div class="copyStrip"><span>三份配文</span>${btn('captions','看看文案 ↗')}</div>
   </div>
   <div class="reel">
     <div class="smallcap"><b>竖屏短片</b><span>54 秒</span></div>
-    ${btn('watch','<img src="media/partners.jpg" alt="播放会响的日历">'+play,'lens','vibe')}
+    ${btn('watch','<img loading="lazy" decoding="async" src="media/partners.jpg" alt="播放会响的日历">'+play,'lens','vibe')}
     ${btn('watch','预览短片 ↗','line','vibe')}
   </div></div>`;
 }

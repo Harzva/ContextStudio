@@ -231,7 +231,7 @@ $('.smallline a[href="#editions"]').addEventListener('click',clearEditionsFilter
 function followHash(){
   const target=location.hash.slice(1);
   if(target==='editions')clearEditionsFilter();
-  if(['gallery','editions','skins','submit','share','pages','continue','propose'].includes(target)){
+  if(['gallery','editions','xiaomoshu','skins','submit','share','pages','continue','propose'].includes(target)){
     $('#video video').pause();agentClip.pause();sample.pause();
   }else if(target==='agents'){
     setTab('motion');
@@ -245,7 +245,7 @@ window.addEventListener('hashchange',followHash);
 // Insert only the curated names above. Searches never become HTML or prompts.
 for(const [key,title,style] of themes) {
   const row=document.createElement('div');row.className='swatch';
-  row.innerHTML='<a href="report.html?theme='+key+'" aria-label="预览'+title+'互动年报"><img src="skins/'+key+'.webp" alt="'+title+'的实际年报首页" width="960" height="466"></a>'+
+  row.innerHTML='<a href="report.html?theme='+key+'" aria-label="预览'+title+'互动年报"><img loading="lazy" decoding="async" fetchpriority="low" src="skins/'+key+'.webp" alt="'+title+'的实际年报首页" width="960" height="466"></a>'+
     '<div><h3><a href="report.html?theme='+key+'">'+title+' ↗</a></h3><button data-pick="'+key+'" aria-label="选择'+title+'"></button></div><p>'+style+' · '+key+'</p>';
   const button=row.querySelector('button');
   button.onclick=()=>{
@@ -297,6 +297,18 @@ grid.addEventListener('keydown',e=>{
 });
 search.value=(params.get('q')||'').slice(0,48);
 refresh();filterThemes();followHash();
+
+// Keep the first view independent of the gallery. On a fast connection the
+// next section can be ready when the reader scrolls down.
+window.addEventListener('load',()=>{
+  const link=navigator.connection;
+  if(!window.requestIdleCallback || link?.saveData || (link?.effectiveType && link.effectiveType!=='4g'))return;
+  window.requestIdleCallback(()=>{
+    for(const img of $$('.swatch img[loading=lazy], .prints img[loading=lazy]')){
+      if(!img.complete&&!img.closest('[hidden]'))img.loading='eager';
+    }
+  });
+},{once:true});
 
 const video=$('#video video'),seek=$('#seek'),audio=$('#audio'),toggle=$('#toggle');
 const middle=$('.middle'), motion=matchMedia('(prefers-reduced-motion: reduce)');
