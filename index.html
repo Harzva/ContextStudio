@@ -15,8 +15,8 @@
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css?v=mini16">
 <link rel="stylesheet" href="pages-prompt.css?v=mini16">
-<script src="pages-prompt.js?v=mini16" defer></script>
-<script src="main.js?v=mini16" defer></script>
+<script src="pages-prompt.js?v=mini16" fetchpriority="high" defer></script>
+<script src="main.js?v=mini16b" fetchpriority="high" defer></script>
 </head>
 <body>
 <a class="skip" href="#start">跳到内容</a>
@@ -170,7 +170,7 @@
       <h2 id="mini-title">在小模书看年报</h2>
       <div class="mini-entry">
         <a href="art/xiaomoshu/discover.jpg" target="_blank" rel="noopener" aria-label="放大正式版小程序码（新窗口）">
-          <img src="art/xiaomoshu/discover.jpg" width="430" height="430" alt="小模书正式版小程序码">
+          <img decoding="async" src="art/xiaomoshu/discover.jpg" width="430" height="430" alt="小模书正式版小程序码">
         </a>
         <div>
           <h3>微信扫码，或搜「小模书」</h3>
@@ -258,10 +258,10 @@
     <article id="images" role="tabpanel" aria-labelledby="tab-images">
       <p>把四张图放进剪辑工具就能做视频。下面是 harzva 的原图，复制提示词可以换成你的数据。</p>
       <div class="prints">
-        <a href="art/poster-9x16.png" data-print><img src="art/poster-9x16.png" alt="harzva 的 2026 环形输入轨迹"><b>竖版海报</b><small>9:16</small></a>
-        <a href="art/card-1x1.png" data-print><img src="art/card-1x1.png" alt="111 个活跃日的月度柱状图"><b>方形卡片</b><small>1:1</small></a>
-        <a href="art/banner-16x9.png" data-print><img src="art/banner-16x9.png" alt="11,350 次输入和全年轨迹"><b>横版封面</b><small>16:9</small></a>
-        <a href="art/calendar-4x5.png" data-print><img src="art/calendar-4x5.png" alt="按日显示输入次数的 12 个月热力年历"><b>活跃年历</b><small>4:5</small></a>
+        <a href="art/poster-9x16.png" data-print><img loading="lazy" decoding="async" fetchpriority="low" src="art/poster-9x16.png" alt="harzva 的 2026 环形输入轨迹"><b>竖版海报</b><small>9:16</small></a>
+        <a href="art/card-1x1.png" data-print><img loading="lazy" decoding="async" fetchpriority="low" src="art/card-1x1.png" alt="111 个活跃日的月度柱状图"><b>方形卡片</b><small>1:1</small></a>
+        <a href="art/banner-16x9.png" data-print><img loading="lazy" decoding="async" fetchpriority="low" src="art/banner-16x9.png" alt="11,350 次输入和全年轨迹"><b>横版封面</b><small>16:9</small></a>
+        <a href="art/calendar-4x5.png" data-print><img loading="lazy" decoding="async" fetchpriority="low" src="art/calendar-4x5.png" alt="按日显示输入次数的 12 个月热力年历"><b>活跃年历</b><small>4:5</small></a>
       </div>
       <div class="actions"><button class="primary" data-prompt="images"><span class="copyicon"></span>复制做图提示词</button><a href="art/harzva-images.zip" download>下载四张原图 ↓</a><button class="link" data-view="images">查看提示词</button></div>
     </article>
