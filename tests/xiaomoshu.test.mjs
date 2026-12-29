@@ -167,14 +167,46 @@ test('invalid selection, inconsistent totals, duplicate markers and mismatched b
   const cleaned=await run({site:dir,show:['多机汇总']});
   assert(!cleaned.pages.join('').includes('PRIVATE-CONTENT'));
 });
+test('an explicitly selected MP4 is reused without publishing the source name or path',async t=>{
+  const run=await setup(t);
+  const video=fileURLToPath(new URL('../site/media/harzva-2026.mp4',import.meta.url));
+  const before=await readFile(video);
+  const pack=await run({site,show:['多机汇总','Mac mini'],video});
+  assert.equal(pack.doc.video,'year.mp4');
+  assert.deepEqual(await readFile(join(pack.dir,'year.mp4')),before);
+  assert(!/harzva-2026\.mp4|linux-4090|file:\/\/|videoUrl/.test(pack.text+pack.pages.join('')));
+  assert.equal(pack.pages.filter(s=>s.includes('href="./film.html"')).length,2);
+  const film=await read(join(pack.dir,'film.html'));
+  assert(film.includes('src="./year.mp4"')&&film.includes('href="./report.html"'));
+  const single=await run({report,video,listed:false});
+  assert(!single.doc);
+  assert((await read(join(single.dir,'report.html'))).includes('href="./film.html"'));
+  const again=await run({site:pack.dir,all:true});
+  assert(!Object.hasOwn(again.doc,'video'));
+  assert(!again.files.includes('year.mp4')&&!again.files.includes('film.html'));
+  assert(!again.pages.join('').includes('./film.html'));
+  assert.deepEqual(await readFile(video),before);
+});
+test('listing or withdrawing never infers permission for movies or external links',async t=>{
+  const run=await setup(t);
+  const basic=await run({report});
+  assert(!Object.hasOwn(basic.doc,'video'));
+  const invalid=join(basic.dir,'private.mp4');
+  await writeFile(invalid,Buffer.alloc(2048));
+  for(const options of [{report,video:invalid},{report,video:''},{report,video:'https://example.invalid/a.mp4'},
+    {report,video:report},{withdraw:true,listed:false,video:invalid}])
+    await assert.rejects(run(options));
+});
+
 test('README and guide link to actual PNGs and label the WeChat build as a preview',async()=>{
   const root=new URL('../',import.meta.url);
   for(const rel of ['README.md','docs/XIAOMOSHU.md']){
     const doc=new URL(rel,root),body=await read(doc);
     assert.match(body,/微信开发者工具/);
     assert.match(body,/微信正式版/);
+    assert.match(body,/看视频/);
     const paths=[...body.matchAll(/src="((?:docs\/)?xiaomoshu\/[a-z]+\.png)"/g)];
-    assert.equal(paths.length,rel==='README.md'?3:2);
+    assert.equal(paths.length,rel==='README.md'?3:4);
     for(const [,src] of paths){
       const image=await readFile(new URL(src,doc));
       assert.equal(image.subarray(1,4).toString(),'PNG');

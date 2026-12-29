@@ -22,15 +22,15 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
 **微信搜「小模书」**，在「发现」里打开「年度报告分享广场」。
 
-**多机年报 · 开发版预览**　五台电脑，五份分机年报，加一份去重汇总。可以全选，也可以只展示其中几份。
+**小模书开发版**　点「开始阅读」，可在五台电脑和一份去重汇总间切换。点「看视频」，在微信里直接播放作者选的原片。
 
-<p align="center"><a href="docs/xiaomoshu/gallery.png"><img width="31%" src="docs/xiaomoshu/gallery.png" alt="小模书年报广场，harzva 的五台电脑和一份汇总"></a> <a href="docs/xiaomoshu/overview.png"><img width="31%" src="docs/xiaomoshu/overview.png" alt="五机去重汇总，36,483 次输入，7,119 场会话，298 个活跃日"></a> <a href="docs/xiaomoshu/month.png"><img width="31%" src="docs/xiaomoshu/month.png" alt="切换到 linux-4090，4 月有 3,575 条输入"></a></p>
+<p align="center"><a href="docs/xiaomoshu/gallery.png"><img width="31%" src="docs/xiaomoshu/gallery.png" alt="小模书年报广场，harzva 的五台电脑和一份汇总"></a> <a href="docs/xiaomoshu/overview.png"><img width="31%" src="docs/xiaomoshu/overview.png" alt="五机去重汇总，36,483 次输入，7,119 场会话，298 个活跃日"></a> <a href="docs/xiaomoshu/video.png"><img width="31%" src="docs/xiaomoshu/video.png" alt="微信内播放 harzva 的年报视频，暂停在第 38 秒的短语排行榜"></a></p>
 
-harzva 在 Linux 上输入最多的是 4 月，在联想电脑上却是 12 月。点设备名，月度图就跟着换。分享链接会记住你选的那台。
+制作时勾选想公开的几份。分享链接会记住你选的那台电脑，改昵称也能打开。视频默认不公开，只有你选了要分享的 MP4，广场才显示「看视频」。
 
-上图是微信开发者工具里的 12 月 28 日多机年报。多机切换尚未在微信正式版上线。上方短片用的是 12 月 26 日的快照。
+以上为微信开发者工具实测，多机切换和视频入口尚未在微信正式版上线。左、中两图是 12 月 28 日的五机年报，右图播放的是 [12 月 26 日的样片](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)。
 
-[看怎么选设备](docs/XIAOMOSHU.md) · [试读五机网页版](https://harzva.github.io/ContextStudio/harzva/2026/) · [复制年报提示词](#做一份自己的)
+[怎么选设备和视频](docs/XIAOMOSHU.md) · [试读五机网页版](https://harzva.github.io/ContextStudio/harzva/2026/) · [复制年报提示词](#做一份自己的)
 
 ### 换台电脑，看看同一年
 

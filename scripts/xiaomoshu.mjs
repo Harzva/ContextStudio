@@ -8,6 +8,7 @@ import {parseArgs} from 'node:util';
 import {randomBytes} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {deviceReportId} from '../packages/cli/lib/device-book.mjs';
+import {readFilm,filmPage} from './recap/pages-film.mjs';
 import {projectEntry, publicReport, validAlias} from './recap/gallery.mjs';
 import {DEFAULT_WRAPPED_DIR, renderWrappedShareHtml} from '../packages/cli/lib/wrapped-bridge.mjs';
 
@@ -20,6 +21,7 @@ const help = [
   '  --list               仅在本机查看 --site 中的年报 ID 和显示名，不生成或上传文件',
   '  --repo 作者/仓库名    用自己的公开仓库。署名默认取作者名',
   '  --alias 署名          可选的网页和广场公开署名，改名不改年报 ID',
+  '  --video 已选短片.mp4  可选。原样复制一部 MP4 和元数据（最多 90 MiB）。不会自动挑选视频',
   '  --listed             仅在作者明确同意公开后使用，才会生成收录声明',
   '  --withdraw           生成不含统计的撤回声明，不改原站点',
   '  --out 输出父目录      在这里创建新文件夹。默认在下载目录',
@@ -128,21 +130,24 @@ async function selected(v){
   return out.sort((a,b)=>Number(b.key==='all')-Number(a.key==='all'));
 }
 
-function render(page,pages){
+function render(page,pages,film){
   const {report,label}=page;
   const nonce=randomBytes(18).toString('base64');
   let view=renderWrappedShareHtml({report,nonce,publicCase:true,wrappedDir:DEFAULT_WRAPPED_DIR})
     .replaceAll('href="./#gallery"','href="https://harzva.github.io/ContextStudio/#gallery"')
     .replaceAll('href="./"','href="https://harzva.github.io/ContextStudio/"');
-  if(!label)return view;
+  if(!label&&!film)return view;
   // Only fixed filenames and validated public labels are interpolated.
-  const links=pages.map(p=>'<a href="'+p.file+'"'+(p===page?' aria-current="page"':'')+' data-report-id="'+p.key+'"><bdi>'+p.label+'</bdi></a>').join('');
-  const nav='<nav aria-label="选择年报" class="xm-nav page-width">'+links+'</nav>';
+  const links=label?pages.map(p=>'<a href="'+p.file+'"'+(p===page?' aria-current="page"':'')+' data-report-id="'+p.key+'"><bdi>'+p.label+'</bdi></a>').join(''):'';
+  const watch=film?'<a class="xm-watch" href="./film.html">▶ 看视频</a>':'';
+  const nav=label?'<nav aria-label="选择年报" class="xm-nav page-width">'+links+watch+'</nav>':
+    '<div class="xm-nav page-width">'+watch+'</div>';
   const style='.xm-nav{display:flex;flex-wrap:wrap;gap:0 1.4rem;border-bottom:1px solid currentColor}'+
     '.xm-nav a{display:flex;min-height:48px;align-items:center;overflow-wrap:anywhere;font-size:15px;color:var(--muted);text-decoration:none}'+
+    '.xm-nav .xm-watch{color:var(--violet);font-weight:650;}'+
     '.xm-nav a[aria-current]{color:var(--heading);font-weight:700;box-shadow:inset 0 -3px currentColor}';
-  view=view.replace('<main>','<main>'+nav).replace('</style>',style+'</style>')
-    .replace(/<title>[^<]*<\/title>/,'<title>'+report.byline+' · '+label+' · 2026 AI 年报</title>');
+  view=view.replace('<main>','<main>'+nav).replace('</style>',style+'</style>');
+  if(label)view=view.replace(/<title>[^<]*<\/title>/,'<title>'+report.byline+' · '+label+' · 2026 AI 年报</title>');
   check(view.includes(nav)&&view.includes(style));
   return view;
 }
@@ -161,7 +166,7 @@ export async function prepare(v) {
   const manifest={schema:'xiaomoshu-yearbook/v1',repository,year:2026,listed:!!v.listed,revision};
   const files=new Map();
   if(v.withdraw){
-    check(!v.listed&&!v.site&&!v.report&&!v.all&&!v.show&&!v.id);
+    check(!v.listed&&!v.site&&!v.report&&!v.all&&!v.show&&!v.id&&v.video===undefined);
   }else{
     check(typeof alias==='string'&&!/\d{11}/.test(alias));
     check(validAlias(alias)||(owner==='harzva'&&/^harzva$/i.test(alias))||
@@ -179,7 +184,16 @@ export async function prepare(v) {
       const name=key==='single'||key==='all'?'report.html':key+'.html';
       return {key,label,summary,report,file:name};
     });
-    for(const p of pages)files.set(p.file,render(p,pages));
+    // Never discover a video automatically, even when reopening a previous
+    // export. Selecting web pages is independent from sharing a film.
+    const film=v.video===undefined?null:await readFilm(v.video);
+    if(film){
+      check(film.name==='year.mp4');
+      files.set(film.name,film.bytes);
+      files.set('film.html',filmPage({alias,year:2026,file:film.name,link:'./'+pages[0].file})+'\n');
+      if(v.listed)manifest.video=film.name;
+    }
+    for(const p of pages)files.set(p.file,render(p,pages,film));
     files.set('index.html',landing(pages[0].file));
     files.set('.nojekyll','');
     if(v.listed) {
@@ -204,7 +218,7 @@ export async function prepare(v) {
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try {
     const {values:v}=parseArgs({options:{show:{type:'string',multiple:true},id:{type:'string',multiple:true},
-      ...Object.fromEntries(['site','report','repo','out','alias','revision'].map(k=>[k,{type:'string'}])),
+      ...Object.fromEntries(['site','report','repo','out','alias','revision','video'].map(k=>[k,{type:'string'}])),
       ...Object.fromEntries(['all','list','listed','withdraw','help'].map(k=>[k,{type:'boolean'}]))}});
     if(v.help||process.argv.length===2)console.log(help);
     else if(v.list){
@@ -213,10 +227,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     }else{
       const result=await prepare(v);
       console.log('只在本机生成了 '+result.files+' 个文件，尚未上传。');
+      if(v.video)console.log('已包含所选 MP4 原件和元数据。请检查画面、声音和文件信息，尤其是未选分机的数据。');
       console.log('输出目录 '+result.dir);
     }
   }catch{
-    console.error('未完成。请核对作者、已选名称、来源和统计。查看 node scripts/xiaomoshu.mjs --help。');
+    console.error('未完成。请核对署名、年报 ID、来源和统计。视频需要本机 MP4 文件。查看 node scripts/xiaomoshu.mjs --help。');
     process.exitCode=1;
   }
 }
