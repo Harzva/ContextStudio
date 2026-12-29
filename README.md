@@ -6,7 +6,7 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 
 **点一下喇叭，听第 24 秒的日历。** · [看新版，13 枚图标跳进排行榜](https://harzva.github.io/ContextStudio/#agents)
 
-[读互动年报](https://harzva.github.io/ContextStudio/report.html?theme=toybox) · [看竖屏版](https://harzva.github.io/ContextStudio/#video) · [下载竖屏 MP4](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)
+[互动网页](https://harzva.github.io/ContextStudio/report.html?theme=toybox) · [四张分享图](#四张分享图) · [竖屏视频](https://harzva.github.io/ContextStudio/#video) · **[微信小程序版 · 小模书](#微信小程序版)** · [三段配文](#三段分享文案) · [下载 MP4](https://harzva.github.io/ContextStudio/media/harzva-2026.mp4)
 
 [看提示词每月有多长](https://harzva.github.io/ContextStudio/report.html?theme=toybox#prompts) · [试听配乐](https://harzva.github.io/ContextStudio/#music) · [分享广场](https://harzva.github.io/ContextStudio/#gallery) · [模板广场](https://harzva.github.io/ContextStudio/templates.html) · [如何投稿](#把年报或模板放上来)
 
@@ -17,6 +17,20 @@ https://github.com/user-attachments/assets/e7e7e5e2-301f-4198-a9a9-891ee2e34f81
 [<img src="site/art/bili-space.jpg" width="408" alt="《继续》白色键盘和红色回车键，点击看 58 秒定制样片">](https://harzva.github.io/ContextStudio/templates.html#watch-continue)
 
 [下载《继续》原片](https://harzva.github.io/ContextStudio/media/continue.mp4) · [试听同一段视频的三种配乐](https://harzva.github.io/ContextStudio/templates.html#motion) · [哪些款式能直接生成](docs/TEMPLATES.md)
+
+### 微信小程序版
+
+**微信搜「小模书」**，在「发现」里打开「年度报告分享广场」。
+
+**多机年报 · 开发版预览**　五台电脑，五份分机年报，加一份去重汇总。可以全选，也可以只展示其中几份。
+
+<p align="center"><a href="docs/xiaomoshu/gallery.png"><img width="31%" src="docs/xiaomoshu/gallery.png" alt="小模书年报广场，harzva 的五台电脑和一份汇总"></a> <a href="docs/xiaomoshu/overview.png"><img width="31%" src="docs/xiaomoshu/overview.png" alt="五机去重汇总，36,483 次输入，7,119 场会话，298 个活跃日"></a> <a href="docs/xiaomoshu/month.png"><img width="31%" src="docs/xiaomoshu/month.png" alt="切换到 linux-4090，4 月有 3,575 条输入"></a></p>
+
+harzva 在 Linux 上输入最多的是 4 月，在联想电脑上却是 12 月。点设备名，月度图就跟着换。分享链接会记住你选的那台。
+
+上图是微信开发者工具里的 12 月 28 日多机年报。多机切换尚未在微信正式版上线。上方短片用的是 12 月 26 日的快照。
+
+[看怎么选设备](docs/XIAOMOSHU.md) · [试读五机网页版](https://harzva.github.io/ContextStudio/harzva/2026/) · [复制年报提示词](#做一份自己的)
 
 ### 换台电脑，看看同一年
 

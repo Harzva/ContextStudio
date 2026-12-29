@@ -1,6 +1,6 @@
 // Offline device edition. Only the reconciler has the information needed to
 // identify duplicates. Never derive the combined report by adding device totals.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { reportYear } from './annual-report.mjs';
 import { knownTool } from './source-label.mjs';
 import {
@@ -59,8 +59,17 @@ function icon(platform) {
     stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg>`;
 }
 
+// A public ID for the existing group-scoped page identity. Display names,
+// device order, hardware details and usage counts may all change.
+export function deviceReportId(year, pageId) {
+  if (pageId === 'index') return 'all';
+  if (!reportYear(year) || !/^[a-z0-9-]{1,64}$/.test(pageId)) throw Error('Invalid device page');
+  const value = 'contextstudio:report:v1:' + year + ':' + pageId;
+  return 'r-' + createHash('sha256').update(value, 'utf8').digest('hex').slice(0, 24);
+}
+
 function navigation(current, pages) {
-  const link = p => `<a href="${p.id}.html"${p === current ? ' aria-current="page"' : ''}>${icon(p.platform)}<bdi>${esc(p.label)}</bdi></a>`;
+  const link = p => `<a href="${p.id}.html"${p === current ? ' aria-current="page"' : ''} data-report-id="${deviceReportId(p.report.year, p.id)}">${icon(p.platform)}<bdi>${esc(p.label)}</bdi></a>`;
   const brief = pages.length <= 6 && pages.reduce((n, p) => n + p.label.length, 0) <= 48;
   const shown = pages.filter(p => brief || p === current || p.id === 'index');
   const others = pages.filter(p => !shown.includes(p));
